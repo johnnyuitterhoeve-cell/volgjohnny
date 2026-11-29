@@ -18,6 +18,25 @@
   }
   function komma(x) { return x.toFixed(1).replace('.', ','); }
 
+  /* ---------- pauzes (≥ 5 min), gevonden door het archief-script ---------- */
+  function toonPauzes(pauzes) {
+    var KOPJE = '<span class="kopje kopje--klein" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3.5c0 1 1 1.4 1 2.5M11.5 3.5c0 1 1 1.4 1 2.5"/></svg></span>';
+    var uur = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
+    pauzes.forEach(function (p) {
+      if (p.lat == null || VJPrivacy.binnen([p.lat, p.lng])) return;
+      var tekst = (p.koffie ? 'Koffie' : 'Pauze') + (p.plaats ? (p.koffie ? ' in ' : ' bij ') + p.plaats : '') +
+        ' · ' + uur.format(new Date(p.van)) + ', ' + p.min + ' min';
+      L.marker([p.lat, p.lng], {
+        icon: L.divIcon({ className: '', html: KOPJE, iconSize: [30, 30], iconAnchor: [15, 15] }),
+        title: tekst, keyboard: false
+      }).bindTooltip(tekst, { direction: 'top', offset: [0, -14] }).addTo(kaart);
+    });
+    if (!pauzes.length) return;
+    var totaal = pauzes.reduce(function (n, p) { return n + p.min; }, 0);
+    el('ondertitel').appendChild(document.createTextNode(' ' + (pauzes.length === 1 ? '1 pauze' : pauzes.length + ' pauzes') +
+      ', samen ' + (totaal >= 60 ? Math.floor(totaal / 60) + ' uur ' + (totaal % 60) + ' min' : totaal + ' min') + '.'));
+  }
+
   /* ---------- hoogteprofiel (gemaakt door het archief-script, punten: lat, lng, km, hoogte, nieuw stuk) ---------- */
   function toonProfiel(pr) {
     var pts = pr.punten, W = 1000, H = 100;
@@ -105,6 +124,7 @@
       if (groep.getLayers().length) kaart.fitBounds(groep.getBounds(), { padding: [36, 36] });
       if (r.profiel && r.profiel.punten && r.profiel.punten.length > 1) toonProfiel(r.profiel);
       VJFotoboek.maak(kaart, el('fotovak')).laad(r.sessies || Object.keys(r.segmenten));
+      toonPauzes(r.pauzes || []);
     })
     .catch(function () { fout('Kies een rit uit het overzicht.'); });
 })();

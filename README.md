@@ -92,6 +92,10 @@ De dienst `pi/volgjohnny_pi.py` draait op de Pi (systemd `volgjohnny.service`) e
 - Na 4 uur stil kijkt het welke geplande routes de rit voor ≥ 50% volgde (binnen 300 m). Losse route → `"gereden": true` in route.json; reis pas na de laatste dag; vaste routes nooit. De Pi verplaatst het bestand dan naar `Gereden\` en stuurt een melding. Rit- en routepagina tonen het.
 - Wekker: als de repo 45 dagen niets veranderd is, maakt de archief-taak een lege commit zodat GitHub de geplande taak niet uitzet.
 
+## Pauzes
+- Live (`js/live.js`): loopt de rijtijd 5 minuten niet op (de Bryton pauzeert vanzelf bij stilstand), dan is het een pauze. Kop "Johnny drinkt koffie in X." (Nominatim: café/bakker/restaurant, of ≥ 10 min in een dorp/stad) of "Johnny staat even stil bij X."; status "Pauze sinds 10:41 · 12 minuten"; in de balk Pauze in plaats van Snelheid; pulserend kopje in plaats van de stip. Kortere stops (stoplicht, brug) tellen niet. In de privacyzone: alleen "Johnny pauzeert even.".
+- Archief: pauzes ≥ 5 min per sessie in `pauzes` van het ritbestand (met plaats en koffie ja/nee); ritpagina toont ze als kopjes op de kaart en "3 pauzes, samen 48 min".
+
 ## Privacyzone rond huis
 - Het huis staat alleen in `~/volgjohnny-instellingen.json` op de Pi (`"huis": "51.12345, 3.12345"`). De Pi maakt daar één keer een cirkel van 800 m van, met het middelpunt willekeurig tot 300 m naast het huis, en zet alleen die cirkel online als `privacy.json`. Het huis ligt dus altijd ≥ 500 m binnen de rand.
 - Pi knipt alle punten binnen de cirkel uit GPX'en voordat ze online gaan (ook bestaande routes).

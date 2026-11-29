@@ -292,6 +292,14 @@ a { color: inherit; }
 .weer-chip[hidden], .hud__route[hidden], .held .centreer[hidden] { display: none; }
 .kaart-tip { position: absolute; z-index: 700; left: 50%; top: 42%; transform: translate(-50%, -50%); margin: 0; max-width: 260px; text-align: center; background: rgba(18,59,70,.88); color: var(--wit); font-weight: 600; font-size: 16px; line-height: 1.35; padding: 12px 18px; border-radius: 14px; pointer-events: none; opacity: 0; transition: opacity .2s; }
 .kaart-tip--zichtbaar { opacity: 1; }
+.kopje { position: relative; display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; box-sizing: border-box; border-radius: 50%; background: var(--route); border: 4px solid var(--wit); box-shadow: 0 2px 8px rgba(18,59,70,.45); }
+.kopje svg { width: 24px; height: 24px; fill: none; stroke: var(--wit); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.kopje::after { content: ""; position: absolute; inset: -4px; border-radius: 50%; border: 3px solid var(--route); animation: kopje-puls 2.4s ease-out infinite; }
+@keyframes kopje-puls { from { transform: scale(1); opacity: .7; } to { transform: scale(1.9); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .kopje::after { animation: none; opacity: 0; } }
+.kopje--klein { width: 30px; height: 30px; border-width: 3px; }
+.kopje--klein svg { width: 16px; height: 16px; }
+.kopje--klein::after { display: none; }
 .held .leaflet-top.leaflet-right { top: 190px; }
 .held .leaflet-bottom { bottom: calc(var(--hud-h) + 30px); }
 .held .centreer { position: absolute; z-index: 500; left: auto; right: 24px; top: auto; bottom: calc(var(--hud-h) + 36px); }

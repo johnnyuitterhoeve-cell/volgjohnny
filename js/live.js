@@ -78,6 +78,39 @@
 
   var rit = null;          // { id, api } van de huidige rit
   var punten = [];         // hele route
+  var PAUZE_MIN = 5;       // langer stilstaan (rijtijd telt niet door) = pauze; korter = stoplicht, brug
+  var bewogen = null;      // laatste moment dat de rijtijd nog opliep
+  var rijtijdTot = -1;
+  var pauzePlek = null;    // { sinds, tekst } van de huidige pauze
+  var kopje = L.marker(ZEELAND, {
+    icon: L.divIcon({ className: '', iconSize: [44, 44], iconAnchor: [22, 22],
+      html: '<span class="kopje" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3.5c0 1 1 1.4 1 2.5M11.5 3.5c0 1 1 1.4 1 2.5"/></svg></span>' }),
+    keyboard: false, interactive: false, zIndexOffset: 1000
+  });
+
+  function noteerRijtijd(p) {               // houdt bij wanneer Johnny voor het laatst echt reed
+    if (!p || p.ridetime == null) return;
+    if (p.ridetime > rijtijdTot) { rijtijdTot = p.ridetime; bewogen = p.timestamp; }
+    else if (p.ridetime === rijtijdTot && p.timestamp < bewogen) bewogen = p.timestamp;   // geschiedenis komt later binnen
+  }
+
+  // Dorp of stad bij de pauze, en of het op koffie lijkt (café/bakker/restaurant, of lang in een dorp)
+  var ETEN = /^(cafe|restaurant|bar|pub|fast_food|ice_cream|biergarten|food_court|bakery|coffee|pastry|deli|confectionery)$/;
+  function zoekPauzePlek(sinds, lat, lng) {
+    if (pauzePlek && pauzePlek.sinds === sinds) return;
+    pauzePlek = { sinds: sinds, plaats: null, eten: false, dorp: false };
+    fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=nl&lat=' +
+      lat.toFixed(5) + '&lon=' + lng.toFixed(5))
+      .then(function (a) { return a.json(); })
+      .then(function (j) {
+        if (!pauzePlek || pauzePlek.sinds !== sinds) return;
+        var ad = j.address || {};
+        pauzePlek.plaats = ad.village || ad.town || ad.city || ad.hamlet || ad.suburb || ad.municipality || null;
+        pauzePlek.dorp = !!(ad.village || ad.town || ad.city);
+        pauzePlek.eten = ETEN.test(j.type || '') && /^(amenity|shop)$/.test(j.category || '');
+        toonStatus();
+      }).catch(function () {});
+  }
   var laatsteNu = null;    // nieuwste positie van Bryton
   var rechtstreeks = true; // mag de browser Bryton zelf vragen?
   var eersteKeer = true;
@@ -171,8 +204,32 @@
     var sec = Math.max(0, Math.round((Date.now() - laatsteNu.timestamp) / 1000));
     if (sec > STOP_MINUTEN * 60) { toonKlaar(); return; }
     if (modus === 'klaar') { modus = ''; verbergLaatstePlek(); toonRoute(); if (!VJPrivacy.binnen(laatsteNu.location)) { stip.addTo(kaart); el('centreer').hidden = false; } } // rit hervat
-    if (laatsteNu.state === 8) { modus = 'pauze'; zet('stil', 'Johnny pauzeert even.', 'Hij staat stil, bijgewerkt ' + geleden(sec)); }
-    else { modus = 'live'; zet('live', 'Johnny is onderweg.', 'Live, bijgewerkt ' + geleden(sec)); }
+    var stilMs = bewogen != null && laatsteNu.ridetime <= rijtijdTot ? Date.now() - bewogen : 0;
+    var plek = laatsteNu.location, prive = VJPrivacy.binnen(plek);
+    if (stilMs >= PAUZE_MIN * 60000) {
+      modus = 'pauze';
+      var min = Math.floor(stilMs / 60000);
+      if (!prive) zoekPauzePlek(bewogen, plek.lat, plek.lng);
+      var p = !prive && pauzePlek && pauzePlek.sinds === bewogen ? pauzePlek : null;
+      var kop = 'Johnny pauzeert even.';
+      if (p && p.plaats) kop = (p.eten || (p.dorp && min >= 10)) ? 'Johnny drinkt koffie in ' + p.plaats + '.' : 'Johnny staat even stil bij ' + p.plaats + '.';
+      zet('stil', kop, 'Pauze sinds ' + new Date(bewogen).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }) +
+        ' · ' + (min === 1 ? '1 minuut' : min + ' minuten'));
+      el('snelheid-label').textContent = 'Pauze';
+      el('snelheid').textContent = min;
+      el('snelheid-eenheid').textContent = 'min';
+      if (!prive) {                                       // kopje in plaats van de stip
+        kopje.setLatLng([plek.lat, plek.lng]).addTo(kaart);
+        if (kaart.hasLayer(stip)) kaart.removeLayer(stip);
+      }
+    } else {
+      modus = 'live';
+      pauzePlek = null;
+      if (kaart.hasLayer(kopje)) { kaart.removeLayer(kopje); if (!prive) stip.addTo(kaart); }
+      el('snelheid-label').textContent = 'Snelheid';
+      el('snelheid-eenheid').textContent = 'km/u';
+      zet('live', 'Johnny is onderweg.', (laatsteNu.state === 8 ? 'Staat even stil, bijgewerkt ' : 'Live, bijgewerkt ') + geleden(sec));
+    }
   }
 
   // Al een tijd geen signaal: de rit is klaar en staat in het archief.
@@ -183,6 +240,8 @@
     ['afstand', 'rijtijd', 'snelheid', 'gemiddeld'].forEach(function (id) { el(id).textContent = '–'; });
     lijn.setLatLngs([]); schaduw.setLatLngs([]);
     if (kaart.hasLayer(stip)) kaart.removeLayer(stip);
+    if (kaart.hasLayer(kopje)) kaart.removeLayer(kopje);
+    el('snelheid-label').textContent = 'Snelheid'; el('snelheid-eenheid').textContent = 'km/u';
     el('centreer').hidden = true;
     onderweg(true);
     el('bijgewerkt').textContent = 'De kaart kijkt elke 30 seconden of hij weer vertrekt.';
@@ -195,17 +254,19 @@
     if (!nu || !nu.location) return;
     if (laatsteNu && nu.timestamp < laatsteNu.timestamp) return; // ouder dan wat we al hebben
     laatsteNu = nu;
+    noteerRijtijd(nu);
     if ((Date.now() - nu.timestamp) > STOP_MINUTEN * 60000) { toonKlaar(); return; }
     if (VJPrivacy.binnen(nu.location)) {                  // in de privacyzone rond huis: geen stip
       if (kaart.hasLayer(stip)) kaart.removeLayer(stip);
       el('centreer').hidden = true;
     } else {
-      stip.setLatLng([nu.location.lat, nu.location.lng]).addTo(kaart);
+      stip.setLatLng([nu.location.lat, nu.location.lng]);
+      if (!kaart.hasLayer(kopje)) stip.addTo(kaart);
       el('centreer').hidden = false;
     }
     el('afstand').textContent = komma(nu.distance / 1000);
     el('rijtijd').textContent = tijd(nu.ridetime || 0);
-    el('snelheid').textContent = Math.round(nu.speed || 0);
+    if (modus !== 'pauze') el('snelheid').textContent = Math.round(nu.speed || 0);
     el('gemiddeld').textContent = nu.ridetime > 0 ? komma((nu.distance / 1000) / (nu.ridetime / 3600)) : '–';
     el('bijgewerkt').textContent = 'Laatste positie om ' +
       new Date(nu.timestamp).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
@@ -246,7 +307,7 @@
     return haalJson(SCRIPT_URL).then(function (r) {
       if (!r || !r.actief || !r.nu) { toonGeenRit(); return; }
       var nieuw = ritUitLink(r.link);
-      if (!rit || !nieuw || nieuw.id !== rit.id) { eersteKeer = true; laatsteNu = null; punten = []; }
+      if (!rit || !nieuw || nieuw.id !== rit.id) { eersteKeer = true; laatsteNu = null; punten = []; bewogen = null; rijtijdTot = -1; pauzePlek = null; }
       rit = nieuw;
       if (rit) fotoboek.laad([rit.id]);
       if ((Date.now() - r.nu.timestamp) <= STOP_MINUTEN * 60000) verbergLaatstePlek();
@@ -259,6 +320,23 @@
   }
 
   // 2. Rechtstreeks bij Bryton: nieuwste positie + nieuwe routepunten
+  // Bij een stilstand: terugbladeren in de geschiedenis tot het punt waar de rijtijd nog opliep,
+  // zodat we ook na het openen van de pagina weten sinds wanneer hij stilstaat.
+  var pauzeGezocht = -2;
+  function zoekPauzeBegin(api) {
+    pauzeGezocht = rijtijdTot;
+    var skip = Math.max(0, punten.length - 100), rondes = 0;
+    (function pagina() {
+      haalJson(api + '/history?skip=' + skip + '&limit=100').then(function (d) {
+        var data = (d && d.result && d.result.data) || [];
+        data.forEach(noteerRijtijd);
+        var gevonden = data.some(function (p) { return p.ridetime < rijtijdTot; });
+        if (!gevonden && skip > 0 && ++rondes < 6) { skip = Math.max(0, skip - 100); pagina(); }
+        else toonStatus();
+      }).catch(function () {});
+    })();
+  }
+
   function laadLive() {
     if (!rit || !rechtstreeks || bezig) return;
     if (modus === 'klaar' && (tik++ % 6)) return; // rit klaar: maar eens per 30 sec kijken
@@ -267,10 +345,11 @@
     var huidig = haalJson(api + '/current').then(function (d) {
       for (var k in d) { toonNu(d[k]); break; }
     });
+    if (laatsteNu && laatsteNu.state === 8 && pauzeGezocht !== rijtijdTot) zoekPauzeBegin(api);
     var extra = haalJson(api + '/history?skip=' + punten.length + '&limit=100').then(function (d) {
       var data = (d && d.result && d.result.data) || [];
       if (data.length && rit && rit.api === api) {
-        data.forEach(function (p) { punten.push([p.location.lat, p.location.lng]); });
+        data.forEach(function (p) { punten.push([p.location.lat, p.location.lng]); noteerRijtijd(p); });
         toonRoute();
       }
     });

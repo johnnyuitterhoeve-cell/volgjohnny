@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/site.css?v=27">
+<link rel="stylesheet" href="css/site.css?v=28">
 </head>
 <body>
 
@@ -63,7 +63,7 @@
       <dl class="hud__cijfers">
         <div class="hud__veld hud__veld--groot"><dt>Afstand</dt><dd><span id="afstand">–</span><small>km</small></dd></div>
         <div class="hud__veld"><dt>Rijtijd</dt><dd><span id="rijtijd">–</span></dd></div>
-        <div class="hud__veld hud__veld--snelheid"><dt>Snelheid</dt><dd><span id="snelheid">–</span><small>km/u</small></dd></div>
+        <div class="hud__veld hud__veld--snelheid"><dt id="snelheid-label">Snelheid</dt><dd><span id="snelheid">–</span><small id="snelheid-eenheid">km/u</small></dd></div>
         <div class="hud__veld hud__veld--extra"><dt>Gemiddeld</dt><dd><span id="gemiddeld">–</span><small>km/u</small></dd></div>
         <div class="hud__veld hud__veld--route"><dt>Nog te gaan</dt><dd class="blauw"><span id="oproute-nog">–</span><small>km</small></dd></div>
         <div class="hud__veld hud__veld--route hud__veld--extra"><dt>Aankomst rond</dt><dd><span id="oproute-aankomst">–</span></dd></div>
@@ -125,11 +125,11 @@
 </footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/privacy.js?v=27"></script>
-<script src="js/fotoboek.js?v=27"></script>
-<script src="js/live.js?v=27"></script>
-<script src="js/onderweg.js?v=27"></script>
-<script src="js/ritten.js?v=27"></script>
+<script src="js/privacy.js?v=28"></script>
+<script src="js/fotoboek.js?v=28"></script>
+<script src="js/live.js?v=28"></script>
+<script src="js/onderweg.js?v=28"></script>
+<script src="js/ritten.js?v=28"></script>
 <script>
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 </script>

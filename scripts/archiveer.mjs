@@ -241,6 +241,36 @@ async function routesBijwerken() {
   if (lijstAnders) await schrijfJson('routes/routes.json', lijst);
 }
 
+// ---------- Pauzes (≥ 5 min stil: de rijtijd loopt niet op; de Bryton pauzeert vanzelf) ----------
+const PAUZE_MS = 5 * 60000;
+const ETEN = /^(cafe|restaurant|bar|pub|fast_food|ice_cream|biergarten|food_court|bakery|coffee|pastry|deli|confectionery)$/;
+function pauzesUit(hist, sessie) {
+  const uit = [];
+  let top = -1, sinds = null, plek = null;
+  const sluit = (tot, bezig) => {
+    if (sinds != null && tot - sinds >= PAUZE_MS) uit.push({ sessie, van: sinds, tot, min: Math.round((tot - sinds) / 60000), lat: plek[0], lng: plek[1], ...(bezig ? { bezig: true } : {}) });
+  };
+  for (const p of hist) {
+    if (p.ridetime == null) continue;
+    if (p.ridetime > top) { sluit(p.timestamp, false); top = p.ridetime; sinds = p.timestamp; plek = [p.location.lat, p.location.lng]; }
+  }
+  if (hist.length) sluit(hist[hist.length - 1].timestamp, true);
+  return uit;
+}
+async function benoemPauze(p) {
+  if (binnenZone([p.lat, p.lng])) { p.lat = p.lng = null; return; }   // thuis: geen plek
+  p.lat = +p.lat.toFixed(5); p.lng = +p.lng.toFixed(5);
+  try {
+    await wacht(1100);                                               // Nominatim: max. 1 vraag per seconde
+    const a = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&accept-language=nl&lat=${p.lat}&lon=${p.lng}`,
+      { headers: { 'user-agent': 'volgjohnny.nl archief (github.com/johnnyuitterhoeve-cell/volgjohnny)' } });
+    const j = await a.json();
+    const ad = j.address || {};
+    p.plaats = ad.village || ad.town || ad.city || ad.hamlet || ad.suburb || ad.municipality || null;
+    p.koffie = (ETEN.test(j.type || '') && /^(amenity|shop)$/.test(j.category || '')) || (!!(ad.village || ad.town || ad.city) && p.min >= 10);
+  } catch { /* zonder naam is ook goed */ }
+}
+
 // Bestaande ritten opnieuw door de privacyzone halen (doet niets als ze al schoon zijn)
 async function privacyOverAlles() {
   if (!PRIVACY) return;
@@ -252,6 +282,7 @@ async function privacyOverAlles() {
     if (!detail) continue;
     for (const s of Object.keys(detail.segmenten)) detail.segmenten[s] = prive(detail.segmenten[s]);
     if (detail.profiel) detail.profiel.punten = detail.profiel.punten.filter(p => !binnenZone(p));
+    for (const p of detail.pauzes || []) if (p.lat != null && binnenZone([p.lat, p.lng])) { p.lat = p.lng = null; p.plaats = null; }
     if (await schrijfJson(bestand, detail)) {
       rit.vorm = vormPad(rit.sessies.map(s => detail.segmenten[s]).filter(Boolean));
       veranderd = true;
@@ -303,6 +334,16 @@ async function main() {
   const detail = await leesJson(bestand, { id: rit.id, segmenten: {} });
   detail.segmenten[sessie] = prive(hist.map(p => [+p.location.lat.toFixed(5), +p.location.lng.toFixed(5)]));
   const maxNu = Math.max(...hist.map(p => p.speed || 0));
+  // pauzes van deze sessie opnieuw bepalen; plaatsnamen van eerder hergebruiken
+  const oud = (detail.pauzes || []).filter(p => p.sessie === sessie);
+  const nieuw = pauzesUit(hist, sessie);
+  for (const p of nieuw) {
+    const eerder = oud.find(o => o.van === p.van);
+    if (eerder && 'plaats' in eerder) Object.assign(p, { lat: eerder.lat, lng: eerder.lng, plaats: eerder.plaats, koffie: eerder.koffie });
+    else if (!p.bezig || p.min >= 10) await benoemPauze(p);
+    else { p.lat = binnenZone([p.lat, p.lng]) ? null : +p.lat.toFixed(5); p.lng = p.lat == null ? null : +p.lng.toFixed(5); }
+  }
+  detail.pauzes = (detail.pauzes || []).filter(p => p.sessie !== sessie).concat(nieuw).sort((a, b) => a.van - b.van);
   const segmenten = rit.sessies.map(s => detail.segmenten[s]).filter(Boolean);
 
   // Bryton telt afstand en rijtijd door over een hervatte rit, dus de laatste waarde is het totaal
@@ -311,6 +352,7 @@ async function main() {
     afstand: laatste.distance || 0,          // meter
     rijtijd: laatste.ridetime || 0,          // seconden in beweging
     duur: laatste.triptime || 0,             // seconden totaal
+    pauzes: detail.pauzes.length,
     max: Math.round(Math.max(rit.max || 0, maxNu) * 10) / 10,
     vorm: vormPad(segmenten)
   });
