@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Route — Volg Johnny</title>
+<meta name="theme-color" content="#123B46">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icoon-192.png">
+<link rel="apple-touch-icon" href="icoon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="css/site.css?v=22">
+</head>
+<body>
+
+<header class="balk">
+  <div class="binnen balk__rij">
+    <a class="merk" href="./">
+      <img src="icoon-192.png" alt="" width="36" height="36">
+      <span>Volg Johnny</span>
+    </a>
+    <nav class="menu" aria-label="Hoofdmenu">
+      <a href="./#live">Live</a>
+      <a href="./#ritten">Ritten</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="kop kop--rit binnen">
+    <p class="status" id="ondertitel">Route laden…</p>
+    <h1 id="kop-tekst">Geplande route</h1>
+    <div class="dagkeuze" id="dagkeuze" role="tablist" aria-label="Kies een dag"></div>
+  </section>
+
+  <section class="live binnen" aria-label="Route">
+    <div class="kaart-kader kaart-kader--route">
+      <div id="kaart" role="region" aria-label="Kaart van de geplande route"></div>
+    </div>
+    <aside class="computer" aria-label="Routegegevens">
+      <dl>
+        <div class="computer__veld computer__veld--groot">
+          <dt>Afstand</dt>
+          <dd><span id="r-km">–</span><small>km</small></dd>
+        </div>
+        <div class="computer__veld">
+          <dt>Hoogtemeters</dt>
+          <dd><span id="r-op">–</span><small>m</small></dd>
+        </div>
+        <div class="computer__veld">
+          <dt>Hoogste punt</dt>
+          <dd><span id="r-hoog">–</span><small>m</small></dd>
+        </div>
+        <div class="computer__veld">
+          <dt>Klimmen</dt>
+          <dd><span id="r-klim">–</span></dd>
+        </div>
+      </dl>
+      <p class="computer__voet" id="r-voet"></p>
+    </aside>
+  </section>
+
+  <section class="binnen profiel-sectie" aria-label="Hoogteprofiel">
+    <div class="profiel" id="profiel">
+      <button type="button" class="uitzoomen" id="uitzoomen" hidden>Hele route tonen</button>
+      <svg id="profiel-svg" role="img" aria-label="Hoogteprofiel van de route"></svg>
+      <div class="profiel__info" id="profiel-info" aria-live="polite"></div>
+    </div>
+    <p class="legenda">
+      <span><i style="background:#9DBF7E"></i>vlak of licht</span>
+      <span><i style="background:#F2B84B"></i>3–6%</span>
+      <span><i style="background:#F0561D"></i>6–9%</span>
+      <span><i style="background:#A8320E"></i>9% of steiler</span>
+    </p>
+  </section>
+
+  <section class="binnen onderweg" id="onderweg" aria-label="Foto's onderweg" hidden>
+    <div class="fotostrip" id="fotostrip" aria-label="Alle foto's, veeg opzij"></div>
+    <h2>Onderweg</h2>
+    <p class="inleiding" id="onderweg-intro">Foto's en berichtjes van Johnny, op de plek waar ze gemaakt zijn.</p>
+    <div id="dagboek"></div>
+  </section>
+
+  <section class="binnen ritten" aria-label="Klimmen">
+    <h2>Klimmen op de route</h2>
+    <ol class="rittenlijst klimlijst" id="klimlijst"></ol>
+  </section>
+  <div style="height: clamp(48px, 7vw, 80px)"></div>
+</main>
+
+<footer class="voet">
+  <div class="binnen">
+    <p>Hoogtes en bergnamen uit OpenStreetMap. Kaart © OpenStreetMap.</p>
+  </div>
+</footer>
+
+<dialog class="lichtbak" id="lichtbak" aria-label="Foto">
+  <button type="button" class="lichtbak__sluit" id="lb-sluit" aria-label="Sluiten">✕</button>
+  <button type="button" class="lichtbak__pijl lichtbak__pijl--vorige" id="lb-vorige" aria-label="Vorige foto">‹</button>
+  <figure>
+    <img id="lb-foto" alt="">
+    <figcaption><span class="lichtbak__meta" id="lb-meta"></span><span id="lb-tekst"></span></figcaption>
+  </figure>
+  <button type="button" class="lichtbak__pijl lichtbak__pijl--volgende" id="lb-volgende" aria-label="Volgende foto">›</button>
+</dialog>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/route.js?v=22"></script>
+</body>
+</html>

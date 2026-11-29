@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ff6a2b"/>
+      <stop offset="1" stop-color="#e2420f"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <!-- route-lijn op de achtergrond -->
+  <path d="M40 420 C 120 380, 150 300, 230 320 S 360 260, 470 150" fill="none" stroke="#ffffff" stroke-opacity=".28" stroke-width="14" stroke-linecap="round" stroke-dasharray="2 30"/>
+  <!-- locatie-pin -->
+  <g transform="translate(402 52) scale(.85)">
+    <path d="M0 0 C -26 0 -44 19 -44 42 C -44 72 0 112 0 112 C 0 112 44 72 44 42 C 44 19 26 0 0 0 Z" fill="#ffffff"/>
+    <circle cx="0" cy="42" r="16" fill="#e2420f"/>
+  </g>
+  <!-- fiets -->
+  <g fill="none" stroke="#ffffff" stroke-width="22" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="150" cy="330" r="74"/>
+    <circle cx="362" cy="330" r="74"/>
+    <path d="M150 330 L 226 214 L 330 214 L 362 330"/>
+    <path d="M150 330 L 262 330 L 330 214"/>
+    <path d="M226 214 L 212 186 M 192 186 L 236 186"/>
+    <path d="M330 214 L 318 172 L 350 172"/>
+  </g>
+  <circle cx="262" cy="330" r="14" fill="#ffffff"/>
+</svg>

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Volg Johnny</title>
+<meta name="description" content="Zie live waar Johnny fietst.">
+<meta name="theme-color" content="#123B46">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icoon-192.png">
+<link rel="apple-touch-icon" href="icoon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Volg Johnny">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="css/site.css?v=22">
+</head>
+<body>
+
+<a class="skip" href="#live">Naar de live kaart</a>
+
+<header class="balk">
+  <div class="binnen balk__rij">
+    <a class="merk" href="./">
+      <img src="icoon-192.png" alt="" width="36" height="36">
+      <span>Volg Johnny</span>
+    </a>
+    <nav class="menu" aria-label="Hoofdmenu">
+      <a href="#live">Live</a>
+      <a href="#ritten">Ritten</a>
+      <a href="#telefoon">Op je telefoon</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="kop binnen" aria-live="polite">
+    <p class="status" id="status" data-staat="laden">
+      <span class="status__stip" aria-hidden="true"></span>
+      <span id="status-tekst">Even kijken waar Johnny is…</span>
+    </p>
+    <h1 id="kop-tekst">Volg Johnny</h1>
+  </section>
+
+  <section id="live" class="live binnen" aria-label="Live rit">
+    <div class="kaart-kader">
+      <div id="kaart" role="region" aria-label="Kaart met de route van Johnny"></div>
+      <button type="button" class="centreer" id="centreer" hidden>Toon Johnny</button>
+    </div>
+
+    <aside class="computer" aria-label="Ritgegevens">
+      <dl>
+        <div class="computer__veld computer__veld--groot">
+          <dt>Afstand</dt>
+          <dd><span id="afstand">–</span><small>km</small></dd>
+        </div>
+        <div class="computer__veld">
+          <dt>Rijtijd</dt>
+          <dd><span id="rijtijd">–</span></dd>
+        </div>
+        <div class="computer__veld">
+          <dt>Snelheid</dt>
+          <dd><span id="snelheid">–</span><small>km/u</small></dd>
+        </div>
+        <div class="computer__veld">
+          <dt>Gemiddeld</dt>
+          <dd><span id="gemiddeld">–</span><small>km/u</small></dd>
+        </div>
+      </dl>
+      <div class="computer__wind" id="wind" hidden>
+        <span class="weer"><svg class="weer__icoon" id="weer-icoon" viewBox="0 0 24 24" role="img"></svg><span id="weer-temp"></span></span>
+        <span class="windrij" id="wind-rij"><span id="wind-tekst"></span> <span class="windpijl" id="wind-pijl" hidden></span> <strong class="windkracht" id="wind-soort" hidden></strong></span>
+      </div>
+      <p class="computer__voet" id="bijgewerkt">De kaart ververst elke 30 seconden.</p>
+    </aside>
+  </section>
+
+  <section id="oproute" class="binnen" aria-label="Geplande route" hidden>
+  <div class="oproute">
+    <div class="oproute__kop">
+      <p class="oproute__label">Op de route</p>
+      <h2><a id="oproute-titel" href="#"></a></h2>
+    </div>
+    <dl class="oproute__cijfers">
+      <div><dt>Nog te gaan</dt><dd><span id="oproute-nog">–</span><small>km</small></dd></div>
+      <div><dt>Nog klimmen</dt><dd><span id="oproute-klim">–</span><small>m</small></dd></div>
+      <div><dt>Aankomst rond</dt><dd><span id="oproute-aankomst">–</span></dd></div>
+    </dl>
+    <div class="miniprofiel">
+      <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+        <path id="oproute-vlak" class="miniprofiel__vlak" d=""/>
+      </svg>
+      <div class="miniprofiel__gereden" id="oproute-gereden">
+        <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true">
+          <path id="oproute-vlak-gereden" class="miniprofiel__vlak miniprofiel__vlak--gereden" d=""/>
+        </svg>
+      </div>
+      <span class="miniprofiel__stip" id="oproute-stip" title="Hier is Johnny nu"></span>
+      <span class="miniprofiel__hoog" id="oproute-hoog"></span>
+      <span class="miniprofiel__laag" id="oproute-laag"></span>
+      <span class="miniprofiel__lengte" id="oproute-lengte"></span>
+    </div>
+    <p class="oproute__regel" id="oproute-regel" hidden></p>
+  </div>
+  </section>
+
+  <section id="ritten" class="ritten binnen">
+    <h2>Eerdere ritten</h2>
+    <p class="inleiding">Elke rit wordt hier vanzelf bewaard. Rijdt Johnny na een pauze verder op dezelfde rit, dan groeit die rit gewoon mee.</p>
+    <ol class="rittenlijst" id="rittenlijst" reversed>
+      <li class="rittenlijst__leeg">Ritten laden…</li>
+    </ol>
+  </section>
+
+  <section id="telefoon" class="telefoon binnen">
+    <h2>Volg Johnny vanaf je telefoon</h2>
+    <p class="inleiding">Zet de site als app op je beginscherm. Eén tik en je ziet waar hij rijdt.</p>
+    <div class="stappen">
+      <div>
+        <h3>iPhone</h3>
+        <p>Open volgjohnny.nl in Safari, tik op het deel-icoon en kies <strong>Zet op beginscherm</strong>.</p>
+      </div>
+      <div>
+        <h3>Android</h3>
+        <p>Open volgjohnny.nl in Chrome, tik op het menu ⋮ en kies <strong>App installeren</strong>.</p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="voet">
+  <div class="binnen">
+    <p>Live gegevens van de Bryton-fietscomputer van Johnny. Kaart © OpenStreetMap.</p>
+  </div>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/privacy.js?v=22"></script>
+<script src="js/live.js?v=22"></script>
+<script src="js/onderweg.js?v=22"></script>
+<script src="js/ritten.js?v=22"></script>
+<script>
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+</body>
+</html>

@@ -1,0 +1,15 @@
+[Unit]
+Description=Volg Johnny: routes (en later foto's) via ntfy naar volgjohnny.nl
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=flatbeat
+WorkingDirectory=/home/flatbeat/volgjohnny
+ExecStart=/usr/bin/python3 /home/flatbeat/volgjohnny/pi/volgjohnny_pi.py
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=multi-user.target

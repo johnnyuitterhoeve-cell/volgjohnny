@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Rit — Volg Johnny</title>
+<meta name="theme-color" content="#123B46">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icoon-192.png">
+<link rel="apple-touch-icon" href="icoon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="css/site.css?v=22">
+</head>
+<body>
+
+<header class="balk">
+  <div class="binnen balk__rij">
+    <a class="merk" href="./">
+      <img src="icoon-192.png" alt="" width="36" height="36">
+      <span>Volg Johnny</span>
+    </a>
+    <nav class="menu" aria-label="Hoofdmenu">
+      <a href="./#live">Live</a>
+      <a href="./#ritten">Ritten</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="kop kop--rit binnen">
+    <a class="terug" href="./#ritten">Alle ritten</a>
+    <h1 id="kop-tekst">Rit laden…</h1>
+    <p class="status" id="ondertitel"></p>
+  </section>
+
+  <section class="live binnen" aria-label="Rit">
+    <div class="kaart-kader">
+      <div id="kaart" role="region" aria-label="Kaart met de route van deze rit"></div>
+    </div>
+    <aside class="computer" aria-label="Ritgegevens">
+      <dl>
+        <div class="computer__veld computer__veld--groot">
+          <dt>Afstand</dt>
+          <dd><span id="afstand">–</span><small>km</small></dd>
+        </div>
+        <div class="computer__veld">
+          <dt>Rijtijd</dt>
+          <dd><span id="rijtijd">–</span></dd>
+        </div>
+        <div class="computer__veld">
+          <dt>Gemiddeld</dt>
+          <dd><span id="gemiddeld">–</span><small>km/u</small></dd>
+        </div>
+        <div class="computer__veld">
+          <dt>Topsnelheid</dt>
+          <dd><span id="max">–</span><small>km/u</small></dd>
+        </div>
+      </dl>
+      <p class="computer__voet" id="voet"></p>
+    </aside>
+  </section>
+  <div style="height: clamp(48px, 7vw, 80px)"></div>
+</main>
+
+<footer class="voet">
+  <div class="binnen">
+    <p>Gegevens van de Bryton-fietscomputer van Johnny. Kaart © OpenStreetMap.</p>
+  </div>
+</footer>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="js/privacy.js?v=22"></script>
+<script src="js/rit.js?v=22"></script>
+</body>
+</html>

@@ -1,0 +1,84 @@
+{
+ "route": "voorbeeld",
+ "voorbeeld": true,
+ "fotos": [
+  {
+   "bestand": "fotos/voorbeeld/01-start.jpg",
+   "klein": "fotos/voorbeeld/01-start-klein.jpg",
+   "b": 1800,
+   "h": 1200,
+   "tijd": "2027-07-10T07:52",
+   "dag": 1,
+   "km": 1.164,
+   "lat": 45.21404,
+   "lng": 6.47039,
+   "hoogte": 740,
+   "tekst": "Op weg! Koel en zonnig in de Maurienne, benen voelen goed."
+  },
+  {
+   "bestand": "fotos/voorbeeld/02-telegraphe.jpg",
+   "klein": "fotos/voorbeeld/02-telegraphe-klein.jpg",
+   "b": 1800,
+   "h": 1200,
+   "tijd": "2027-07-10T09:14",
+   "dag": 1,
+   "km": 12.735,
+   "lat": 45.20253,
+   "lng": 6.4443,
+   "hoogte": 1567,
+   "tekst": "Boven op de Télégraphe. Eerste col van de dag binnen."
+  },
+  {
+   "bestand": "fotos/voorbeeld/03-valloire.jpg",
+   "klein": "fotos/voorbeeld/03-valloire-klein.jpg",
+   "b": 1800,
+   "h": 1200,
+   "tijd": "2027-07-10T09:41",
+   "dag": 1,
+   "km": 17.25,
+   "lat": 45.16651,
+   "lng": 6.43283,
+   "hoogte": 1414,
+   "tekst": "Koffie en croissant in Valloire. Nu de Galibier."
+  },
+  {
+   "bestand": "fotos/voorbeeld/04-galibier.jpg",
+   "klein": "fotos/voorbeeld/04-galibier-klein.jpg",
+   "b": 1800,
+   "h": 1200,
+   "tijd": "2027-07-10T12:05",
+   "dag": 1,
+   "km": 35.634,
+   "lat": 45.06421,
+   "lng": 6.40799,
+   "hoogte": 2639,
+   "tekst": "Col du Galibier, 2.642 m! Koud boven, maar wat een uitzicht."
+  },
+  {
+   "bestand": "fotos/voorbeeld/05-lautaret.jpg",
+   "klein": "fotos/voorbeeld/05-lautaret-klein.jpg",
+   "b": 1800,
+   "h": 1200,
+   "tijd": "2027-07-10T12:40",
+   "dag": 1,
+   "km": 44.1,
+   "lat": 45.03682,
+   "lng": 6.40397,
+   "hoogte": 2061,
+   "tekst": "Afdaling naar de Lautaret. Jas aan, lekker sturen."
+  },
+  {
+   "bestand": "fotos/voorbeeld/06-alpe.jpg",
+   "klein": "fotos/voorbeeld/06-alpe-klein.jpg",
+   "b": 1800,
+   "h": 1200,
+   "tijd": "2027-07-11T10:22",
+   "dag": 2,
+   "km": 100.882,
+   "lat": 45.08871,
+   "lng": 6.08833,
+   "hoogte": 1872,
+   "tekst": "21 bochten later: Alpe d'Huez. Dit was afzien."
+  }
+ ]
+}

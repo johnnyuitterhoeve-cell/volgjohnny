@@ -1,0 +1,97 @@
+# Volg Johnny 🚴
+
+Live volgen van Johnny tijdens zijn fietsrit, op **[volgjohnny.nl](https://volgjohnny.nl)**.
+
+## Hoe het werkt
+
+1. Bij het starten van een rit stuurt de Bryton Active-app automatisch een Live Track-mail naar Johnny's Gmail.
+2. Een Google Apps Script (`script/Code.gs`) leest de nieuwste Bryton-mail, haalt de rit-code eruit en vraagt bij Bryton de positie en route op.
+3. Het script toont dat op een eigen kaart (OpenStreetMap) die elke 30 seconden ververst. Geen recente rit (12 uur)? Dan staat er "Johnny rijdt nu niet".
+4. Deze repository is de website op volgjohnny.nl (GitHub Pages). De site haalt de ritgegevens op via `...exec?format=json` en tekent zelf de kaart (Leaflet + CARTO/OpenStreetMap). Hij is ook als app te installeren.
+
+## Bestanden
+
+| Bestand | Wat |
+|---|---|
+| `index.html` | De website (secties: kop met status, live kaart + fietscomputer, telefoon-uitleg) |
+| `css/site.css` | Opmaak: kleuren en lettertypes staan bovenaan als variabelen |
+| `js/live.js` | Haalt de ritgegevens op en tekent de kaart |
+| `manifest.webmanifest`, `sw.js` | Maken de site installeerbaar als app |
+| `icoon*.png`, `icoon.svg` | Het app-icoon |
+| `rit.html`, `js/rit.js` | Pagina van één gearchiveerde rit |
+| `js/ritten.js` | Overzicht van eerdere ritten op de homepage |
+| `archief/` | Alle bewaarde ritten (wordt automatisch bijgewerkt) |
+| `scripts/archiveer.mjs`, `.github/workflows/archief.yml` | Archiveert elke 10 minuten de huidige rit |
+| `CNAME` | Koppelt het domein volgjohnny.nl |
+| `script/Code.gs` | Reservekopie van het Google Apps Script (project "VolgJohnny" op script.google.com) |
+
+## App installeren
+
+- **iPhone:** open volgjohnny.nl in Safari → deel-icoon → *Zet op beginscherm*
+- **Android:** open volgjohnny.nl in Chrome → ⋮ → *App installeren*
+
+## Script aanpassen
+
+Wijzig het script op script.google.com en kies daarna **Implementeren → Implementaties beheren → ✏️ → Nieuwe versie → Implementeren**. Het web-adres blijft dan hetzelfde. Zet de nieuwe versie ook hier in `script/Code.gs` als backup.
+
+Let op: Bryton biedt de live-gegevens niet officieel aan; als zij hun site veranderen kan de kaart stoppen met werken.
+
+## Iets toevoegen aan de site
+
+Nieuwe onderdelen zijn een extra `<section>` in `index.html` (tussen de andere secties), met een link in het menu (`<nav class="menu">`). Kleuren en lettertypes staan bovenaan in `css/site.css`.
+
+## Ritten-archief
+
+Elke 10 minuten draait een GitHub Action (*Ritten archiveren*) die de huidige rit opslaat in `archief/`.
+
+Bryton geeft geen verschil door tussen pauze en afronden. Daarom:
+- **Nieuwe Live Track-sessie die bij 0 km begint** = nieuwe rit; de vorige is klaar.
+- **Sessie die begint met afstand of rijtijd > 0** = een hervatte rit; die wordt aan de laatste rit toegevoegd.
+- Dezelfde sessie die na een pauze doorloopt, werkt gewoon dezelfde rit bij. Zo werkt Bryton in de praktijk: een hervatte rit stuurt geen nieuwe mail en gebruikt dezelfde Live Track-sessie (tot 14 dagen later, zie `ZOEK_DAGEN` in het script).
+
+Een rit verwijderen: haal hem uit `archief/ritten.json` en verwijder `archief/ritten/<id>.json`.
+
+**Na een wijziging aan css/js:** verhoog het `?v=`-nummer achter `css/site.css` en `js/*.js` in `index.html` en `rit.html`, zodat bezoekers meteen de nieuwe versie krijgen.
+
+## Geplande routes (GPX)
+
+Werkt met GPX'en uit Garmin BaseCamp, Komoot e.d.: sporen (`trk`) én routes met tussenpunten (`rte` + Garmin `gpxx:rpt`). Meerdere sporen/routes in één bestand = meerdere dagen. Ontbreken (veel) hoogtes, dan worden ze aangevuld via Open-Meteo.
+
+Zet een map in `routes/`, bijvoorbeeld `routes/ardennen-2027/`, met één GPX per dag (`dag1.gpx`, `dag2.gpx`, … op naamvolgorde) en eventueel een `route.json` met titels:
+
+```json
+{ "titel": "Ardennen 2027", "dagen": [ { "titel": "Maastricht – Spa", "gpx": "dag1.gpx" } ] }
+```
+
+De GitHub Action *Route voorbereiden* (`scripts/route.mjs`) maakt daar automatisch `routes/<naam>.json` van: punten met hoogte, klimmen (vanaf 80 m stijging en 3% gemiddeld) en de naam van de berg/col uit OpenStreetMap. Klopt een bergnaam niet, of wil je zelf een naam geven? Zet in `route.json` per dag `"namen": ["Col du Télégraphe", null, …]` (in volgorde van de klimmen; `null` = automatisch). Bekijken: `volgjohnny.nl/route.html?r=<naam>`. Voorbeeld: `route.html?r=voorbeeld`.
+
+## Geen automatische mail? Rit handmatig delen
+
+Komt de Live Track-mail van Bryton niet (bijv. geen signaal bij de start), deel de rit dan in de Bryton Active-app via **Gmail naar jezelf** (je eigen Gmail-adres). Het script zoekt naar elke mail met een `brytonsport.com`-link, ook verzonden mails.
+
+## Raspberry Pi: routes (en later foto's) via ntfy
+
+De dienst `pi/volgjohnny_pi.py` draait op de Pi (systemd `volgjohnny.service`) en luistert naar een **geheim ntfy-topic**.
+
+- **Route sturen:** telefoon: GPX → Delen → ntfy → het route-topic. Pc: ntfy.sh in de browser, het topic openen, GPX erin slepen. Meerdere GPX'en binnen 15 minuten met hetzelfde tekstje (bijv. "Alpen 2027") = één reis.
+- **Bijsturen:** stuur als tekst `geen route`, `dag 4` of `automatisch` (komt in `routes/actief.json`).
+- De Pi stuurt een bevestiging terug in hetzelfde topic.
+- **Thuis: gedeelde map** `\\RASPBERRY\Volg Johnny` (Samba, alleen thuisnetwerk) met `Gepland\` en `Gereden\`. GPX erin slepen = online; een map met GPX'en = reis (mapnaam = titel); hernoemen = nieuwe titel; naar `Gereden\` = `"gereden": true` in route.json (doet niet meer mee bij het herkennen); weggooien = van de site (de Pi bewaart weggegooide bestanden in `.prullenbak`). Routes via ntfy verschijnen ook in de map. Koppeling map ↔ `routes/` in `~/volgjohnny-data/status.json`.
+- Een push in `routes/` laat de Action alleen de veranderde routes opnieuw uitrekenen.
+- Derde map `Vast\` voor vaste rondjes (clubrondje): doen altijd mee bij het herkennen. `Clubrondje (zaterdag).gpx` = alleen op zaterdag (ook `(za)`, `(za, zo)`).
+- Tekstjes naar het route-topic (gelden alleen vandaag): `rijd clubrondje`, `rijd alpen dag 3`, `dag 4`, `geen route`, `automatisch`. De Pi schrijft ze in `routes/actief.json`.
+
+## Privacyzone rond huis
+- Het huis staat alleen in `~/volgjohnny-instellingen.json` op de Pi (`"huis": "51.12345, 3.12345"`). De Pi maakt daar één keer een cirkel van 800 m van, met het middelpunt willekeurig tot 300 m naast het huis, en zet alleen die cirkel online als `privacy.json`. Het huis ligt dus altijd ≥ 500 m binnen de rand.
+- Pi knipt alle punten binnen de cirkel uit GPX'en voordat ze online gaan (ook bestaande routes).
+- `scripts/archiveer.mjs` zet punten binnen de cirkel op `null` (onderbroken lijn) in het archief.
+- `js/privacy.js`: live kaart, ritpagina's en 'laatst gezien' tonen niets binnen de cirkel (zolang `privacy.json` niet geladen is: niets).
+- Let op: de ruwe Bryton-gegevens blijven via de Live Track-link op te vragen (bewuste keuze: 5 sec verversen).
+
+## Onderweg: route herkennen en wind (`js/onderweg.js`)
+- Kandidaten uit `routes/routes.json`: niet gereden, losse routes van de laatste 30 dagen, reizen tot ze gereden zijn, vaste routes op hun dag.
+- Ritpunten (elke ±80 m) binnen 300 m van de route en vooruit langs de route tellen als 'op de route'. Route verschijnt na 3 km op de route; bij gelijke stand de nieuwste; afwijken mag tot 10 km.
+- Toont de route blauw onder het oranje spoor, plus een vak met nog te gaan, nog klimmen, aankomsttijd, mini-hoogteprofiel en de volgende klim.
+- Wind via Open-Meteo (elke 10 min of na 5 km): Beaufort, richting, temperatuur en tegen-/mee-/zijwind op basis van de rijrichting van de laatste 300 m.
+- Installeren/bijwerken op de Pi: `bash ~/volgjohnny/pi/installeer.sh`. Instellingen (geheim, niet in de repo): `~/volgjohnny-instellingen.json`. Logboek: `~/volgjohnny-data/volgjohnny.log`.
+- De Pi pusht met een eigen deploy key (`~/.ssh/volgjohnny_deploy`, host-alias `github-volgjohnny` in `~/.ssh/config`).

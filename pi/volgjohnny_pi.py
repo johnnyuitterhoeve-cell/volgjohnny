@@ -1,0 +1,679 @@
+#!/usr/bin/env python3
+"""
+Volg Johnny — dienst op de Raspberry Pi.
+
+Luistert naar een geheim ntfy-topic. Stuur je daar een GPX-bestand naartoe (vanaf je telefoon:
+Delen → ntfy; vanaf de pc: ntfy.sh in de browser, bestand erin slepen), dan zet deze dienst de
+route in de repository `volgjohnny` (map routes/) en pusht naar GitHub. Daar rekent de GitHub
+Action "Route voorbereiden" het hoogteprofiel, de klimmen en de bergnamen uit.
+
+- Meerdere GPX'en kort na elkaar (binnen 15 minuten) met hetzelfde tekstje = één reis.
+- Thuis: gedeelde map "Volg Johnny" op de Pi (Samba) met Gepland en Gereden. Erin slepen = online,
+  een map met GPX'en = reis, weggooien = van de site, hernoemen = nieuwe titel.
+- Tekstberichten (gelden tot het eind van de dag): "rijd clubrondje" (route vastzetten), "rijd alpen dag 3",
+  "dag 4", "geen route" (uit), "automatisch" (weer zelf kiezen).
+- Na elke actie stuurt de dienst een bevestiging terug in hetzelfde topic.
+
+Instellingen (geheim, NIET in de repository): ~/volgjohnny-instellingen.json
+Logboek en status: ~/volgjohnny-data/
+Alleen de standaardbibliotheek van Python; geen extra pakketten nodig.
+"""
+import html
+import json
+import math
+import random
+import os
+import re
+import shutil
+import subprocess
+import sys
+import threading
+import time
+import unicodedata
+import urllib.request
+from datetime import datetime
+from pathlib import Path
+
+THUIS = Path.home()
+INSTELLINGEN = THUIS / 'volgjohnny-instellingen.json'
+DATA = THUIS / 'volgjohnny-data'
+STATUS = DATA / 'status.json'
+LOG = DATA / 'volgjohnny.log'
+AFZENDER = 'Volg Johnny'           # titel van onze eigen bevestigingen (die negeren we bij het lezen)
+REIS_VENSTER = 15 * 60             # seconden: GPX'en binnen dit venster met hetzelfde tekstje = één reis
+UA = 'volgjohnny-pi (https://github.com/johnnyuitterhoeve-cell/volgjohnny)'
+
+slot = threading.Lock()            # één git-actie tegelijk
+
+
+# ---------------------------------------------------------------- hulpjes
+def log(tekst):
+    regel = f"{datetime.now():%Y-%m-%d %H:%M:%S}  {tekst}"
+    print(regel, flush=True)
+    DATA.mkdir(exist_ok=True)
+    try:
+        oud = LOG.read_text(encoding='utf-8') if LOG.exists() else ''
+        LOG.write_text((regel + '\n' + oud)[:300_000], encoding='utf-8')   # nieuwste bovenaan, max 300 KB
+    except OSError:
+        pass
+
+
+def lees_json(pad, standaard):
+    try:
+        return json.loads(Path(pad).read_text(encoding='utf-8'))
+    except (OSError, ValueError):
+        return standaard
+
+
+def schrijf_json(pad, data):
+    Path(pad).parent.mkdir(parents=True, exist_ok=True)
+    Path(pad).write_text(json.dumps(data, indent=1, ensure_ascii=False) + '\n', encoding='utf-8')
+
+
+def slug(tekst):
+    t = unicodedata.normalize('NFKD', tekst).encode('ascii', 'ignore').decode().lower()
+    t = re.sub(r'[^a-z0-9]+', '-', t).strip('-')
+    return t[:50] or 'route'
+
+
+def veilige_bestandsnaam(naam):
+    stam, ext = os.path.splitext(os.path.basename(naam or 'route.gpx'))
+    return slug(stam) + (ext.lower() if ext else '.gpx')
+
+
+# ---------------------------------------------------------------- privacyzone rond huis
+# Je huis staat alleen in ~/volgjohnny-instellingen.json ("huis": "51.12345, 3.12345").
+# Online komt alleen een cirkel van 800 m waarvan het middelpunt willekeurig tot 300 m naast je huis ligt:
+# je huis ligt dus altijd minstens 500 m binnen de rand, en is niet uit de cirkel af te leiden.
+STRAAL = 800
+VERSCHUIF = 300
+
+
+def afstand_m(a, b):
+    x = (b[1] - a[1]) * 111320 * math.cos(math.radians((a[0] + b[0]) / 2))
+    y = (b[0] - a[0]) * 111320
+    return math.hypot(x, y)
+
+
+def lees_huis(inst):
+    h = inst.get('huis')
+    if not h:
+        return None
+    if isinstance(h, str):
+        h = [float(x) for x in re.findall(r'-?\d+(?:\.\d+)?', h)[:2]]
+    if len(h) != 2 or not (-90 <= h[0] <= 90 and -180 <= h[1] <= 180):
+        raise ValueError('"huis" in de instellingen is geen geldige plek (bijv. "51.12345, 3.12345")')
+    return [float(h[0]), float(h[1])]
+
+
+def privacy_cirkel(inst):
+    """De openbare cirkel (lat, lng, straal) of None; wordt één keer gemaakt en bewaard."""
+    huis = lees_huis(inst)
+    if not huis:
+        return None
+    status = lees_json(STATUS, {})
+    p = status.get('privacy')
+    if not p or afstand_m(p['huis'], huis) > 1:
+        hoek, d = random.uniform(0, 2 * math.pi), math.sqrt(random.random()) * VERSCHUIF
+        lat = huis[0] + d * math.cos(hoek) / 111320
+        lng = huis[1] + d * math.sin(hoek) / (111320 * math.cos(math.radians(huis[0])))
+        p = {'huis': huis, 'lat': round(lat, 5), 'lng': round(lng, 5), 'straal': STRAAL}
+        status['privacy'] = p
+        schrijf_json(STATUS, status)
+    return {'lat': p['lat'], 'lng': p['lng'], 'straal': p['straal']}
+
+
+GPX_PUNT = re.compile(r'<(gpxx:rpt|rtept|trkpt|wpt)\b([^>]*?)(?:/>|>.*?</\1>)', re.S)
+
+
+def knip_gpx(data, cirkel):
+    """Haalt alle punten binnen de privacycirkel uit een GPX (tracks, routes, BaseCamp-tussenpunten, waypoints)."""
+    if not cirkel:
+        return data
+    midden = (cirkel['lat'], cirkel['lng'])
+    tekst = data.decode('utf-8', 'replace')
+
+    def vervang(m):
+        la = re.search(r'\blat\s*=\s*["\']([-\d.]+)', m.group(2))
+        lo = re.search(r'\blon\s*=\s*["\']([-\d.]+)', m.group(2))
+        if la and lo and afstand_m(midden, (float(la.group(1)), float(lo.group(1)))) < cirkel['straal']:
+            return ''
+        return m.group(0)
+    vorige = None
+    while vorige != tekst:                       # eerst de binnenste (gpxx:rpt), dan de punten eromheen
+        vorige, tekst = tekst, GPX_PUNT.sub(vervang, tekst)
+    return tekst.encode('utf-8')
+
+
+def zet_privacy(inst, repo):
+    """Zet privacy.json online en knipt bestaande routes bij. Binnen `slot`."""
+    cirkel = privacy_cirkel(inst)
+    if not cirkel:
+        return
+    git(repo, 'pull', '--rebase', '--autostash', controleer=False)
+    pad = repo / 'privacy.json'
+    if lees_json(pad, None) == cirkel and lees_json(STATUS, {}).get('privacy_geknipt'):
+        return
+    schrijf_json(pad, cirkel)
+    for g in (repo / 'routes').glob('*/*.gpx'):
+        if lees_json(g.parent / 'route.json', {}).get('voorbeeld'):
+            continue
+        oud = g.read_bytes()
+        nieuw = knip_gpx(oud, cirkel)
+        if nieuw != oud:
+            g.write_bytes(nieuw)
+    bewaar_en_push(repo, ['privacy.json', 'routes'], 'Privacyzone rond huis')
+    status = lees_json(STATUS, {})
+    status['privacy_geknipt'] = True
+    schrijf_json(STATUS, status)
+    log('privacyzone online gezet en routes bijgeknipt')
+
+
+# ---------------------------------------------------------------- git
+def git(repo, *args, controleer=True):
+    r = subprocess.run(['git', '-C', str(repo), *args], capture_output=True, text=True, timeout=180)
+    if controleer and r.returncode != 0:
+        raise RuntimeError(f"git {' '.join(args)}: {r.stderr.strip() or r.stdout.strip()}")
+    return r.stdout.strip()
+
+
+def bewaar_en_push(repo, paden, bericht):
+    """Zet bestanden in git (ook weggehaalde) en push; bij een botsing eerst de nieuwste versie ophalen."""
+    git(repo, 'add', '-A', '--', *paden)
+    if not git(repo, 'diff', '--cached', '--name-only'):
+        return False
+    git(repo, 'commit', '-m', bericht)
+    for poging in range(4):
+        try:
+            git(repo, 'pull', '--rebase', '--autostash')
+            git(repo, 'push')
+            return True
+        except RuntimeError as e:
+            log(f"push mislukt (poging {poging + 1}): {e}")
+            time.sleep(10 * (poging + 1))
+    raise RuntimeError('push lukt niet na 4 pogingen')
+
+
+# ---------------------------------------------------------------- ntfy
+def ntfy_stuur(inst, topic, tekst, tags='white_check_mark'):
+    try:
+        req = urllib.request.Request(f"{inst['ntfy_server']}/{topic}", data=tekst.encode('utf-8'),
+                                     headers={'Title': AFZENDER, 'Tags': tags, 'User-Agent': UA}, method='POST')
+        urllib.request.urlopen(req, timeout=20).read()
+    except Exception as e:  # een bevestiging mag nooit de dienst laten vastlopen
+        log(f"bevestiging sturen mislukt: {e}")
+
+
+def download(url, max_bytes=20_000_000):
+    req = urllib.request.Request(url, headers={'User-Agent': UA})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        data = r.read(max_bytes + 1)
+    if len(data) > max_bytes:
+        raise ValueError('bestand te groot')
+    return data
+
+
+def luister(inst, topic, verwerk, sleutel):
+    """Blijft altijd luisteren; haalt na een storing gemiste berichten op (ntfy.sh bewaart ze ±12 uur)."""
+    wacht = 5
+    while True:
+        status = lees_json(STATUS, {})
+        sinds = status.get(sleutel) or '12h'
+        url = f"{inst['ntfy_server']}/{topic}/json?since={sinds}"
+        try:
+            req = urllib.request.Request(url, headers={'User-Agent': UA})
+            with urllib.request.urlopen(req, timeout=120) as stroom:   # ntfy stuurt elke ±45 s een keepalive
+                wacht = 5
+                for regel in stroom:
+                    if not regel.strip():
+                        continue
+                    m = json.loads(regel)
+                    if m.get('event') != 'message':
+                        continue
+                    if m.get('title') != AFZENDER:
+                        try:
+                            verwerk(inst, topic, m)
+                        except Exception as e:
+                            log(f"fout bij bericht {m.get('id')}: {e}")
+                            ntfy_stuur(inst, topic, f"Er ging iets mis: {e}", tags='warning')
+                    status = lees_json(STATUS, {})
+                    status[sleutel] = m['id']
+                    schrijf_json(STATUS, status)
+        except Exception as e:
+            log(f"verbinding met ntfy weg ({e}); over {wacht} s opnieuw")
+            time.sleep(wacht)
+            wacht = min(wacht * 2, 300)
+
+
+# ---------------------------------------------------------------- routes
+# Standaardteksten die ntfy (of Android) zelf invult als je een bestand deelt zonder tekstje.
+STANDAARD_TEKST = re.compile(r'^(you received a file|a file was shared|er is een bestand|je hebt een bestand|'
+                             r'bestand gedeeld|file shared|file|bestand)\b', re.I)
+
+
+def naam_uit_gpx(data, bestandsnaam):
+    """Titel als je geen tekstje meestuurt: de naam in de GPX, anders een nette bestandsnaam."""
+    kop = data[:200_000].decode('utf-8', 'ignore')
+    for m in re.finditer(r'<name>\s*(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?\s*</name>', kop, re.S):
+        naam = html.unescape(m.group(1)).strip()
+        if naam:
+            return naam[:80]
+    stam = re.sub(r'[_\-]+', ' ', os.path.splitext(bestandsnaam)[0]).strip()
+    return (stam[:1].upper() + stam[1:])[:80] or 'Route'
+
+
+def reisnaam_uit(m, bestandsnaam):
+    tekst = (m.get('message') or '').strip()
+    if not tekst or STANDAARD_TEKST.match(tekst) or tekst == bestandsnaam:
+        return None
+    return tekst.splitlines()[0][:80]
+
+
+def titel_uit_bestandsnaam(naam, data):
+    """Titel voor een GPX die je in de map sleept: de bestandsnaam, of de naam in de GPX als de
+    bestandsnaam nietszeggend is (Track_548.gpx, route.gpx, 12345.gpx)."""
+    stam = os.path.splitext(naam)[0]
+    if re.fullmatch(r'(?i)(track|route|rte|trk|export|activity|course|nieuw|new|gpx)?[\s_\-]*\d*', stam):
+        return naam_uit_gpx(data, naam)
+    stam = re.sub(r'[_]+', ' ', stam).strip()
+    return (stam[:1].upper() + stam[1:])[:80]
+
+
+def nieuwe_mapnaam(repo, titel, wanneer=None):
+    datum = datetime.fromtimestamp(wanneer or time.time()).strftime('%Y-%m-%d')
+    basis = f"{datum}-{slug(titel)}"
+    naam, n = basis, 2
+    while (repo / 'routes' / naam).exists():
+        naam = f"{basis}-{n}"; n += 1
+    return naam
+
+
+def schrijf_route(repo, map_naam, bestanden, titel=None, soort=None, weekdagen=None, vervang=False, bericht=None):
+    """Zet GPX'en (lijst van (naam, bytes)) in routes/<map_naam>/ en push. Roep aan binnen `slot`."""
+    git(repo, 'pull', '--rebase', '--autostash', controleer=False)
+    map_pad = repo / 'routes' / map_naam
+    map_pad.mkdir(parents=True, exist_ok=True)
+    if vervang:
+        for oud in map_pad.glob('*.gpx'):
+            oud.unlink()
+    geschreven = []
+    cirkel = lees_json(repo / 'privacy.json', None)
+    for naam, data in bestanden:
+        data = knip_gpx(data, cirkel)
+        doel = map_pad / veilige_bestandsnaam(naam)
+        n = 2
+        while doel.exists():
+            doel = map_pad / f"{Path(veilige_bestandsnaam(naam)).stem}-{n}.gpx"; n += 1
+        doel.write_bytes(data)
+        geschreven.append(doel.name)
+    opzet = lees_json(map_pad / 'route.json', {})
+    if titel:
+        opzet['titel'] = titel
+    opzet.setdefault('titel', map_naam)
+    if soort is not None:                        # 'gepland' | 'gereden' | 'vast'
+        opzet.pop('gereden', None); opzet.pop('vast', None); opzet.pop('weekdagen', None)
+        if soort in ('gereden', 'vast'):
+            opzet[soort] = True
+        if soort == 'vast' and weekdagen:
+            opzet['weekdagen'] = weekdagen
+    schrijf_json(map_pad / 'route.json', opzet)
+    bewaar_en_push(repo, [f"routes/{map_naam}"], bericht or f"Route: {map_naam}")
+    return geschreven
+
+
+def verwijder_route(repo, map_naam, bericht=None):
+    """Haalt een route van de site (map + uitgerekende JSON + regel in het overzicht). Binnen `slot`."""
+    git(repo, 'pull', '--rebase', '--autostash', controleer=False)
+    shutil.rmtree(repo / 'routes' / map_naam, ignore_errors=True)
+    (repo / 'routes' / f"{map_naam}.json").unlink(missing_ok=True)
+    overzicht = repo / 'routes' / 'routes.json'
+    lijst = lees_json(overzicht, [])
+    if isinstance(lijst, list):
+        schrijf_json(overzicht, [r for r in lijst if r.get('naam') != map_naam])
+    bewaar_en_push(repo, ['routes'], bericht or f"Route weggehaald: {map_naam}")
+
+
+# ---------------------------------------------------------------- gedeelde map (Samba)
+# ~/VolgJohnny/Gepland  ← GPX'en (of een map met GPX'en = reis) hierin = online
+# ~/VolgJohnny/Gereden  ← gereden routes; blijven online maar doen niet meer mee bij het herkennen
+# ~/VolgJohnny/Vast     ← vaste rondjes (clubrondje): doen altijd mee, ook na 30 dagen;
+#                         "Clubrondje (zaterdag).gpx" = alleen op zaterdag
+# Weggooien = van de site. Hernoemen = nieuwe titel. Verplaatsen tussen de mappen = soort wijzigen.
+DEEL = THUIS / 'VolgJohnny'
+GEPLAND = DEEL / 'Gepland'
+GEREDEN = DEEL / 'Gereden'
+VAST = DEEL / 'Vast'
+SOORTEN = ((GEPLAND, 'gepland'), (GEREDEN, 'gereden'), (VAST, 'vast'))
+DAGNAMEN = {'zondag': 0, 'zo': 0, 'maandag': 1, 'ma': 1, 'dinsdag': 2, 'di': 2, 'woensdag': 3, 'wo': 3,
+            'donderdag': 4, 'do': 4, 'vrijdag': 5, 'vr': 5, 'zaterdag': 6, 'za': 6}
+
+
+def weekdagen_uit(naam):
+    """'Clubrondje (zaterdag)' → ('Clubrondje', [6]); zonder dagen tussen haakjes → (naam, None)."""
+    m = re.search(r'\s*\(([^)]*)\)\s*$', naam)
+    if m:
+        delen = [d.strip().lower() for d in re.split(r'[,&+/]|\ben\b', m.group(1)) if d.strip()]
+        if delen and all(d in DAGNAMEN for d in delen):
+            return naam[:m.start()].strip(), sorted({DAGNAMEN[d] for d in delen})
+    return naam, None
+
+
+def soort_van(opzet):
+    return 'gereden' if opzet.get('gereden') else 'vast' if opzet.get('vast') else 'gepland'
+
+
+def soort_oud(v):                                # koppelingen van vóór de map Vast
+    return v.get('soort') or ('gereden' if v.get('gereden') else 'gepland')
+VERBODEN = re.compile(r'[<>:"/\\|?*\x00-\x1f]')
+
+
+def win_naam(t):
+    t = VERBODEN.sub('', t).strip().rstrip('. ')
+    return t[:80] or 'Route'
+
+
+def uniek(map_pad, naam):
+    doel = map_pad / naam
+    stam, ext = os.path.splitext(naam) if naam.lower().endswith('.gpx') else (naam, '')
+    n = 2
+    while doel.exists():
+        doel = map_pad / f"{stam} ({n}){ext}"; n += 1
+    return doel
+
+
+def is_gpx(p):
+    return p.is_file() and p.suffix.lower() == '.gpx' and not p.name.startswith(('.', '~'))
+
+
+def handtekening(p):
+    """Wat er in een item zit (namen binnen een reis, grootte, tijd), zonder de naam van het item zelf."""
+    if p.is_file():
+        st = p.stat()
+        return [['', st.st_size, st.st_mtime_ns]]
+    return [[q.name, q.stat().st_size, q.stat().st_mtime_ns] for q in sorted(p.iterdir()) if is_gpx(q)]
+
+
+def bekijk_map():
+    """{naam: (pad, soort, handtekening)} voor alles in Gepland, Gereden en Vast."""
+    items = {}
+    for sub, gereden in SOORTEN:
+        if not sub.is_dir():
+            continue
+        for p in sorted(sub.iterdir()):
+            if p.name.startswith(('.', '~')) or p.name in items:
+                continue
+            if is_gpx(p) or (p.is_dir() and any(is_gpx(q) for q in p.iterdir())):
+                items[p.name] = (p, gereden, handtekening(p))
+    return items
+
+
+def zoek_in_map(sleutel):
+    for sub, _ in SOORTEN:
+        if (sub / sleutel).exists():
+            return sub / sleutel
+    return None
+
+
+def spiegel(repo, map_naam):
+    """Zet een route die via ntfy binnenkwam (of al op de site stond) ook in de gedeelde map. Binnen `slot`."""
+    if not GEPLAND.is_dir():
+        return
+    rdir = repo / 'routes' / map_naam
+    gpx = sorted(q for q in rdir.glob('*.gpx'))
+    if not gpx:
+        return
+    opzet = lees_json(rdir / 'route.json', {})
+    if opzet.get('voorbeeld'):
+        return
+    titel = opzet.get('titel') or map_naam
+    status = lees_json(STATUS, {})
+    kop = status.setdefault('koppeling', {})
+    oud = next((k for k, v in kop.items() if v['map'] == map_naam), None)
+    pad = zoek_in_map(oud) if oud else None
+    if pad and pad.is_file() and len(gpx) == 1:
+        return                                   # staat er al
+    basis = pad.parent if pad else dict((b, a) for a, b in SOORTEN)[soort_van(opzet)]
+    if pad:                                      # bijv. losse GPX wordt een reis: opnieuw opbouwen
+        shutil.rmtree(pad) if pad.is_dir() else pad.unlink()
+        kop.pop(oud, None)
+    if len(gpx) == 1:
+        doel = uniek(basis, win_naam(titel) + '.gpx')
+        shutil.copyfile(gpx[0], doel)
+    else:
+        doel = uniek(basis, win_naam(titel))
+        doel.mkdir()
+        for g in gpx:
+            shutil.copyfile(g, doel / g.name)
+    kop[doel.name] = {'map': map_naam, 'sig': handtekening(doel), 'soort': dict(SOORTEN)[basis]}
+    schrijf_json(STATUS, status)
+    log(f"in de gedeelde map gezet: {basis.name}/{doel.name}")
+
+
+def lees_gpx_item(pad):
+    """(naam, bytes) per GPX in een item; controleert dat het echte GPX'en zijn."""
+    bestanden = [pad] if pad.is_file() else sorted(q for q in pad.iterdir() if is_gpx(q))
+    uit = []
+    for q in bestanden:
+        data = q.read_bytes()
+        if len(data) > 20_000_000:
+            raise ValueError(f"'{q.name}' is te groot")
+        if b'<gpx' not in data[:5000]:
+            raise ValueError(f"'{q.name}' lijkt geen geldige GPX")
+        uit.append((q.name, data))
+    return uit
+
+
+def synchroniseer(inst, repo, nu, mislukt):
+    """Vergelijkt de gedeelde map met wat er online staat en voert de verschillen door. Binnen `slot`."""
+    topic = inst['route_topic']
+    status = lees_json(STATUS, {})
+    kop = status.setdefault('koppeling', {})
+    weg = [k for k in kop if k not in nu]
+    nieuw = [k for k in nu if k not in kop]
+
+    def bewaar():
+        schrijf_json(STATUS, status)
+
+    # hernoemd: zelfde inhoud, andere naam → alleen de titel aanpassen
+    for k in list(nieuw):
+        for w in list(weg):
+            if kop[w]['sig'] == nu[k][2]:
+                pad, soort, sig = nu[k]
+                titel, weekdagen = weekdagen_uit(os.path.splitext(k)[0] if pad.is_file() else k)
+                schrijf_route(repo, kop[w]['map'], [], titel=titel, soort=soort, weekdagen=weekdagen,
+                              bericht=f"Route hernoemd: {titel}")
+                was = soort_oud(kop[w])
+                kop[k] = dict(kop.pop(w), sig=sig, soort=soort); kop[k].pop('gereden', None); bewaar()
+                nieuw.remove(k); weg.remove(w)
+                ntfy_stuur(inst, topic, f"{titel}: " + ('nu een vaste route' if soort == 'vast' and was != 'vast'
+                                                        else f"nu {soort}" if soort != was else 'nieuwe titel'))
+                break
+
+    for k in nieuw:
+        pad, soort, sig = nu[k]
+        if mislukt.get(k) == sig:
+            continue
+        try:
+            bestanden = lees_gpx_item(pad)
+            naam, weekdagen = weekdagen_uit(os.path.splitext(k)[0] if pad.is_file() else k)
+            titel = titel_uit_bestandsnaam(naam + '.gpx', bestanden[0][1]) if pad.is_file() else naam
+            map_naam = nieuwe_mapnaam(repo, titel)
+            schrijf_route(repo, map_naam, bestanden, titel=titel, soort=soort, weekdagen=weekdagen,
+                          bericht=f"Route uit de map: {map_naam}")
+            kop[k] = {'map': map_naam, 'sig': sig, 'soort': soort}; bewaar()
+            mislukt.pop(k, None)
+            dagen = f" ({len(bestanden)} dagen)" if len(bestanden) > 1 else ''
+            antwoord = f"Route online: {titel}{dagen}. Over een paar minuten op volgjohnny.nl/route.html?r={map_naam}"
+            log(antwoord); ntfy_stuur(inst, topic, antwoord)
+        except Exception as e:
+            mislukt[k] = sig
+            log(f"'{k}' uit de map lukt niet: {e}")
+            ntfy_stuur(inst, topic, f"'{k}' uit de map lukt niet: {e}", tags='warning')
+
+    for k, (pad, soort, sig) in nu.items():
+        if k not in kop or k in nieuw:
+            continue
+        v = kop[k]
+        if v['sig'] != sig and mislukt.get(k) != sig:
+            try:
+                bestanden = lees_gpx_item(pad)
+                schrijf_route(repo, v['map'], bestanden, soort=soort, weekdagen=weekdagen_uit(os.path.splitext(k)[0])[1],
+                              vervang=True, bericht=f"Route bijgewerkt: {v['map']}")
+                v.update(sig=sig, soort=soort); v.pop('gereden', None); bewaar()
+                ntfy_stuur(inst, topic, f"Route bijgewerkt: {k}")
+            except Exception as e:
+                mislukt[k] = sig
+                ntfy_stuur(inst, topic, f"'{k}' bijwerken lukt niet: {e}", tags='warning')
+        elif soort_oud(v) != soort:
+            schrijf_route(repo, v['map'], [], soort=soort, weekdagen=weekdagen_uit(os.path.splitext(k)[0])[1],
+                          bericht=f"Route naar {soort}: {v['map']}")
+            v['soort'] = soort; v.pop('gereden', None); bewaar()
+            log(f"{k}: nu {soort}")
+            if soort == 'vast':
+                ntfy_stuur(inst, topic, f"{os.path.splitext(k)[0]} is nu een vaste route.")
+
+    for k in weg:
+        map_naam = kop[k]['map']
+        verwijder_route(repo, map_naam, bericht=f"Route weggehaald: {map_naam}")
+        kop.pop(k); bewaar()
+        antwoord = f"Route van de site gehaald: {os.path.splitext(k)[0]}"
+        log(antwoord); ntfy_stuur(inst, topic, antwoord)
+
+
+def bewaak_map(inst):
+    """Kijkt elke 10 s in de gedeelde map; handelt pas als er 10 s niets meer verandert (kopiëren klaar)."""
+    repo = Path(os.path.expanduser(inst['repo']))
+    vorige, mislukt, eerste = None, {}, True
+    while True:
+        try:
+            if GEPLAND.is_dir() and GEREDEN.is_dir():
+                VAST.mkdir(exist_ok=True)
+                if eerste:                        # routes die al online staan ook in de map zetten
+                    with slot:
+                        bekend = {v['map'] for v in lees_json(STATUS, {}).get('koppeling', {}).values()}
+                        git(repo, 'pull', '--rebase', '--autostash', controleer=False)
+                        for d in sorted((repo / 'routes').iterdir()):
+                            if d.is_dir() and d.name not in bekend:
+                                spiegel(repo, d.name)
+                    eerste = False
+                nu = bekijk_map()
+                staat = {k: (g, s) for k, (p, g, s) in nu.items()}
+                if staat == vorige:
+                    kop = lees_json(STATUS, {}).get('koppeling', {})
+                    if staat != {k: (soort_oud(v), v['sig']) for k, v in kop.items()}:
+                        with slot:
+                            synchroniseer(inst, repo, bekijk_map(), mislukt)
+                        nu = bekijk_map()
+                        staat = {k: (g, s) for k, (p, g, s) in nu.items()}
+                vorige = staat
+        except Exception as e:
+            log(f"fout bij de gedeelde map: {e}")
+        time.sleep(10)
+
+
+# ---------------------------------------------------------------- ntfy-routes
+def verwerk_route(inst, topic, m):
+    repo = Path(os.path.expanduser(inst['repo']))
+    bijlage = m.get('attachment')
+    tekst = (m.get('message') or '').strip()
+
+    if not bijlage:                                  # tekstbericht: bijsturen
+        commando = tekst.lower()
+        actief_pad = repo / 'routes' / 'actief.json'
+        actief = lees_json(actief_pad, {'modus': 'auto'})
+        status = lees_json(STATUS, {})
+        tot_vanavond = ' (tot het eind van de dag).'
+        rijd = re.fullmatch(r'rijd\s+(.+?)(?:\s+dag\s*(\d+))?', commando)
+        if commando in ('geen route', 'route uit', 'uit'):
+            actief = {'modus': 'uit'}
+            antwoord = 'Geplande route staat uit' + tot_vanavond + ' Stuur "automatisch" om hem eerder weer aan te zetten.'
+        elif commando in ('automatisch', 'auto', 'route aan', 'aan'):
+            actief = {'modus': 'auto'}
+            antwoord = 'De site kiest de route weer zelf, op basis van je positie.'
+        elif rijd:
+            gezocht = slug(rijd.group(1))
+            lijst = [r for r in lees_json(repo / 'routes' / 'routes.json', []) if not r.get('voorbeeld')]
+            treffers = ([r for r in lijst if slug(r.get('titel', '')) == gezocht] or
+                        [r for r in lijst if gezocht in slug(r.get('titel', '')) or gezocht in r['naam']])
+            if not treffers:
+                ntfy_stuur(inst, topic, f"Geen route gevonden met '{rijd.group(1)}'.", tags='warning')
+                return
+            r = sorted(treffers, key=lambda r: r['naam'])[-1]           # bij twijfel de nieuwste
+            actief = {'modus': 'route', 'route': r['naam']}
+            if rijd.group(2):
+                actief['dag'] = int(rijd.group(2))
+            antwoord = (f"'{r.get('titel')}'" + (f" dag {actief['dag']}" if 'dag' in actief else '') +
+                        ' staat vast als je route' + tot_vanavond)
+        elif re.fullmatch(r'dag\s*\d+', commando):
+            dag = int(re.findall(r'\d+', commando)[0])
+            route = actief.get('route') if actief.get('modus') == 'route' else status.get('laatste_route')
+            actief = {'modus': 'route', 'route': route, 'dag': dag}
+            antwoord = f"Dag {dag} van '{route or '?'}' staat vast als je route" + tot_vanavond
+        else:
+            log(f"onbekend bericht genegeerd: {tekst[:60]}")
+            return
+        actief['datum'] = datetime.now().strftime('%Y-%m-%d')   # geldt alleen vandaag; morgen weer automatisch
+        actief['tijd'] = datetime.now().isoformat(timespec='seconds')
+        with slot:
+            git(repo, 'pull', '--rebase', '--autostash', controleer=False)
+            schrijf_json(actief_pad, actief)
+            bewaar_en_push(repo, ['routes/actief.json'], f"Route: {commando}")
+        log(antwoord)
+        ntfy_stuur(inst, topic, antwoord)
+        return
+
+    naam = bijlage.get('name') or 'route.gpx'
+    if not naam.lower().endswith('.gpx'):
+        ntfy_stuur(inst, topic, f"'{naam}' is geen GPX-bestand; ik heb het genegeerd.", tags='warning')
+        return
+    data = download(bijlage['url'])
+    if b'<gpx' not in data[:5000]:
+        raise ValueError(f"'{naam}' lijkt geen geldige GPX")
+
+    status = lees_json(STATUS, {})
+    reis = reisnaam_uit(m, naam)                 # alleen mét een tekstje kunnen GPX'en samen een reis worden
+    titel = reis or naam_uit_gpx(data, naam)
+    nu = m.get('time') or time.time()
+    zelfde_reis = (reis and status.get('laatste_route') and nu - status.get('laatste_route_tijd', 0) < REIS_VENSTER
+                   and status.get('laatste_reisnaam') == reis
+                   and (repo / 'routes' / status['laatste_route']).is_dir())
+    with slot:
+        map_naam = status['laatste_route'] if zelfde_reis else nieuwe_mapnaam(repo, titel, nu)
+        schrijf_route(repo, map_naam, [(naam, data)], titel=None if zelfde_reis else titel,
+                      bericht=f"Route ontvangen: {map_naam}/{veilige_bestandsnaam(naam)}")
+        spiegel(repo, map_naam)
+
+    aantal = len(list((repo / 'routes' / map_naam).glob('*.gpx')))
+    status = lees_json(STATUS, {})
+    status.update({'laatste_route': map_naam, 'laatste_route_tijd': nu, 'laatste_reisnaam': reis})
+    schrijf_json(STATUS, status)
+    antwoord = (f"Route ontvangen: {titel}" + (f" (bestand {aantal})" if aantal > 1 else '') +
+                f". Over een paar minuten staat hij op volgjohnny.nl/route.html?r={map_naam}")
+    log(antwoord)
+    ntfy_stuur(inst, topic, antwoord)
+
+
+# ---------------------------------------------------------------- start
+def main():
+    inst = lees_json(INSTELLINGEN, None)
+    if not inst or not inst.get('route_topic') or 'VUL-IN' in inst.get('route_topic', ''):
+        print(f"Vul eerst je instellingen in: {INSTELLINGEN}", file=sys.stderr)
+        sys.exit(1)
+    inst.setdefault('ntfy_server', 'https://ntfy.sh')
+    inst.setdefault('repo', '~/volgjohnny')
+    log(f"Volg Johnny gestart; luistert naar het route-topic op {inst['ntfy_server']}")
+    try:
+        with slot:
+            zet_privacy(inst, Path(os.path.expanduser(inst['repo'])))
+    except Exception as e:
+        log(f"privacyzone lukt niet: {e}")
+    draden = [threading.Thread(target=luister, args=(inst, inst['route_topic'], verwerk_route, 'route_sinds'), daemon=True),
+              threading.Thread(target=bewaak_map, args=(inst,), daemon=True)]
+    for d in draden:
+        d.start()
+    while True:
+        time.sleep(3600)
+
+
+if __name__ == '__main__':
+    main()

@@ -1,0 +1,51 @@
+name: Route voorbereiden
+
+on:
+  push:
+    paths:
+      - 'routes/*/**'          # nieuwe of gewijzigde GPX / route.json
+  workflow_dispatch:
+    inputs:
+      naam:
+        description: 'Naam van de route (map in routes/). Leeg = alle routes.'
+        required: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: route
+  cancel-in-progress: false
+
+jobs:
+  route:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Route uitrekenen (hoogtes, klimmen, bergnamen)
+        env:
+          VOOR: ${{ github.event.before }}
+          NAAM: ${{ github.event.inputs.naam }}
+        run: |
+          if [ "${{ github.event_name }}" = "push" ]; then
+            # alleen de routes die in deze push veranderd zijn (weggehaalde routes: alleen het overzicht)
+            namen=$(git diff --name-only "$VOOR" HEAD -- routes 2>/dev/null | awk -F/ 'NF>2{print $2}' | sort -u | tr '\n' ' ')
+            echo "Veranderd: $namen"
+            node scripts/route.mjs --push $namen
+          else
+            node scripts/route.mjs $NAAM
+          fi
+      - name: Opslaan
+        run: |
+          git config user.name "volgjohnny-route"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add routes
+          if git diff --cached --quiet; then echo "Niets nieuws."; exit 0; fi
+          git commit -m "Route voorbereid"
+          git pull --rebase
+          git push

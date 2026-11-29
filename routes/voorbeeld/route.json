@@ -1,0 +1,69 @@
+{
+ "titel": "Voorbeeld: twee dagen Franse Alpen",
+ "voorbeeld": true,
+ "dagen": [
+  {
+   "titel": "Saint-Michel-de-Maurienne – Le Bourg-d'Oisans",
+   "via": [
+    [
+     45.22,
+     6.472
+    ],
+    [
+     45.2027,
+     6.4447
+    ],
+    [
+     45.1655,
+     6.4296
+    ],
+    [
+     45.0641,
+     6.4078
+    ],
+    [
+     45.0346,
+     6.404
+    ],
+    [
+     45.0457,
+     6.3065
+    ],
+    [
+     45.0556,
+     6.0303
+    ]
+   ],
+   "namen": [
+    "Col du Télégraphe",
+    "Col du Galibier"
+   ]
+  },
+  {
+   "titel": "Le Bourg-d'Oisans – Le Freney-d'Oisans",
+   "via": [
+    [
+     45.0556,
+     6.0303
+    ],
+    [
+     45.092,
+     6.07
+    ],
+    [
+     45.0795,
+     6.1428
+    ],
+    [
+     45.0247,
+     6.1336
+    ]
+   ],
+   "namen": [
+    "Alpe d'Huez",
+    null,
+    null
+   ]
+  }
+ ]
+}

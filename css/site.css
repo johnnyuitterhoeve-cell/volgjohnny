@@ -1,0 +1,297 @@
+/* Volg Johnny — kleuren uit de Zeeuwse polder, oranje voor de route */
+:root {
+  --zee: #123B46;        /* diep Oosterschelde-blauw: tekst, fietscomputer */
+  --zee-licht: #2A5662;
+  --slik: #E7ECE8;       /* licht slikgrijs: achtergrond */
+  --wit: #FFFFFF;
+  --route: #F0561D;      /* live-oranje, ook in het icoon */
+  --gepland: #1F66B8;    /* geplande routes (GPX) */
+  --dijk: #5F8F45;       /* dijkgras: live */
+  --grijs: #56686C;      /* secundaire tekst */
+
+  --kop: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --tekst: "Barlow", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --breed: 1180px;
+  --rand: clamp(16px, 4vw, 40px);
+}
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+body {
+  margin: 0;
+  background: var(--slik);
+  color: var(--zee);
+  font-family: var(--tekst);
+  font-size: 17px;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+}
+
+.binnen { max-width: var(--breed); margin: 0 auto; padding-left: var(--rand); padding-right: var(--rand); }
+
+a { color: inherit; }
+:focus-visible { outline: 3px solid var(--route); outline-offset: 3px; border-radius: 4px; }
+
+.skip { position: absolute; left: -999px; top: 8px; background: var(--zee); color: var(--wit); padding: 8px 14px; border-radius: 6px; z-index: 3000; }
+.skip:focus { left: 8px; }
+
+/* ---------- Bovenbalk ---------- */
+.balk { padding-top: env(safe-area-inset-top); }
+.balk__rij { display: flex; align-items: center; justify-content: space-between; height: 72px; }
+.merk { display: flex; align-items: center; gap: 10px; text-decoration: none; font-family: var(--kop); font-weight: 700; font-size: 22px; letter-spacing: .01em; }
+.merk img { border-radius: 9px; }
+.menu { display: flex; gap: 22px; }
+.menu a { text-decoration: none; font-weight: 500; font-size: 16px; color: var(--zee-licht); padding: 6px 0; border-bottom: 2px solid transparent; }
+.menu a:hover { border-bottom-color: var(--route); color: var(--zee); }
+
+/* ---------- Kop met status ---------- */
+.kop { padding-top: clamp(18px, 5vw, 48px); padding-bottom: clamp(18px, 3vw, 28px); }
+.kop h1 {
+  margin: 0;
+  font-family: var(--kop);
+  font-weight: 700;
+  font-size: clamp(34px, 10vw, 112px); /* past op één regel, ook op een telefoon */
+  line-height: .95;
+  letter-spacing: -.01em;
+}
+.status { display: inline-flex; align-items: center; gap: 10px; margin: 0 0 14px; font-weight: 500; color: var(--grijs); }
+.status__stip { width: 11px; height: 11px; border-radius: 50%; background: #A9B6B8; flex: none; position: relative; }
+.status[data-staat="live"] { color: var(--dijk); }
+.status[data-staat="live"] .status__stip { background: var(--dijk); }
+.status[data-staat="live"] .status__stip::after {
+  content: ""; position: absolute; inset: -5px; border-radius: 50%;
+  border: 2px solid var(--dijk); animation: puls 2s ease-out infinite;
+}
+.status[data-staat="stil"] .status__stip { background: var(--route); }
+@keyframes puls { from { transform: scale(.6); opacity: 1; } to { transform: scale(1.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .status__stip::after { animation: none !important; display: none; } }
+
+/* ---------- Kaart + fietscomputer ---------- */
+.live { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 20px; align-items: stretch; }
+
+.kaart-kader { position: relative; border-radius: 20px; overflow: hidden; background: #D5DDD9; min-height: 460px; height: 62vh; max-height: 640px; }
+#kaart { position: absolute; inset: 0; }
+.leaflet-container { font-family: var(--tekst); background: #D5DDD9; }
+.leaflet-control-attribution { font-size: 11px; }
+/* kaart iets rustiger, zodat de oranje route eruit springt */
+.leaflet-tile-pane { filter: saturate(.55) contrast(.92) brightness(1.03); }
+
+.centreer {
+  position: absolute; left: 16px; bottom: 16px; z-index: 500;
+  font: 600 15px var(--tekst); color: var(--zee); background: var(--wit);
+  border: 0; border-radius: 999px; padding: 10px 16px; cursor: pointer;
+  box-shadow: 0 1px 2px rgba(18, 59, 70, .25), 0 4px 14px rgba(18, 59, 70, .15);
+}
+.centreer:hover { background: var(--slik); }
+
+.positie { width: 22px; height: 22px; border-radius: 50%; background: var(--route); border: 4px solid var(--wit); box-shadow: 0 0 0 1px rgba(18,59,70,.3), 0 2px 8px rgba(18,59,70,.35); }
+.positie--laatst { background: var(--zee); }
+
+/* De fietscomputer: het ene opvallende element */
+.computer {
+  background: var(--zee);
+  color: var(--wit);
+  border-radius: 20px;
+  padding: 22px 22px 18px;
+  display: flex; flex-direction: column; justify-content: space-between;
+  border: 6px solid #0C2C35;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.06);
+}
+.computer dl { margin: 0; display: grid; grid-template-columns: 1fr; gap: 16px; }
+.computer__veld { border-top: 1px solid rgba(255,255,255,.14); padding-top: 10px; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
+.computer__veld--groot { grid-column: 1 / -1; border-top: 0; padding-top: 0; }
+.computer dt { font-size: 14px; color: #A9C3C8; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.computer dd { white-space: nowrap; }
+.computer dd { margin: 2px 0 0; font-family: var(--kop); font-weight: 600; font-size: 52px; line-height: 1; font-variant-numeric: tabular-nums; }
+.computer__veld--groot dd { font-size: 104px; font-weight: 700; color: var(--route); letter-spacing: -.01em; }
+.computer dd small { font-family: var(--tekst); font-size: 14px; font-weight: 500; color: #A9C3C8; margin-left: 6px; }
+.computer__voet { margin: 18px 0 0; font-size: 13px; color: #A9C3C8; line-height: 1.4; }
+
+/* Wind in de fietscomputer */
+.computer__wind { margin: 18px 0 0; padding-top: 12px; border-top: 1px solid rgba(255,255,255,.14); display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; font-family: var(--kop); font-weight: 600; font-size: 30px; line-height: 1; color: var(--wit); }
+.weer { display: inline-flex; align-items: center; gap: 8px; font-variant-numeric: tabular-nums; }
+.weer__icoon { width: 32px; height: 32px; flex: none; fill: none; stroke: #F2D27A; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.windrij { white-space: nowrap; }
+.windpijl { font-family: var(--tekst); font-weight: 700; }
+.windkracht { font-weight: 700; font-variant-numeric: tabular-nums; }
+.windrij[data-soort="tegen"] { color: #F2B84B; }
+.windrij[data-soort="mee"] { color: #9DBF7E; }
+
+/* ---------- Geplande route onder de live kaart ---------- */
+.oproute { margin-top: 22px; padding: 22px 24px 20px; background: var(--wit); border-radius: 20px; border-left: 6px solid var(--gepland); }
+.oproute__label { margin: 0; font-size: 14px; font-weight: 600; color: var(--gepland); }
+.oproute h2 { margin: 2px 0 0; font-family: var(--kop); font-weight: 700; font-size: clamp(28px, 4vw, 40px); line-height: 1.05; }
+.oproute h2 a { color: var(--zee); text-decoration: none; }
+.oproute h2 a:hover { text-decoration: underline; text-decoration-color: var(--gepland); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.oproute__cijfers { margin: 16px 0 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+.oproute__cijfers div { border-top: 1px solid #C9D3CF; padding-top: 8px; min-width: 0; }
+.oproute__cijfers dt { font-size: 14px; color: var(--grijs); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.oproute__cijfers dd { margin: 2px 0 0; font-family: var(--kop); font-weight: 600; font-size: 40px; line-height: 1; color: var(--zee); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.oproute__cijfers dd small { font-family: var(--tekst); font-size: 14px; font-weight: 500; color: var(--grijs); margin-left: 5px; }
+.miniprofiel { position: relative; height: 110px; margin-top: 18px; }
+.miniprofiel svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.miniprofiel__gereden { position: absolute; inset: 0; }
+.miniprofiel__vlak { fill: rgba(31,102,184,.18); stroke: var(--gepland); stroke-width: 2; vector-effect: non-scaling-stroke; }
+.miniprofiel__vlak--gereden { fill: rgba(240,86,29,.22); stroke: var(--route); }
+.miniprofiel__stip { position: absolute; width: 16px; height: 16px; margin: 0 0 -8px -8px; border-radius: 50%; background: var(--route); border: 3px solid var(--wit); box-shadow: 0 1px 4px rgba(18,59,70,.4); }
+.miniprofiel__hoog, .miniprofiel__laag, .miniprofiel__lengte { position: absolute; font-size: 12px; color: var(--grijs); font-variant-numeric: tabular-nums; }
+.miniprofiel__hoog { top: -2px; left: 0; }
+.miniprofiel__laag { bottom: -18px; left: 0; }
+.miniprofiel__lengte { bottom: -18px; right: 0; }
+.oproute__regel { margin: 28px 0 0; font-size: 15px; color: var(--zee); }
+
+/* ---------- Ritten (logboek) ---------- */
+.ritten { padding-top: clamp(56px, 9vw, 96px); }
+.ritten h2, .telefoon h2 { font-family: var(--kop); font-weight: 700; font-size: clamp(34px, 5vw, 52px); line-height: 1; margin: 0 0 10px; }
+.rittenlijst { list-style: none; margin: 0; padding: 0; border-top: 2px solid var(--zee); max-width: 900px; }
+.rittenlijst > li { border-bottom: 1px solid #C9D3CF; }
+.rittenlijst__leeg { padding: 22px 0; color: var(--grijs); }
+.rit {
+  display: grid; grid-template-columns: 76px minmax(0, 1fr) auto; gap: 20px; align-items: center;
+  padding: 16px 8px 16px 0; text-decoration: none; color: var(--zee);
+}
+.rit:hover .rit__datum { text-decoration: underline; text-decoration-color: var(--route); text-decoration-thickness: 2px; text-underline-offset: 4px; }
+.rit__vorm { width: 76px; height: 76px; background: var(--wit); border-radius: 12px; display: block; }
+.rit__vorm path { fill: none; stroke: var(--route); stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
+.rit__datum { font-family: var(--kop); font-weight: 600; font-size: 26px; line-height: 1.1; display: block; }
+.rit__meer { color: var(--grijs); font-size: 15px; display: block; margin-top: 2px; }
+.rit__km { font-family: var(--kop); font-weight: 700; font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; text-align: right; }
+.rit__km small { font-family: var(--tekst); font-weight: 500; font-size: 14px; color: var(--grijs); margin-left: 4px; }
+.rit__label { display: inline-block; margin-left: 8px; font-family: var(--tekst); font-size: 13px; font-weight: 600; color: var(--wit); background: var(--dijk); padding: 1px 8px; border-radius: 999px; vertical-align: 4px; }
+
+/* ---------- Ritpagina ---------- */
+.terug { display: inline-block; margin-bottom: 14px; font-weight: 500; color: var(--zee-licht); text-decoration: none; }
+.terug:hover { text-decoration: underline; }
+.kop--rit h1 { font-size: clamp(44px, 8vw, 96px); max-width: 18ch; }
+
+/* ---------- Route: dagkeuze, profiel, klimmen ---------- */
+.dagkeuze { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+.dagkeuze button {
+  font: 600 15px var(--tekst); color: var(--zee); background: var(--wit);
+  border: 2px solid var(--zee); border-radius: 999px; padding: 7px 16px; cursor: pointer;
+}
+.dagkeuze button[aria-selected="true"] { background: var(--zee); color: var(--wit); }
+
+.kaart-kader--route { height: 52vh; min-height: 380px; }
+.dagpunt { width: 26px; height: 26px; border-radius: 50%; background: var(--zee); color: var(--wit); font: 700 14px/22px var(--kop); text-align: center; border: 2px solid var(--wit); }
+.toppunt { color: var(--zee); font-size: 16px; line-height: 20px; text-align: center; text-shadow: 0 0 3px #fff, 0 0 3px #fff; cursor: pointer; }
+.hier-tip { font: 600 13px var(--tekst); color: var(--zee); }
+
+.profiel-sectie { padding-top: 20px; }
+.uitzoomen { position: absolute; right: 12px; top: 10px; z-index: 2; font: 600 14px var(--tekst); color: var(--wit); background: var(--zee); border: 0; border-radius: 999px; padding: 6px 14px; cursor: pointer; }
+.profiel { position: relative; background: var(--wit); border-radius: 20px; padding: 10px 6px 4px; }
+#profiel-svg { display: block; width: 100%; height: 260px; touch-action: pan-y; cursor: crosshair; user-select: none; -webkit-user-select: none; }
+#profiel-svg .raster { stroke: #E3E9E6; stroke-width: 1; }
+#profiel-svg .as { font: 500 11px var(--tekst); fill: var(--grijs); }
+#profiel-svg .vlak { opacity: .92; stroke-width: .8; stroke-linejoin: round; }
+#profiel-svg .profiellijn { fill: none; stroke: var(--zee); stroke-width: 1.5; }
+#profiel-svg .daglijn { stroke: var(--zee); stroke-width: 1; stroke-dasharray: 3 4; }
+#profiel-svg .daglabel { font: 600 12px var(--tekst); fill: var(--zee); }
+#profiel-svg .topstip { fill: var(--zee); stroke: #fff; stroke-width: 2; }
+#profiel-svg .toplabel { font: 600 12px var(--kop); fill: var(--zee); paint-order: stroke; stroke: #fff; stroke-width: 3px; }
+#profiel-svg .cursorlijn { stroke: var(--zee); stroke-width: 1.5; }
+#profiel-svg .cursorstip { fill: var(--zee); stroke: #fff; stroke-width: 2.5; }
+#profiel-svg .hierlijn { stroke: var(--route); stroke-width: 2; stroke-dasharray: 2 3; }
+#profiel-svg .hierstip { fill: var(--route); stroke: #fff; stroke-width: 3; }
+.profiel__info { min-height: 44px; padding: 6px 12px 8px; display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; font-size: 15px; }
+.profiel__info strong { font-family: var(--kop); font-size: 20px; font-weight: 600; }
+.profiel__info span { font-variant-numeric: tabular-nums; font-weight: 500; }
+.profiel__info em { font-style: normal; color: var(--grijs); flex-basis: 100%; }
+.profiel__info .hint { color: var(--grijs); font-weight: 400; }
+.legenda { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 10px 4px 0; font-size: 14px; color: var(--grijs); }
+.legenda i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+
+.klimlijst .rit { width: 100%; background: none; border: 0; font: inherit; text-align: left; cursor: pointer; }
+.klim { grid-template-columns: 10px minmax(0, 1fr) auto !important; }
+.klim__balk { width: 6px; height: 100%; min-height: 48px; border-radius: 3px; }
+
+/* ---------- Foto's onderweg ---------- */
+.kaartfoto { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 3px solid var(--wit); box-shadow: 0 1px 4px rgba(18,59,70,.45); display: block; cursor: pointer; }
+
+#profiel-svg .fotopunt { cursor: pointer; }
+#profiel-svg .fotopunt__steel { stroke: var(--zee); stroke-width: 1.5; }
+#profiel-svg .fotopunt__rond { fill: var(--wit); stroke: var(--zee); stroke-width: 2; }
+#profiel-svg .fotopunt__camera { fill: var(--zee); }
+#profiel-svg .fotopunt__lens { fill: var(--wit); }
+#profiel-svg .fotopunt:hover .fotopunt__rond, #profiel-svg .fotopunt:focus .fotopunt__rond { fill: var(--route); stroke: var(--route); }
+#profiel-svg .fotopunt:focus { outline: none; }
+
+.onderweg { padding-top: 26px; }
+.onderweg h2 { font-family: var(--kop); font-weight: 700; font-size: clamp(34px, 5vw, 52px); line-height: 1; margin: 34px 0 10px; }
+.fotostrip { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 2px 2px 10px; -webkit-overflow-scrolling: touch; }
+.fotostrip__item { flex: 0 0 auto; width: 168px; scroll-snap-align: start; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; font: inherit; color: var(--zee); }
+.fotostrip__item img { width: 168px; height: 112px; object-fit: cover; border-radius: 12px; display: block; }
+.fotostrip__item span { display: block; font-size: 13px; color: var(--grijs); margin-top: 5px; }
+
+.dagboek__dag { font-family: var(--kop); font-weight: 700; font-size: 28px; margin: 34px 0 14px; }
+.dagboek__dag span { font-weight: 500; color: var(--grijs); margin-left: 6px; }
+.dagboek { list-style: none; margin: 0; padding: 0 0 0 22px; border-left: 3px solid var(--route); max-width: 820px; }
+.moment { position: relative; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; padding: 0 0 30px; }
+.moment::before { content: ""; position: absolute; left: -32px; top: 14px; width: 14px; height: 14px; border-radius: 50%; background: var(--wit); border: 3px solid var(--route); }
+.moment__foto { padding: 0; border: 0; background: none; cursor: zoom-in; display: block; }
+.moment__foto img { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 14px; display: block; }
+.moment__tekst p { margin: 0 0 8px; max-width: 46ch; }
+.moment__meta { font-family: var(--kop); font-weight: 600; font-size: 19px; color: var(--zee); }
+.moment__kaart { font: 600 14px var(--tekst); color: var(--zee); background: none; border: 2px solid var(--zee); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.moment__kaart:hover { background: var(--zee); color: var(--wit); }
+
+.lichtbak { width: 100vw; height: 100vh; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; background: rgba(8, 24, 29, .94); color: var(--wit); }
+.lichtbak[open] { display: flex; align-items: center; justify-content: center; }
+.lichtbak::backdrop { background: rgba(8, 24, 29, .94); }
+.lichtbak figure { margin: 0; max-width: min(1400px, 94vw); display: flex; flex-direction: column; align-items: center; }
+.lichtbak img { max-width: 100%; max-height: calc(100vh - 150px); object-fit: contain; border-radius: 6px; user-select: none; -webkit-user-drag: none; }
+.lichtbak figcaption { margin-top: 12px; max-width: 70ch; text-align: center; font-size: 16px; line-height: 1.45; }
+.lichtbak__meta { display: block; font-family: var(--kop); font-weight: 600; font-size: 18px; color: #F7B08E; margin-bottom: 4px; }
+.lichtbak__sluit, .lichtbak__pijl { position: fixed; border: 0; background: rgba(255,255,255,.12); color: var(--wit); cursor: pointer; border-radius: 999px; font: 400 28px/1 var(--tekst); }
+.lichtbak__sluit { top: calc(14px + env(safe-area-inset-top)); right: 14px; width: 44px; height: 44px; font-size: 20px; }
+.lichtbak__pijl { top: 50%; transform: translateY(-50%); width: 48px; height: 64px; font-size: 40px; }
+.lichtbak__pijl--vorige { left: 10px; }
+.lichtbak__pijl--volgende { right: 10px; }
+.lichtbak__sluit:hover, .lichtbak__pijl:hover { background: rgba(255,255,255,.25); }
+
+/* ---------- Telefoon ---------- */
+.telefoon { padding-top: clamp(56px, 9vw, 96px); padding-bottom: clamp(48px, 7vw, 80px); }
+.inleiding { margin: 0 0 28px; max-width: 52ch; color: var(--grijs); font-size: 18px; }
+.stappen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 32px; max-width: 820px; }
+.stappen h3 { font-family: var(--kop); font-weight: 600; font-size: 26px; margin: 0 0 4px; }
+.stappen p { margin: 0; max-width: 40ch; }
+.stappen > div { border-left: 4px solid var(--route); padding-left: 16px; }
+
+/* ---------- Voet ---------- */
+.voet { border-top: 1px solid #CBD5D1; padding: 24px 0 calc(24px + env(safe-area-inset-bottom)); color: var(--grijs); font-size: 14px; }
+.voet p { margin: 0; }
+
+/* ---------- Mobiel ---------- */
+@media (max-width: 860px) {
+  .live { grid-template-columns: 1fr; }
+  .kaart-kader { height: 56vh; min-height: 340px; }
+  .computer dl { grid-template-columns: repeat(3, 1fr); }
+  .computer__veld--groot dd { font-size: 72px; }
+  .computer dd { font-size: 32px; }
+}
+@media (max-width: 560px) {
+  .moment { grid-template-columns: 1fr; gap: 10px; }
+  .dagboek { padding-left: 16px; }
+  .moment::before { left: -26px; }
+  .lichtbak__pijl { display: none; }
+  #profiel-svg { height: 200px; }
+  .kaart-kader--route { height: 46vh; min-height: 300px; }
+  .computer dl { gap: 16px 14px; }
+  .computer dt { font-size: 13px; }
+  .computer dd small { font-size: 12px; margin-left: 3px; }
+  .menu a[href="#telefoon"] { display: none; }
+  .rit { grid-template-columns: 56px minmax(0, 1fr) auto; gap: 14px; }
+  .rit__vorm { width: 56px; height: 56px; }
+  .rit__datum { font-size: 21px; }
+  .rit__km { font-size: 34px; }
+  .stappen { grid-template-columns: 1fr; gap: 22px; }
+  .computer { padding: 18px 16px 14px; }
+  .computer dd { font-size: 30px; }
+  .computer__veld--groot dd { font-size: 68px; }
+  .oproute { padding: 18px 16px 16px; }
+  .oproute__cijfers dd { font-size: 30px; }
+  .oproute__cijfers dt { font-size: 13px; }
+}

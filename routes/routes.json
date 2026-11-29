@@ -1,0 +1,66 @@
+[
+ {
+  "naam": "2026-11-29-rondje-schouwen-tca",
+  "titel": "Rondje Schouwen TCA",
+  "km": 83.3,
+  "op": 176,
+  "dagen": 1,
+  "voorbeeld": false,
+  "gereden": false,
+  "vast": false,
+  "weekdagen": null,
+  "datum": "2026-11-29"
+ },
+ {
+  "naam": "2026-11-29-tgv-kort",
+  "titel": "TGV kort",
+  "km": 76.2,
+  "op": 126,
+  "dagen": 1,
+  "voorbeeld": false,
+  "gereden": false,
+  "vast": true,
+  "weekdagen": [
+   6
+  ],
+  "datum": "2026-11-29"
+ },
+ {
+  "naam": "2026-11-29-tgv-lang",
+  "titel": "TGV lang",
+  "km": 92.1,
+  "op": 184,
+  "dagen": 1,
+  "voorbeeld": false,
+  "gereden": false,
+  "vast": true,
+  "weekdagen": [
+   6
+  ],
+  "datum": "2026-11-29"
+ },
+ {
+  "naam": "2026-11-29-track-548",
+  "titel": "Mooi rondje",
+  "km": 350.7,
+  "op": 1021,
+  "dagen": 1,
+  "voorbeeld": false,
+  "gereden": false,
+  "vast": false,
+  "weekdagen": null,
+  "datum": "2026-11-29"
+ },
+ {
+  "naam": "voorbeeld",
+  "titel": "Voorbeeld: twee dagen Franse Alpen",
+  "km": 133.7,
+  "op": 4536,
+  "dagen": 2,
+  "voorbeeld": true,
+  "gereden": false,
+  "vast": false,
+  "weekdagen": null,
+  "datum": null
+ }
+]
