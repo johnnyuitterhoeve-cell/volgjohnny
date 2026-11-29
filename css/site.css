@@ -351,7 +351,8 @@ a { color: inherit; }
   .hud__veld--groot dd { font-size: 38px; line-height: 1; }
   .hud__veld--groot dd small { margin-left: 2px; }
   .hud:not([data-open]) .hud__veld--extra, .hud:not([data-open]) .hud__route { display: none; }
-  .hud[data-route]:not([data-open]) .hud__veld--snelheid { display: none; }
+  .hud[data-route]:not([data-open]):not([data-pauze]) .hud__veld--snelheid { display: none; }
+  .hud[data-pauze]:not([data-open]) .hud__veld--route { display: none; }
   .hud:not([data-open]) .hud__voet { display: none; }
   .held[data-staat="rust"] .hud__voet, .held[data-staat="laden"] .hud__voet { display: block; }
   .held[data-staat="rust"] .hud__greep, .held[data-staat="laden"] .hud__greep { display: none; }

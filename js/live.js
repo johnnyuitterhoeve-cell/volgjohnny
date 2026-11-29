@@ -137,8 +137,9 @@
     if (kaart.hasLayer(stip)) kaart.removeLayer(stip);
     if (kaart.hasLayer(kopje)) kaart.removeLayer(kopje);
     maantje.setLatLng(pos).addTo(kaart);
-    el('snelheid-label').textContent = 'Snelheid'; el('snelheid-eenheid').textContent = 'km/u';
-    el('snelheid').textContent = '0';
+    hud.setAttribute('data-pauze', '');                // telefoon: dit veld tonen i.p.v. 'nog te gaan'
+    el('snelheid-label').textContent = 'Gemiddeld'; el('snelheid-eenheid').textContent = 'km/u';
+    el('snelheid').textContent = laatsteNu && laatsteNu.ridetime > 0 ? komma((laatsteNu.distance / 1000) / (laatsteNu.ridetime / 3600)) : '–';
     if (laatsteNu) {                         // de cijfers van vandaag blijven staan
       el('afstand').textContent = komma(laatsteNu.distance / 1000);
       el('rijtijd').textContent = tijd(laatsteNu.ridetime || 0);
@@ -280,6 +281,7 @@
       if (p && p.plaats) kop = (p.eten || (p.dorp && min >= 10)) ? 'Johnny drinkt koffie in ' + p.plaats + '.' : 'Johnny staat even stil bij ' + p.plaats + '.';
       zet('stil', kop, 'Pauze sinds ' + new Date(bewogen).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }) +
         ' · ' + (min === 1 ? '1 minuut' : min + ' minuten'));
+      hud.setAttribute('data-pauze', '');
       el('snelheid-label').textContent = 'Pauze';
       el('snelheid').textContent = min;
       el('snelheid-eenheid').textContent = 'min';
@@ -292,6 +294,7 @@
       pauzePlek = null;
       if (kaart.hasLayer(maantje)) { kaart.removeLayer(maantje); if (!prive) stip.addTo(kaart); }
       if (kaart.hasLayer(kopje)) { kaart.removeLayer(kopje); if (!prive) stip.addTo(kaart); }
+      hud.removeAttribute('data-pauze');
       el('snelheid-label').textContent = 'Snelheid';
       el('snelheid-eenheid').textContent = 'km/u';
       zet('live', 'Johnny is onderweg.', (laatsteNu.state === 8 ? 'Staat even stil, bijgewerkt ' : 'Live, bijgewerkt ') + geleden(sec));
@@ -311,6 +314,7 @@
     if (kaart.hasLayer(stip)) kaart.removeLayer(stip);
     if (kaart.hasLayer(kopje)) kaart.removeLayer(kopje);
     el('snelheid-label').textContent = 'Snelheid'; el('snelheid-eenheid').textContent = 'km/u';
+    hud.removeAttribute('data-pauze');
     el('centreer').hidden = true;
     onderweg(true);
     el('bijgewerkt').textContent = 'De kaart kijkt elke 30 seconden of hij weer vertrekt.';
