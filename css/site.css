@@ -270,6 +270,81 @@ a { color: inherit; }
 .stappen p { margin: 0; max-width: 40ch; }
 .stappen > div { border-left: 4px solid var(--route); padding-left: 16px; }
 
+/* =================================================================
+   Ontwerp B — de kaart is alles (homepage)
+   ================================================================= */
+.held { position: relative; height: min(100svh, 880px); min-height: 560px; overflow: hidden; background: #D5DDD9; --hud-h: 170px; }
+.held #kaart { position: absolute; inset: 0; z-index: 0; }
+.zweef-balk { position: absolute; z-index: 600; top: 16px; left: 16px; right: 16px; display: flex; justify-content: space-between; align-items: center; gap: 12px; pointer-events: none; }
+.zweef-balk > * { pointer-events: auto; }
+.merk--pil { background: var(--wit); padding: 5px 16px 5px 5px; border-radius: 999px; box-shadow: 0 2px 10px rgba(18,59,70,.18); }
+.merk--pil img { border-radius: 50%; }
+.menu--pil { background: var(--wit); padding: 5px; border-radius: 999px; box-shadow: 0 2px 10px rgba(18,59,70,.18); gap: 2px; }
+.menu--pil a { padding: 8px 16px; border-radius: 999px; border-bottom: 0; }
+.menu--pil a[aria-current="page"] { background: var(--zee); color: var(--wit); }
+.menu--pil a:hover { background: var(--slik); color: var(--zee); }
+.menu--pil a[aria-current="page"]:hover { background: var(--zee); color: var(--wit); }
+.zweef-kop { position: absolute; z-index: 450; left: 28px; top: 84px; max-width: min(620px, calc(100% - 320px)); pointer-events: none; }
+.zweef-kop h1 { margin: 10px 0 0; font-size: clamp(40px, 7vw, 92px); line-height: .92; text-shadow: 0 0 22px #E3EAE5, 0 0 8px #E3EAE5, 0 0 2px #E3EAE5; }
+.status--pil { display: inline-flex; background: var(--wit); padding: 5px 12px; border-radius: 999px; box-shadow: 0 2px 10px rgba(18,59,70,.16); font-size: 14px; }
+.weer-chip { position: absolute; z-index: 450; right: 16px; top: 84px; background: var(--zee); color: var(--wit); border-radius: 18px; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; font-family: var(--kop); font-weight: 600; font-size: 26px; line-height: 1; box-shadow: 0 6px 24px rgba(18,59,70,.3); }
+.weer-chip .weer__icoon { width: 28px; height: 28px; }
+.weer-chip[hidden], .hud__route[hidden], .held .centreer[hidden] { display: none; }
+.held .leaflet-top.leaflet-right { top: 190px; }
+.held .leaflet-bottom { bottom: calc(var(--hud-h) + 30px); }
+.held .centreer { position: absolute; z-index: 500; left: auto; right: 24px; top: auto; bottom: calc(var(--hud-h) + 36px); }
+.hud { position: absolute; z-index: 500; left: 24px; right: 24px; bottom: 24px; max-width: 1232px; margin: 0 auto; box-sizing: border-box; background: rgba(18,59,70,.95); color: var(--wit); border-radius: 22px; padding: 16px 26px 14px; box-shadow: 0 10px 34px rgba(18,59,70,.35); }
+.hud__greep { display: none; }
+.hud__cijfers { margin: 0; display: grid; grid-template-columns: minmax(0, 1.5fr); grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 22px; align-items: end; }
+.hud__veld { min-width: 0; }
+.hud__veld dt { font-size: 13px; color: #A9C3C8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hud__veld dd { margin: 2px 0 0; font-family: var(--kop); font-weight: 600; font-size: 44px; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.hud__veld dd small { font-family: var(--tekst); font-size: 13px; font-weight: 500; color: #A9C3C8; margin-left: 4px; }
+.hud__veld--groot dd { font-size: 84px; font-weight: 700; color: var(--route); line-height: .9; }
+.hud__veld dd.blauw { color: #8DB4E8; }
+.hud:not([data-route]) .hud__veld--route { display: none; }
+.hud__route { margin-top: 12px; }
+.hud .miniprofiel { height: 46px; margin-top: 0; }
+.hud .miniprofiel__vlak { fill: rgba(141,180,232,.22); stroke: #8DB4E8; }
+.hud .miniprofiel__vlak--gereden { fill: rgba(240,86,29,.35); stroke: var(--route); }
+.hud .miniprofiel__hoog, .hud .miniprofiel__laag, .hud .miniprofiel__lengte { display: none; }
+.hud .miniprofiel__stip { width: 14px; height: 14px; margin: 0 0 -7px -7px; border-color: var(--zee); }
+.hud__regel { margin: 8px 0 0; font-size: 13px; color: #A9C3C8; }
+.hud__regel a { color: var(--wit); font-weight: 600; }
+.hud__regel a:hover { color: #F7B08E; }
+.hud__regel-extra::before { content: " · "; }
+.hud__voet { margin: 8px 0 0; font-size: 12px; color: #A9C3C8; }
+.held[data-staat="rust"] .hud__cijfers, .held[data-staat="laden"] .hud__cijfers { display: none; }
+.held[data-staat="rust"] .hud__voet, .held[data-staat="laden"] .hud__voet { margin-top: 0; font-size: 14px; }
+.held ~ .onderweg, .held ~ .ritten { padding-top: 48px; }
+
+@media (max-width: 760px) {
+  .held { height: 100svh; min-height: 520px; }
+  .menu--pil { display: none; }
+  .zweef-kop { left: 16px; top: 70px; max-width: calc(100% - 32px); }
+  .zweef-kop h1 { font-size: 44px; }
+  .weer-chip { top: 16px; right: 16px; flex-direction: row; align-items: center; gap: 10px; padding: 7px 14px; border-radius: 999px; font-size: 21px; }
+  .weer-chip .weer__icoon { width: 22px; height: 22px; }
+  .weer-chip #wind-tekst { display: none; }
+  .held .leaflet-top.leaflet-right { display: none; }
+  .held .leaflet-bottom { bottom: calc(var(--hud-h) + 6px); }
+  .held .centreer { right: 16px; bottom: calc(var(--hud-h) + 14px); }
+  .hud { left: 0; right: 0; bottom: 0; border-radius: 24px 24px 0 0; padding: 4px 18px calc(16px + env(safe-area-inset-bottom)); background: var(--zee); }
+  .hud__greep { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; background: none; border: 0; color: #A9C3C8; font: 500 12px var(--tekst); padding: 6px 0 8px; cursor: pointer; }
+  .hud__streep { width: 40px; height: 5px; border-radius: 3px; background: rgba(255,255,255,.3); }
+  .hud[data-open] .hud__greep-tekst::after { content: " (minder)"; }
+  .hud__cijfers { grid-template-columns: minmax(0, 1.4fr) repeat(2, minmax(0, 1fr)); grid-auto-flow: row; gap: 12px 14px; }
+  .hud__veld dd { font-size: 30px; }
+  .hud__veld--groot dd { font-size: 38px; line-height: 1; }
+  .hud__veld--groot dd small { margin-left: 2px; }
+  .hud:not([data-open]) .hud__veld--extra, .hud:not([data-open]) .hud__route { display: none; }
+  .hud[data-route]:not([data-open]) .hud__veld--snelheid { display: none; }
+  .hud:not([data-open]) .hud__voet { display: none; }
+  .held[data-staat="rust"] .hud__voet, .held[data-staat="laden"] .hud__voet { display: block; }
+  .held[data-staat="rust"] .hud__greep, .held[data-staat="laden"] .hud__greep { display: none; }
+  .held[data-staat="rust"] .hud, .held[data-staat="laden"] .hud { padding-top: 14px; }
+}
+
 /* ---------- Voet ---------- */
 .voet { border-top: 1px solid #CBD5D1; padding: 24px 0 calc(24px + env(safe-area-inset-bottom)); color: var(--grijs); font-size: 14px; }
 .voet p { margin: 0; }

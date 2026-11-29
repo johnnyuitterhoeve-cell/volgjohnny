@@ -25,6 +25,29 @@
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   }).addTo(kaart);
   window.VJKaart = kaart;
+
+  // Ontwerp B: de kaart vult het scherm; kop, weer en de balk met cijfers zweven erboven.
+  var held = el('live'), hud = el('hud');
+  function meetHud() { held.style.setProperty('--hud-h', hud.offsetHeight + 'px'); }
+  if (window.ResizeObserver) new ResizeObserver(meetHud).observe(hud);
+  meetHud();
+  function ruimte() {                      // houd de route vrij van de zwevende panelen
+    var smal = window.innerWidth <= 760;
+    return { paddingTopLeft: [smal ? 24 : 60, smal ? 150 : 230], paddingBottomRight: [smal ? 24 : 60, hud.offsetHeight + (smal ? 30 : 60)], maxZoom: 15 };
+  }
+  el('hud-greep').addEventListener('click', function () {
+    var open = !hud.hasAttribute('data-open');
+    if (open) hud.setAttribute('data-open', ''); else hud.removeAttribute('data-open');
+    this.setAttribute('aria-expanded', open ? 'true' : 'false');
+  });
+  var veeg = null;                          // omhoog/omlaag vegen op de balk (telefoon)
+  hud.addEventListener('touchstart', function (e) { veeg = e.touches[0].clientY; }, { passive: true });
+  hud.addEventListener('touchend', function (e) {
+    if (veeg == null) return;
+    var dy = e.changedTouches[0].clientY - veeg; veeg = null;
+    if (dy < -30 && !hud.hasAttribute('data-open')) el('hud-greep').click();
+    if (dy > 30 && hud.hasAttribute('data-open')) el('hud-greep').click();
+  }, { passive: true });
   var fotoboek = VJFotoboek.maak(kaart, document.getElementById('fotovak'));   // foto's van de Pi                      // voor onderweg.js (geplande route en wind)
   function onderweg(wis) {
     if (!window.VJOnderweg) return;
@@ -110,6 +133,7 @@
 
   function zet(staat, kop, regel) {
     status.dataset.staat = staat;
+    el('live').dataset.staat = staat;
     el('status-tekst').textContent = regel;
     if (el('kop-tekst').textContent !== kop) el('kop-tekst').textContent = kop;
   }
@@ -180,7 +204,7 @@
     lijn.setLatLngs(zichtbaar); schaduw.setLatLngs(zichtbaar);
     if (eersteKeer && laatsteNu) {
       var aantal = zichtbaar.reduce(function (n, s) { return n + s.length; }, 0);
-      if (aantal > 1) kaart.fitBounds(lijn.getBounds(), { padding: [36, 36], maxZoom: 15 });
+      if (aantal > 1) kaart.fitBounds(lijn.getBounds(), ruimte());
       else if (aantal === 1) kaart.setView(zichtbaar[0][0], 14);
       else kaart.setView(ZEELAND, 10);                        // nog in de zone rond huis
       eersteKeer = !aantal;                                   // pas inzoomen als er iets te zien is

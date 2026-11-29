@@ -176,6 +176,7 @@
   /* ---------------------------------------------------------------- weergave */
   function toonRoute(k, nu) {
     var vak = el('oproute');
+    if (k) el('hud').setAttribute('data-route', ''); else el('hud').removeAttribute('data-route');
     if (!k) {
       vak.hidden = true;
       if (kaart.hasLayer(blauw)) { kaart.removeLayer(blauw); kaart.removeLayer(blauwRand); }
