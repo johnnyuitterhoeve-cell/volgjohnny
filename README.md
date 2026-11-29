@@ -96,6 +96,10 @@ De dienst `pi/volgjohnny_pi.py` draait op de Pi (systemd `volgjohnny.service`) e
 - Live (`js/live.js`): loopt de rijtijd 5 minuten niet op (de Bryton pauzeert vanzelf bij stilstand), dan is het een pauze. Kop "Johnny drinkt koffie in X." (Nominatim: café/bakker/restaurant, of ≥ 10 min in een dorp/stad) of "Johnny staat even stil bij X."; status "Pauze sinds 10:41 · 12 minuten"; in de balk Pauze in plaats van Snelheid; pulserend kopje in plaats van de stip. Kortere stops (stoplicht, brug) tellen niet. In de privacyzone: alleen "Johnny pauzeert even.".
 - Archief: pauzes ≥ 5 min per sessie in `pauzes` van het ritbestand (met plaats en koffie ja/nee); ritpagina toont ze als kopjes op de kaart en "3 pauzes, samen 48 min".
 
+## Johnny slaapt (op reis)
+- Gestopt (geen signaal, of > 30 min stil) **niet thuis** en na 18:00 / voor 05:00, of al > 2 uur stil: "Johnny rust uit in X." (na 21:00 "slaapt"), status "Dag 3 zit erop · gestopt om 17:42 na 112 km" (dag uit de herkende reis), maantje op de stopplek, dagcijfers blijven in de balk. 's Ochtends (05–12, gestopt op een eerdere dag): "Johnny gaat zo weer op pad. Vannacht in X." — ook vanuit het archief als het Apps Script de rit niet meer geeft. Thuis (privacyzone) blijft het gewoon "Johnny rijdt nu niet.".
+- Bryton-gegevens: state 1 = rijden, 8 = stil; rijtijd telt per minuut. Of zelf pauzeren een eigen state geeft is nog niet bekend (test bij een volgende rit).
+
 ## Privacyzone rond huis
 - Het huis staat alleen in `~/volgjohnny-instellingen.json` op de Pi (`"huis": "51.12345, 3.12345"`). De Pi maakt daar één keer een cirkel van 800 m van, met het middelpunt willekeurig tot 300 m naast het huis, en zet alleen die cirkel online als `privacy.json`. Het huis ligt dus altijd ≥ 500 m binnen de rand.
 - Pi knipt alle punten binnen de cirkel uit GPX'en voordat ze online gaan (ook bestaande routes).

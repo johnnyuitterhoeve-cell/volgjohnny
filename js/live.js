@@ -96,6 +96,59 @@
 
   // Dorp of stad bij de pauze, en of het op koffie lijkt (café/bakker/restaurant, of lang in een dorp)
   var ETEN = /^(cafe|restaurant|bar|pub|fast_food|ice_cream|biergarten|food_court|bakery|coffee|pastry|deli|confectionery)$/;
+  // ---------- 's Avonds of na een lange stop, niet thuis: Johnny slaapt (op reis) ----------
+  var maantje = L.marker(ZEELAND, {
+    icon: L.divIcon({ className: '', iconSize: [40, 40], iconAnchor: [20, 20],
+      html: '<span class="maantje" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></svg></span>' }),
+    keyboard: false, interactive: false, zIndexOffset: 1000
+  });
+  var uurAms = function (ms) { return +new Intl.DateTimeFormat('nl-NL', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Amsterdam' }).format(new Date(ms)); };
+  var klok = function (ms) { return new Date(ms).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' }); };
+  var dagVan = function (ms) { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam' }).format(new Date(ms)); };
+  function isSlaap(eind, pos) {             // niet thuis, en 's avonds/'s nachts gestopt of al > 2 uur stil
+    if (!pos || VJPrivacy.binnen(pos)) return false;
+    var u = uurAms(eind);
+    return Date.now() - eind >= 2 * 3600e3 || u >= 18 || u < 5;
+  }
+  var slaapPlek = { sleutel: null, plaats: null };
+  function zoekPlaats(sleutel, lat, lng) {
+    if (slaapPlek.sleutel === sleutel) return slaapPlek.plaats;
+    slaapPlek.sleutel = sleutel; slaapPlek.plaats = null;
+    fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&addressdetails=1&accept-language=nl&lat=' + lat.toFixed(4) + '&lon=' + lng.toFixed(4))
+      .then(function (a) { return a.json(); })
+      .then(function (j) {
+        var ad = j.address || {};
+        if (slaapPlek.sleutel === sleutel) { slaapPlek.plaats = ad.village || ad.town || ad.city || ad.hamlet || ad.municipality || null; if (slaapPlek.toon) slaapPlek.toon(); }
+      }).catch(function () {});
+    return null;
+  }
+  function slaapTekst(eind, pos, km) {
+    var plaats = zoekPlaats(eind, pos[0], pos[1]);
+    var nu = Date.now(), ochtend = uurAms(nu) >= 5 && uurAms(nu) < 12 && dagVan(eind) !== dagVan(nu);
+    var reis = window.VJOnderweg && VJOnderweg.keuze ? VJOnderweg.keuze() : null;
+    if (ochtend) return ['Johnny gaat zo weer op pad.', (plaats ? 'Vannacht in ' + plaats + '. ' : '') + 'Zodra hij vertrekt, zie je hier live waar hij fietst.'];
+    var laat = uurAms(nu) >= 21 || uurAms(nu) < 5;
+    var kop = 'Johnny ' + (laat ? 'slaapt' : 'rust uit') + (plaats ? ' in ' + plaats : '') + '.';
+    var regel = (reis && reis.dagen > 1 ? 'Dag ' + reis.dag + ' zit erop' : 'Klaar voor vandaag') +
+      ' · gestopt om ' + klok(eind) + (km ? ' na ' + komma(km) + ' km' : '');
+    return [kop, regel];
+  }
+  function toonSlaap(eind, pos, km) {        // dagcijfers en spoor blijven staan; maantje waar hij stopte
+    if (kaart.hasLayer(stip)) kaart.removeLayer(stip);
+    if (kaart.hasLayer(kopje)) kaart.removeLayer(kopje);
+    maantje.setLatLng(pos).addTo(kaart);
+    el('snelheid-label').textContent = 'Snelheid'; el('snelheid-eenheid').textContent = 'km/u';
+    el('snelheid').textContent = '0';
+    if (laatsteNu) {                         // de cijfers van vandaag blijven staan
+      el('afstand').textContent = komma(laatsteNu.distance / 1000);
+      el('rijtijd').textContent = tijd(laatsteNu.ridetime || 0);
+      el('gemiddeld').textContent = laatsteNu.ridetime > 0 ? komma((laatsteNu.distance / 1000) / (laatsteNu.ridetime / 3600)) : '–';
+    }
+    el('bijgewerkt').textContent = 'De kaart kijkt elke 30 seconden of hij weer vertrekt.';
+    slaapPlek.toon = function () { var t = slaapTekst(eind, pos, km); zet('slaap', t[0], t[1]); };
+    slaapPlek.toon();
+  }
+
   function zoekPauzePlek(sinds, lat, lng) {
     if (pauzePlek && pauzePlek.sinds === sinds) return;
     pauzePlek = { sinds: sinds, plaats: null, eten: false, dorp: false };
@@ -156,11 +209,18 @@
       zet('rust', 'Johnny rijdt nu niet.', 'Laatst gezien ' + wanneer(ms) + '. Zijn rit staat bij Eerdere ritten.');
       return;
     }
+    if (Date.now() - ms < 18 * 3600e3 && isSlaap(ms, pos)) {   // op reis: gisteravond ergens gestopt
+      maantje.setLatLng(pos).addTo(kaart);
+      kaart.setView(pos, LAATST_ZOOM);
+      slaapPlek.toon = function () { var t = slaapTekst(ms, pos, 0); zet('rust', t[0], t[1]); };
+      slaapPlek.toon();
+      return;
+    }
     laatstMarker.setLatLng(pos).addTo(kaart);
     kaart.setView(pos, LAATST_ZOOM);
     zet('rust', 'Johnny rijdt nu niet.', 'Laatst gezien ' + wanneer(ms) + '. Zijn rit staat bij Eerdere ritten.');
   }
-  function verbergLaatstePlek() { if (kaart.hasLayer(laatstMarker)) kaart.removeLayer(laatstMarker); }
+  function verbergLaatstePlek() { if (kaart.hasLayer(laatstMarker)) kaart.removeLayer(laatstMarker); if (kaart.hasLayer(maantje)) kaart.removeLayer(maantje); slaapPlek.toon = null; }
 
   // Geen lopende rit: pak de laatste plek uit het archief
   function laatstePlekUitArchief() {
@@ -203,9 +263,14 @@
     if (!laatsteNu) return;
     var sec = Math.max(0, Math.round((Date.now() - laatsteNu.timestamp) / 1000));
     if (sec > STOP_MINUTEN * 60) { toonKlaar(); return; }
-    if (modus === 'klaar') { modus = ''; verbergLaatstePlek(); toonRoute(); if (!VJPrivacy.binnen(laatsteNu.location)) { stip.addTo(kaart); el('centreer').hidden = false; } } // rit hervat
+    if (modus === 'klaar') { modus = ''; verbergLaatstePlek(); if (kaart.hasLayer(maantje)) kaart.removeLayer(maantje); toonRoute(); if (!VJPrivacy.binnen(laatsteNu.location)) { stip.addTo(kaart); el('centreer').hidden = false; } } // rit hervat
     var stilMs = bewogen != null && laatsteNu.ridetime <= rijtijdTot ? Date.now() - bewogen : 0;
     var plek = laatsteNu.location, prive = VJPrivacy.binnen(plek);
+    if (stilMs >= 30 * 60000 && isSlaap(bewogen, [plek.lat, plek.lng]) && (stilMs >= 2 * 3600e3 || uurAms(bewogen) >= 18 || uurAms(bewogen) < 5)) {
+      modus = 'pauze';                                    // Bryton staat aan, maar het is avond of al heel lang stil
+      toonSlaap(bewogen, [plek.lat, plek.lng], laatsteNu.distance / 1000);
+      return;
+    }
     if (stilMs >= PAUZE_MIN * 60000) {
       modus = 'pauze';
       var min = Math.floor(stilMs / 60000);
@@ -225,6 +290,7 @@
     } else {
       modus = 'live';
       pauzePlek = null;
+      if (kaart.hasLayer(maantje)) { kaart.removeLayer(maantje); if (!prive) stip.addTo(kaart); }
       if (kaart.hasLayer(kopje)) { kaart.removeLayer(kopje); if (!prive) stip.addTo(kaart); }
       el('snelheid-label').textContent = 'Snelheid';
       el('snelheid-eenheid').textContent = 'km/u';
@@ -236,6 +302,9 @@
   // We blijven wel kijken: hervat hij dezelfde rit, dan gaat het vanzelf verder.
   function toonKlaar() {
     if (modus === 'klaar') return;
+    var eind = bewogen != null ? Math.min(bewogen, laatsteNu.timestamp) : laatsteNu.timestamp;
+    var pos = [laatsteNu.location.lat, laatsteNu.location.lng];
+    if (isSlaap(eind, pos)) { modus = 'klaar'; toonSlaap(eind, pos, laatsteNu.distance / 1000); return; }
     modus = 'klaar';
     ['afstand', 'rijtijd', 'snelheid', 'gemiddeld'].forEach(function (id) { el(id).textContent = '–'; });
     lijn.setLatLngs([]); schaduw.setLatLngs([]);
@@ -261,7 +330,7 @@
       el('centreer').hidden = true;
     } else {
       stip.setLatLng([nu.location.lat, nu.location.lng]);
-      if (!kaart.hasLayer(kopje)) stip.addTo(kaart);
+      if (!kaart.hasLayer(kopje) && !kaart.hasLayer(maantje)) stip.addTo(kaart);
       el('centreer').hidden = false;
     }
     el('afstand').textContent = komma(nu.distance / 1000);

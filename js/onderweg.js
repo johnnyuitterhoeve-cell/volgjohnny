@@ -321,6 +321,9 @@
   /* ---------------------------------------------------------------- koppeling met live.js */
   var bezigMet = false;
   window.VJOnderweg = {
+    keuze: function () {                       // voor 'Dag 3 zit erop'
+      return gekozen ? { titel: gekozen.titel, dag: gekozen.dag + 1, dagen: gekozen.dagen, naam: gekozen.naam } : null;
+    },
     bij: function (punten, nu, id) {
       if (!id || !punten || !punten.length) return;
       if (id !== ritId || punten.length < verwerkt) {          // nieuwe rit: opnieuw beginnen
