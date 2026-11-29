@@ -80,6 +80,14 @@
       var delen = (r.sessies || []).length;
       el('ondertitel').textContent = 'Vertrokken om ' + tijdFmt.format(start) +
         (delen > 1 ? ', gereden in ' + delen + ' delen' : '') + '.';
+      (r.routes || []).forEach(function (g) {             // geplande route(s) die met deze rit gereden zijn
+        var link = document.createElement('a');
+        link.href = 'route.html?r=' + encodeURIComponent(g.naam);
+        link.textContent = g.titel + (g.dag ? ' dag ' + g.dag : '') + ' (' + g.pct + '%)';
+        link.className = 'gereden-label';
+        el('ondertitel').appendChild(document.createTextNode(' '));
+        el('ondertitel').appendChild(link);
+      });
 
       el('afstand').textContent = komma(r.afstand / 1000);
       el('rijtijd').textContent = tijd(r.rijtijd);

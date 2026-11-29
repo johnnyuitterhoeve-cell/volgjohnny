@@ -472,6 +472,19 @@
       document.title = r.titel + ' — Volg Johnny';
       el('ondertitel').textContent = (r.ondertitel ? r.ondertitel + ': ' : '') + komma(r.km) + ' km, ' + duizend(r.op) + ' hoogtemeters' +
         (r.dagen.length > 1 ? ' in ' + r.dagen.length + ' dagen' : '') + (r.voorbeeld ? '. Dit is een voorbeeldroute.' : '.');
+      if (r.gereden && r.gereden_op) {                    // gezet door het archief-script
+        var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(r.gereden_op);
+        var op = m ? new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'long' }).format(new Date(+m[1], m[2] - 1, +m[3])) : '';
+        var link = document.createElement('a');
+        link.href = 'rit.html?id=' + encodeURIComponent(r.gereden_op);
+        link.textContent = 'Gereden' + (op ? ' op ' + op : '') + (r.gereden_pct ? ' (' + r.gereden_pct + '%)' : '');
+        link.className = 'gereden-label';
+        el('ondertitel').appendChild(document.createTextNode(' '));
+        el('ondertitel').appendChild(link);
+      } else if (r.vast) {
+        el('ondertitel').appendChild(document.createTextNode(' Vaste route' + (r.weekdagen && r.weekdagen.length ?
+          ' op ' + r.weekdagen.map(function (d) { return ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'][d]; }).join(' en ') : '') + '.'));
+      }
       var keuze = el('dagkeuze');
       var opties = r.dagen.length > 1 ? ['Hele trip'].concat(r.dagen.map(function (_, i) { return 'Dag ' + (i + 1); })) : [];
       opties.forEach(function (t, i) {

@@ -143,6 +143,8 @@ a { color: inherit; }
 .miniprofiel__lengte { bottom: -18px; right: 0; }
 .oproute__regel { margin: 28px 0 0; font-size: 15px; color: var(--zee); }
 .oproute--rit { border-left-color: var(--route); }
+.gereden-label { display: inline-block; margin-left: 4px; padding: 1px 10px; border-radius: 999px; background: var(--route); color: var(--wit); font-weight: 600; font-size: 14px; text-decoration: none; }
+.gereden-label:hover { background: var(--zee); }
 .oproute--rit h2 { font-size: clamp(26px, 3.4vw, 34px); }
 .ritprofiel__sam { margin-top: 4px; color: var(--grijs); }
 .miniprofiel--rit { height: 150px; margin-top: 14px; margin-bottom: 18px; cursor: crosshair; touch-action: pan-y; }

@@ -159,6 +159,88 @@ async function profielenBijwerken() {
   if (veranderd) await schrijfJson(INDEX, index);
 }
 
+// ---------- Welke geplande routes zijn met deze rit gereden? ----------
+// Na afloop (4 uur stil, zodat een lange pauze de route niet te vroeg afsluit): per route/dag het deel van de route waar de rit binnen 300 m langs kwam.
+// ≥ 50% = gereden. Losse route → gereden: true (de Pi verplaatst hem dan naar de map Gereden).
+// Reis → per dag bijhouden; pas gereden als de laatste dag ≥ 50% is. Vaste routes worden nooit 'gereden'.
+// (Pushes van een Action starten geen andere Actions, dus we werken routes.json en <naam>.json hier zelf bij.)
+const BINNEN = 300;
+function rooster(pts) {
+  const r = new Map();
+  for (const p of pts) {
+    const k = Math.floor(p[0] / 0.0027) + ',' + Math.floor(p[1] / 0.0043);
+    (r.get(k) || r.set(k, []).get(k)).push(p);
+  }
+  return r;
+}
+function dichtbij(r, p) {
+  const a = Math.floor(p[0] / 0.0027), b = Math.floor(p[1] / 0.0043);
+  for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) {
+    for (const q of r.get((a + i) + ',' + (b + j)) || []) if (meter(p, q) < BINNEN) return true;
+  }
+  return false;
+}
+function dekking(punten, r) {
+  let totaal = 0, gedaan = 0;
+  for (let i = 1; i < punten.length; i++) {
+    const stuk = meter(punten[i - 1], punten[i]);
+    if (stuk > 2000) continue;                       // gat (privacyzone uitgeknipt)
+    totaal += stuk;
+    if (dichtbij(r, punten[i - 1]) && dichtbij(r, punten[i])) gedaan += stuk;
+  }
+  return totaal ? gedaan / totaal : 0;
+}
+async function routesBijwerken() {
+  const index = await leesJson(INDEX, []);
+  const lijst = await leesJson('routes/routes.json', []);
+  let indexAnders = false, lijstAnders = false;
+  for (const rit of index.slice(0, 10)) {
+    if (Date.now() - rit.eind < 4 * 3600e3 || rit.routesVoor === rit.eind) continue;   // na een lange lunch kan hij nog verder
+    const detail = await leesJson(`${RIT_MAP}/${rit.id}.json`, null);
+    if (!detail) continue;
+    const ritPts = rit.sessies.flatMap(s => detail.segmenten[s] || []).filter(Boolean);
+    const r = rooster(ritPts);
+    const gevonden = [];
+    for (const item of lijst) {
+      if (item.voorbeeld) continue;
+      if (item.datum && item.datum > new Date(rit.eind).toISOString().slice(0, 10)) continue;  // pas later gemaakt
+      const route = await leesJson(`routes/${item.naam}.json`, null);
+      if (!route) continue;
+      for (const [d, dag] of route.dagen.entries()) {
+        const pct = dekking(dag.punten, r);
+        if (pct >= 0.5) gevonden.push({ item, route, dag: d, pct });
+      }
+    }
+    rit.routes = gevonden.map(g => ({ naam: g.item.naam, titel: g.item.titel, dag: g.route.dagen.length > 1 ? g.dag + 1 : null, pct: Math.round(g.pct * 100) }));
+    rit.routesVoor = rit.eind;
+    detail.routes = rit.routes;                     // ook op de ritpagina tonen
+    await schrijfJson(`${RIT_MAP}/${rit.id}.json`, detail);
+    indexAnders = true;
+    for (const g of gevonden) {
+      console.log(`Rit ${rit.id}: ${g.item.titel}${g.route.dagen.length > 1 ? ' dag ' + (g.dag + 1) : ''} ${Math.round(g.pct * 100)}% gereden`);
+      if (g.item.vast || g.item.gereden) continue;
+      const opzetPad = `routes/${g.item.naam}/route.json`;
+      const opzet = await leesJson(opzetPad, null);
+      if (!opzet) continue;
+      opzet.gereden_dagen = opzet.gereden_dagen || {};
+      opzet.gereden_dagen[g.dag + 1] = { pct: Math.round(g.pct * 100), rit: rit.id };
+      const klaar = g.dag === g.route.dagen.length - 1;      // losse route, of de laatste dag van een reis
+      if (klaar) {
+        opzet.gereden = true;
+        const pcts = Object.values(opzet.gereden_dagen).map(x => x.pct);
+        g.route.gereden = g.item.gereden = true;
+        g.route.gereden_pct = g.item.gereden_pct = Math.round(pcts.reduce((a, b) => a + b, 0) / g.route.dagen.length);
+        g.route.gereden_op = g.item.gereden_op = rit.id;
+        await writeFile(`routes/${g.item.naam}.json`, JSON.stringify(g.route) + '\n');
+        lijstAnders = true;
+      }
+      await schrijfJson(opzetPad, opzet);
+    }
+  }
+  if (indexAnders) await schrijfJson(INDEX, index);
+  if (lijstAnders) await schrijfJson('routes/routes.json', lijst);
+}
+
 // Bestaande ritten opnieuw door de privacyzone halen (doet niets als ze al schoon zijn)
 async function privacyOverAlles() {
   if (!PRIVACY) return;
@@ -245,4 +327,5 @@ async function main() {
 
 main()
   .then(profielenBijwerken)
+  .then(routesBijwerken)
   .catch(e => { console.error(e); process.exit(1); });

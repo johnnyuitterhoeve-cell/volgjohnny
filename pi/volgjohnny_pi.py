@@ -540,12 +540,43 @@ def synchroniseer(inst, repo, nu, mislukt):
         log(antwoord); ntfy_stuur(inst, topic, antwoord)
 
 
+def volg_gereden(inst, repo):
+    """Het archief-script zet "gereden": true in route.json als je een route voor ≥ 50% gereden hebt.
+    Dan verhuist het bestand in de gedeelde map van Gepland naar Gereden. Binnen `slot`."""
+    git(repo, 'pull', '--rebase', '--autostash', controleer=False)
+    status = lees_json(STATUS, {})
+    kop = status.get('koppeling', {})
+    for k, v in list(kop.items()):
+        if soort_oud(v) != 'gepland':
+            continue
+        opzet = lees_json(repo / 'routes' / v['map'] / 'route.json', {})
+        pad = GEPLAND / k
+        if not opzet.get('gereden') or not pad.exists():
+            continue
+        doel = uniek(GEREDEN, k)
+        shutil.move(str(pad), str(doel))
+        kop.pop(k)
+        v.update(soort='gereden', sig=handtekening(doel)); v.pop('gereden', None)
+        kop[doel.name] = v
+        schrijf_json(STATUS, status)
+        dagen = opzet.get('gereden_dagen') or {}
+        pct = round(sum(x['pct'] for x in dagen.values()) / max(len(dagen), 1)) if dagen else None
+        antwoord = f"{opzet.get('titel', k)} staat nu bij Gereden" + (f" ({pct}% gereden)" if pct else '') + '.'
+        log(antwoord)
+        ntfy_stuur(inst, inst['route_topic'], antwoord)
+
+
 def bewaak_map(inst):
     """Kijkt elke 10 s in de gedeelde map; handelt pas als er 10 s niets meer verandert (kopiëren klaar)."""
     repo = Path(os.path.expanduser(inst['repo']))
-    vorige, mislukt, eerste = None, {}, True
+    vorige, mislukt, eerste, laatst_gekeken = None, {}, True, 0
     while True:
         try:
+            if GEPLAND.is_dir() and GEREDEN.is_dir() and time.time() - laatst_gekeken > 300:
+                laatst_gekeken = time.time()             # elke 5 min: zijn er routes gereden?
+                with slot:
+                    volg_gereden(inst, repo)
+                vorige = None
             if GEPLAND.is_dir() and GEREDEN.is_dir():
                 VAST.mkdir(exist_ok=True)
                 if eerste:                        # routes die al online staan ook in de map zetten

@@ -261,10 +261,22 @@ async function maakRoute(naam) {
       hoogste: Math.max(...hoog), laagste: Math.min(...hoog), punten, klimmen });
     totaalKm += km;
   }
-  const uit = { naam, titel: opzet.titel, ondertitel: opzet.ondertitel || '', voorbeeld: !!opzet.voorbeeld, gereden: !!opzet.gereden, vast: !!opzet.vast, weekdagen: opzet.weekdagen || null, gemaakt: new Date().toISOString(),
+  const uit = { naam, titel: opzet.titel, ondertitel: opzet.ondertitel || '', voorbeeld: !!opzet.voorbeeld, gereden: !!opzet.gereden, vast: !!opzet.vast, weekdagen: opzet.weekdagen || null,
+    ...gereden(opzet, opzet.dagen.length), gemaakt: new Date().toISOString(),
     km: +totaalKm.toFixed(1), op: dagen.reduce((s, d) => s + d.op, 0), dagen };
   await writeFile(path.join(MAP, `${naam}.json`), JSON.stringify(uit) + '\n');
   console.log(`${naam}: ${uit.km} km, ${uit.op} hm, ${dagen.reduce((s, d) => s + d.klimmen.length, 0)} klimmen`);
+}
+
+// Gereden-gegevens (gezet door het archief-script in route.json)
+function gereden(opzet, aantal) {
+  const d = opzet.gereden_dagen || {};
+  const w = Object.entries(d);
+  if (!opzet.gereden || !w.length) return {};
+  return {
+    gereden_pct: Math.round(w.reduce((s, [, x]) => s + x.pct, 0) / Math.max(aantal, 1)),
+    gereden_op: w.map(([, x]) => x.rit).sort().pop()
+  };
 }
 
 // node route.mjs            → alle routes opnieuw
@@ -287,7 +299,7 @@ for (const n of alle) {
   try {
     const r = JSON.parse(await readFile(path.join(MAP, `${n}.json`), 'utf8'));
     lijst.push({ naam: n, titel: r.titel, km: r.km, op: r.op, dagen: r.dagen.length, voorbeeld: r.voorbeeld, gereden: !!r.gereden,
-      vast: !!r.vast, weekdagen: r.weekdagen || null, datum: (/^\d{4}-\d{2}-\d{2}/.exec(n) || [null])[0] });
+      vast: !!r.vast, weekdagen: r.weekdagen || null, gereden_pct: r.gereden_pct || null, gereden_op: r.gereden_op || null, datum: (/^\d{4}-\d{2}-\d{2}/.exec(n) || [null])[0] });
   } catch {}
 }
 await writeFile(path.join(MAP, 'routes.json'), JSON.stringify(lijst, null, 1) + '\n');
