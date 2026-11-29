@@ -81,6 +81,17 @@ De dienst `pi/volgjohnny_pi.py` draait op de Pi (systemd `volgjohnny.service`) e
 - Derde map `Vast\` voor vaste rondjes (clubrondje): doen altijd mee bij het herkennen. `Clubrondje (zaterdag).gpx` = alleen op zaterdag (ook `(za)`, `(za, zo)`).
 - Tekstjes naar het route-topic (gelden alleen vandaag): `rijd clubrondje`, `rijd alpen dag 3`, `dag 4`, `geen route`, `automatisch`. De Pi schrijft ze in `routes/actief.json`.
 
+## Foto's onderweg (Pi, ntfy)
+- Tweede geheim ntfy-topic: `"foto_topic"` in `~/volgjohnny-instellingen.json`. Foto delen naar dat topic (tekstje = onderschrift).
+- De Pi haalt alle EXIF/GPS eruit, maakt ±2000 px en 480 px JPEG's (geen originelen online), zoekt de Bryton-positie op het tijdstip van de foto (EXIF-opnametijd, anders verzendtijd; huidige rit of een rit uit het archief) en zet alles in `fotos/sessies/<sessie>.json` + `fotos/sessies/<sessie>/`.
+- Binnen de privacyzone: foto wel online, zonder plek. Tekstje `verwijder laatste foto` haalt de laatste weer weg.
+- Site: `js/fotoboek.js` — fotootjes op de kaart, fotostrip en grote weergave, op de live pagina (huidige rit) en op elke ritpagina.
+
+## Automatisch naar Gereden en hoogteprofiel bij ritten
+- `scripts/archiveer.mjs` maakt na afloop van een rit (15 min stil) een hoogteprofiel via Open-Meteo (`profiel` in het ritbestand, buiten de privacyzone).
+- Na 4 uur stil kijkt het welke geplande routes de rit voor ≥ 50% volgde (binnen 300 m). Losse route → `"gereden": true` in route.json; reis pas na de laatste dag; vaste routes nooit. De Pi verplaatst het bestand dan naar `Gereden\` en stuurt een melding. Rit- en routepagina tonen het.
+- Wekker: als de repo 45 dagen niets veranderd is, maakt de archief-taak een lege commit zodat GitHub de geplande taak niet uitzet.
+
 ## Privacyzone rond huis
 - Het huis staat alleen in `~/volgjohnny-instellingen.json` op de Pi (`"huis": "51.12345, 3.12345"`). De Pi maakt daar één keer een cirkel van 800 m van, met het middelpunt willekeurig tot 300 m naast het huis, en zet alleen die cirkel online als `privacy.json`. Het huis ligt dus altijd ≥ 500 m binnen de rand.
 - Pi knipt alle punten binnen de cirkel uit GPX'en voordat ze online gaan (ook bestaande routes).

@@ -24,7 +24,8 @@
     maxZoom: 19,
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   }).addTo(kaart);
-  window.VJKaart = kaart;                      // voor onderweg.js (geplande route en wind)
+  window.VJKaart = kaart;
+  var fotoboek = VJFotoboek.maak(kaart, document.getElementById('fotovak'));   // foto's van de Pi                      // voor onderweg.js (geplande route en wind)
   function onderweg(wis) {
     if (!window.VJOnderweg) return;
     if (wis) VJOnderweg.wis(); else VJOnderweg.bij(punten, laatsteNu, rit && rit.id);
@@ -115,6 +116,7 @@
 
   function toonGeenRit() {
     rit = null; punten = []; laatsteNu = null; eersteKeer = true; modus = '';
+    fotoboek.laad([]);
     zet('rust', 'Johnny rijdt nu niet.', 'Zodra hij vertrekt, zie je hier live waar hij fietst.');
     ['afstand', 'rijtijd', 'snelheid', 'gemiddeld'].forEach(function (id) { el(id).textContent = '–'; });
     lijn.setLatLngs([]); schaduw.setLatLngs([]);
@@ -207,6 +209,7 @@
       var nieuw = ritUitLink(r.link);
       if (!rit || !nieuw || nieuw.id !== rit.id) { eersteKeer = true; laatsteNu = null; punten = []; }
       rit = nieuw;
+      if (rit) fotoboek.laad([rit.id]);
       if ((Date.now() - r.nu.timestamp) <= STOP_MINUTEN * 60000) verbergLaatstePlek();
       if (r.punten && r.punten.length >= punten.length) punten = r.punten.slice();
       toonNu(r.nu);

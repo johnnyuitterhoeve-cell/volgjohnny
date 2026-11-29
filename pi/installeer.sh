@@ -14,6 +14,7 @@ if [ ! -f ~/volgjohnny-instellingen.json ]; then
 {
  "ntfy_server": "https://ntfy.sh",
  "route_topic": "VUL-IN-je-geheime-route-topic",
+ "foto_topic": "VUL-IN-je-geheime-foto-topic",
  "repo": "~/volgjohnny"
 }
 JSON
@@ -22,6 +23,12 @@ JSON
   echo ">> Instellingen aangemaakt: ~/volgjohnny-instellingen.json"
   echo ">> Vul je geheime route-topic in (nano ~/volgjohnny-instellingen.json) en draai dit script opnieuw."
   exit 0
+fi
+
+# ---- Pillow voor de foto's (verkleinen, EXIF eruit)
+if ! python3 -c 'import PIL' 2>/dev/null; then
+  echo ">> Pillow installeren (voor foto's)…"
+  sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil
 fi
 
 # ---- gedeelde map voor Windows: \\RASPBERRY\Volg Johnny (alleen thuisnetwerk)

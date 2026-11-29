@@ -684,6 +684,196 @@ def verwerk_route(inst, topic, m):
     ntfy_stuur(inst, topic, antwoord)
 
 
+# ---------------------------------------------------------------- foto's onderweg
+# Deel een foto naar het geheime foto-topic (Android: Delen → ntfy). De Pi:
+#  - haalt alle EXIF/GPS eruit, maakt een grote versie (±2000 px) en een kleine (480 px); geen originelen online;
+#  - zoekt waar je op dat moment was: de Bryton-positie op het tijdstip van de foto (EXIF-tijd, anders verzendtijd);
+#  - binnen de privacyzone rond huis: foto wel online, maar zonder plek;
+#  - zet het in fotos/sessies/<Bryton-sessie>.json en pusht; site toont ze op de live kaart en bij de rit.
+# Tekstje bij de foto = onderschrift. Tekstbericht "verwijder laatste foto" haalt de laatste weer weg.
+SCRIPT_URL = ('https://script.google.com/macros/s/AKfycbzcBnyV376SO_-_Hg8-GMpIrOOg2_t5mL4VVxR1YcaxaGQETP3gK6xpf7CbVyvtMF0M'
+              '/exec?format=json')
+FOTO_GROOT, FOTO_KLEIN = 2000, 480
+FOTO_MARGE = 30 * 60 * 1000          # ms: foto mag zo lang voor de start of na het laatste punt
+_historie = {}                        # sessie → (opgehaald_om, punten)
+
+
+def haal_json(url, timeout=30):
+    req = urllib.request.Request(url, headers={'User-Agent': UA})
+    with urllib.request.urlopen(req, timeout=timeout) as r:
+        return json.loads(r.read().decode('utf-8'))
+
+
+def bryton_api(sessie):
+    return f"https://gr{sessie.split('-')[0]}.brytonsport.com/api/v1/report/{sessie}"
+
+
+def historie(sessie):
+    oud = _historie.get(sessie)
+    if oud and time.time() - oud[0] < 60:
+        return oud[1]
+    pts = list(oud[1]) if oud else []
+    while True:
+        d = haal_json(f"{bryton_api(sessie)}/history?skip={len(pts)}&limit=100")
+        data = (d.get('result') or {}).get('data') or []
+        pts.extend(data)
+        if len(data) < 100:
+            break
+    _historie[sessie] = (time.time(), pts)
+    return pts
+
+
+def foto_tijd(img, verzonden_ms):
+    """EXIF-opnametijd (met tijdzone als die erin staat, anders Nederlandse tijd), anders verzendtijd. In ms."""
+    try:
+        from zoneinfo import ZoneInfo
+        exif = img.getexif()
+        sub = exif.get_ifd(0x8769) if hasattr(exif, 'get_ifd') else {}
+        t = sub.get(36867) or exif.get(306)
+        if t:
+            dt = datetime.strptime(str(t).strip()[:19], '%Y:%m:%d %H:%M:%S')
+            off = sub.get(36881)
+            if off and re.fullmatch(r'[+-]\d\d:\d\d', str(off).strip()):
+                dt = datetime.fromisoformat(dt.strftime('%Y-%m-%dT%H:%M:%S') + str(off).strip())
+            else:
+                dt = dt.replace(tzinfo=ZoneInfo('Europe/Amsterdam'))
+            ms = int(dt.timestamp() * 1000)
+            if abs(ms - verzonden_ms) < 7 * 864e5:      # onzin-tijden (camera verkeerd ingesteld) negeren
+                return ms, 'opname'
+    except Exception:
+        pass
+    return verzonden_ms, 'verzonden'
+
+
+def zoek_plek(repo, ms):
+    """(sessie, punt) van de Bryton-rit op tijdstip ms, of (None, None)."""
+    kandidaten = []
+    try:
+        r = haal_json(SCRIPT_URL, timeout=40)
+        m = re.search(r'[?&]id=([\w-]+)', r.get('link') or '')
+        if r.get('actief') and m:
+            kandidaten.append(m.group(1))
+    except Exception as e:
+        log(f"Apps Script niet bereikbaar: {e}")
+    for rit in lees_json(repo / 'archief' / 'ritten.json', [])[:30]:
+        if rit.get('start', 0) - FOTO_MARGE <= ms <= rit.get('eind', 0) + FOTO_MARGE:
+            kandidaten.extend(s for s in rit.get('sessies', []) if s not in kandidaten)
+    for sessie in kandidaten:
+        try:
+            pts = historie(sessie)
+        except Exception as e:
+            log(f"Bryton-historie {sessie} lukt niet: {e}")
+            continue
+        if not pts or not (pts[0]['timestamp'] - FOTO_MARGE <= ms <= pts[-1]['timestamp'] + FOTO_MARGE):
+            continue
+        return sessie, min(pts, key=lambda p: abs(p['timestamp'] - ms))
+    return None, None
+
+
+def hoogte_van(lat, lng):
+    try:
+        j = haal_json(f"https://api.open-meteo.com/v1/elevation?latitude={lat:.5f}&longitude={lng:.5f}", timeout=15)
+        return round(j['elevation'][0])
+    except Exception:
+        return None
+
+
+def maak_versies(data):
+    """(groot_jpg, klein_jpg, breedte, hoogte, opname_img) — zonder EXIF (geen GPS, geen toestel)."""
+    from io import BytesIO
+    from PIL import Image, ImageOps
+    img = Image.open(BytesIO(data))
+    img.load()
+    gedraaid = ImageOps.exif_transpose(img).convert('RGB')
+    uit = []
+    for maat, kwaliteit in ((FOTO_GROOT, 82), (FOTO_KLEIN, 78)):
+        kopie = gedraaid.copy()
+        kopie.thumbnail((maat, maat), Image.LANCZOS)
+        buf = BytesIO()
+        kopie.save(buf, 'JPEG', quality=kwaliteit, optimize=True, progressive=True)   # geen exif= → alles eruit
+        uit.append((buf.getvalue(), kopie.size))
+    return uit[0][0], uit[1][0], uit[0][1][0], uit[0][1][1], img
+
+
+def verwerk_foto(inst, topic, m):
+    repo = Path(os.path.expanduser(inst['repo']))
+    bijlage = m.get('attachment')
+    tekst = (m.get('message') or '').strip()
+
+    if not bijlage:
+        if tekst.lower() in ('verwijder laatste foto', 'weg', 'laatste foto weg', 'verwijder'):
+            with slot:
+                git(repo, 'pull', '--rebase', '--autostash', controleer=False)
+                status = lees_json(STATUS, {})
+                laatste = status.get('laatste_foto')
+                if not laatste:
+                    ntfy_stuur(inst, topic, 'Er is geen foto om weg te halen.', tags='warning'); return
+                lijst_pad = repo / laatste['lijst']
+                lijst = lees_json(lijst_pad, {'fotos': []})
+                lijst['fotos'] = [f for f in lijst['fotos'] if f['bestand'] != laatste['bestand']]
+                for b in (laatste['bestand'], laatste['klein']):
+                    (repo / b).unlink(missing_ok=True)
+                if lijst['fotos']:
+                    schrijf_json(lijst_pad, lijst)
+                else:
+                    lijst_pad.unlink(missing_ok=True)
+                bewaar_en_push(repo, ['fotos'], 'Foto weggehaald')
+                status.pop('laatste_foto', None); schrijf_json(STATUS, status)
+            ntfy_stuur(inst, topic, 'De laatste foto is weggehaald.')
+        else:
+            log(f"onbekend foto-bericht genegeerd: {tekst[:60]}")
+        return
+
+    naam = bijlage.get('name') or 'foto.jpg'
+    if (bijlage.get('type') or '').startswith('video'):
+        ntfy_stuur(inst, topic, "Video's kan ik (nog) niet plaatsen, alleen foto's.", tags='warning'); return
+    data = download(bijlage['url'], max_bytes=30_000_000)
+    try:
+        groot, klein, b, h, img = maak_versies(data)
+    except Exception:
+        ntfy_stuur(inst, topic, f"'{naam}' kan ik niet openen als foto. Stuur een JPG (bij HEIC: zet je camera op 'meest compatibel').",
+                   tags='warning'); return
+    verzonden = int((m.get('time') or time.time()) * 1000)
+    ms, bron = foto_tijd(img, verzonden)
+
+    with slot:
+        git(repo, 'pull', '--rebase', '--autostash', controleer=False)
+        sessie, punt = zoek_plek(repo, ms)
+        if not sessie:
+            ntfy_stuur(inst, topic, 'Ik vind geen rit bij deze foto (geen Bryton-rit rond dat tijdstip). Niet geplaatst.',
+                       tags='warning'); return
+        cirkel = lees_json(repo / 'privacy.json', None)
+        lat, lng = punt['location']['lat'], punt['location']['lng']
+        prive = bool(cirkel) and afstand_m((cirkel['lat'], cirkel['lng']), (lat, lng)) < cirkel['straal']
+        map_pad = repo / 'fotos' / 'sessies' / sessie
+        map_pad.mkdir(parents=True, exist_ok=True)
+        nr = len(list(map_pad.glob('*-klein.jpg'))) + 1
+        stam = f"{nr:03d}-{datetime.fromtimestamp(ms / 1000):%H%M%S}"
+        (map_pad / f"{stam}.jpg").write_bytes(groot)
+        (map_pad / f"{stam}-klein.jpg").write_bytes(klein)
+        onderschrift = '' if STANDAARD_TEKST.match(tekst) or tekst == naam else tekst[:500]
+        foto = {
+            'bestand': f"fotos/sessies/{sessie}/{stam}.jpg", 'klein': f"fotos/sessies/{sessie}/{stam}-klein.jpg",
+            'b': b, 'h': h, 'tijd': datetime.fromtimestamp(ms / 1000).strftime('%Y-%m-%dT%H:%M'),
+            'ms': ms, 'km': round((punt.get('distance') or 0) / 1000, 2),
+            'lat': None if prive else round(lat, 5), 'lng': None if prive else round(lng, 5),
+            'hoogte': None if prive else hoogte_van(lat, lng), 'tekst': onderschrift,
+        }
+        lijst_pad = repo / 'fotos' / 'sessies' / f"{sessie}.json"
+        lijst = lees_json(lijst_pad, {'sessie': sessie, 'fotos': []})
+        lijst['fotos'].append(foto)
+        lijst['fotos'].sort(key=lambda f: f.get('ms', 0))
+        schrijf_json(lijst_pad, lijst)
+        bewaar_en_push(repo, ['fotos'], f"Foto onderweg: {sessie}/{stam}")
+        status = lees_json(STATUS, {})
+        status['laatste_foto'] = {'lijst': str(lijst_pad.relative_to(repo)), 'bestand': foto['bestand'], 'klein': foto['klein']}
+        schrijf_json(STATUS, status)
+    plek = 'zonder plek (privacyzone)' if prive else f"bij km {str(foto['km']).replace('.', ',')}"
+    antwoord = f"Foto geplaatst {plek}" + (f": \u201c{onderschrift[:40]}\u201d" if onderschrift else '') + '.'
+    log(antwoord + f" ({bron}stijd)")
+    ntfy_stuur(inst, topic, antwoord)
+
+
 # ---------------------------------------------------------------- start
 def main():
     inst = lees_json(INSTELLINGEN, None)
@@ -700,6 +890,9 @@ def main():
         log(f"privacyzone lukt niet: {e}")
     draden = [threading.Thread(target=luister, args=(inst, inst['route_topic'], verwerk_route, 'route_sinds'), daemon=True),
               threading.Thread(target=bewaak_map, args=(inst,), daemon=True)]
+    if inst.get('foto_topic') and 'VUL-IN' not in inst['foto_topic']:
+        draden.append(threading.Thread(target=luister, args=(inst, inst['foto_topic'], verwerk_foto, 'foto_sinds'), daemon=True))
+        log("luistert ook naar het foto-topic")
     for d in draden:
         d.start()
     while True:

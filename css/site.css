@@ -228,6 +228,8 @@ a { color: inherit; }
 #profiel-svg .fotopunt:focus { outline: none; }
 
 .onderweg { padding-top: 26px; }
+.fotovak h2 { margin-top: 8px; }
+.lichtbak__tekst { display: block; }
 .onderweg h2 { font-family: var(--kop); font-weight: 700; font-size: clamp(34px, 5vw, 52px); line-height: 1; margin: 34px 0 10px; }
 .fotostrip { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 2px 2px 10px; -webkit-overflow-scrolling: touch; }
 .fotostrip__item { flex: 0 0 auto; width: 168px; scroll-snap-align: start; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; font: inherit; color: var(--zee); }
