@@ -18,6 +18,51 @@
   }
   function komma(x) { return x.toFixed(1).replace('.', ','); }
 
+  /* ---------- hoogteprofiel (gemaakt door het archief-script, punten: lat, lng, km, hoogte, nieuw stuk) ---------- */
+  function toonProfiel(pr) {
+    var pts = pr.punten, W = 1000, H = 100;
+    var min = pr.laagste, max = pr.hoogste;
+    if (max - min < 30) { var mid = (max + min) / 2; min = mid - 15; max = mid + 15; }
+    var lengte = pts[pts.length - 1][2] || 1;
+    var x = function (p) { return (p[2] / lengte * W).toFixed(1); };
+    var y = function (p) { return (H - 8 - (p[3] - min) / (max - min) * 76).toFixed(1); };
+    var d = '', begin = 0;
+    for (var i = 0; i <= pts.length; i++) {             // elk stuk (onderbroken door privacyzone/pauze) apart
+      if (i === pts.length || (i > begin && pts[i][4])) {
+        var stuk = pts.slice(begin, i);
+        d += 'M' + x(stuk[0]) + ',' + H + stuk.map(function (p) { return ' L' + x(p) + ',' + y(p); }).join('') +
+             ' L' + x(stuk[stuk.length - 1]) + ',' + H + ' Z ';
+        begin = i;
+      }
+    }
+    el('rp-vlak').setAttribute('d', d);
+    el('rp-hoog').textContent = Math.round(max) + ' m';
+    el('rp-laag').textContent = Math.round(min) + ' m';
+    el('rp-lengte').textContent = komma(lengte) + ' km';
+    el('rp-sam').textContent = pr.op + ' m klimmen · hoogste punt ' + pr.hoogste + ' m';
+    el('ritprofiel').hidden = false;
+
+    var vak = el('rp'), lijn = el('rp-lijn'), info = el('rp-info');
+    var stip = L.circleMarker([0, 0], { radius: 7, color: '#fff', weight: 3, fillColor: '#123B46', fillOpacity: 1 });
+    function toon(evt) {
+      var r = vak.getBoundingClientRect();
+      var cx = ((evt.touches ? evt.touches[0].clientX : evt.clientX) - r.left) / r.width;
+      if (cx < 0 || cx > 1) return verberg();
+      var km = cx * lengte, best = pts[0];
+      pts.forEach(function (p) { if (Math.abs(p[2] - km) < Math.abs(best[2] - km)) best = p; });
+      lijn.style.left = (best[2] / lengte * 100) + '%'; lijn.hidden = false;
+      info.textContent = 'km ' + komma(best[2]) + ' · ' + best[3] + ' m';
+      info.style.left = Math.min(Math.max(best[2] / lengte * 100, 8), 92) + '%'; info.hidden = false;
+      stip.setLatLng([best[0], best[1]]).addTo(kaart);
+    }
+    function verberg() { lijn.hidden = true; info.hidden = true; if (kaart.hasLayer(stip)) kaart.removeLayer(stip); }
+    vak.addEventListener('mousemove', toon);
+    vak.addEventListener('touchmove', toon, { passive: true });
+    vak.addEventListener('touchstart', toon, { passive: true });
+    vak.addEventListener('mouseleave', verberg);
+    vak.addEventListener('touchend', function () { setTimeout(verberg, 1500); });
+  }
+
   function fout(tekst) {
     el('kop-tekst').textContent = 'Deze rit bestaat niet.';
     el('ondertitel').textContent = tekst;
@@ -50,6 +95,7 @@
         L.polyline(pts, { color: '#F0561D', weight: 5 }).addTo(groep);
       });
       if (groep.getLayers().length) kaart.fitBounds(groep.getBounds(), { padding: [36, 36] });
+      if (r.profiel && r.profiel.punten && r.profiel.punten.length > 1) toonProfiel(r.profiel);
     })
     .catch(function () { fout('Kies een rit uit het overzicht.'); });
 })();

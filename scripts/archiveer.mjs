@@ -90,6 +90,75 @@ function vormPad(segmenten) {
   }).join('');
 }
 
+// ---------- Hoogteprofiel bij een afgelopen rit (Bryton geeft geen hoogte door) ----------
+// Elke ±100 m een punt (alleen buiten de privacyzone), hoogte via Open-Meteo. Wordt één keer gemaakt,
+// zodra de rit 15 minuten stil ligt, en opnieuw als de rit daarna toch hervat is.
+const wacht = ms => new Promise(r => setTimeout(r, ms));
+function meter(a, b) {
+  const x = (b[1] - a[1]) * 111320 * Math.cos((a[0] + b[0]) * Math.PI / 360), y = (b[0] - a[0]) * 111320;
+  return Math.hypot(x, y);
+}
+async function hoogtes(pts) {
+  const uit = [];
+  for (let i = 0; i < pts.length; i += 100) {
+    const blok = pts.slice(i, i + 100);
+    const q = `latitude=${blok.map(p => p[0].toFixed(5)).join(',')}&longitude=${blok.map(p => p[1].toFixed(5)).join(',')}`;
+    let j = null;
+    for (let poging = 0; poging < 5 && !Array.isArray(j?.elevation); poging++) {
+      if (poging) await wacht(10000 * poging);
+      try { const a = await fetch(`https://api.open-meteo.com/v1/elevation?${q}`); j = a.ok ? await a.json() : null; } catch { j = null; }
+    }
+    if (!Array.isArray(j?.elevation)) throw new Error('Open-Meteo geeft geen hoogtes');
+    uit.push(...j.elevation);
+    await wacht(300);
+  }
+  return uit;
+}
+async function maakProfiel(segmenten) {
+  const pts = [];                       // [lat, lng, km, nieuwStuk]
+  let km = 0, vorige = null;
+  for (const seg of segmenten) {
+    for (const p of seg) {
+      if (!p) { vorige = vorige && { ...vorige, gat: true }; continue; }
+      if (vorige) km += meter(vorige.p, p) / 1000;
+      if (!vorige || vorige.gat || km - pts[pts.length - 1][2] >= 0.1) pts.push([p[0], p[1], +km.toFixed(3), !vorige || !!vorige.gat ? 1 : 0]);
+      vorige = { p };
+    }
+    vorige = vorige && { ...vorige, gat: true };          // nieuwe sessie = onderbroken lijn
+  }
+  if (pts.length < 2) return null;
+  const dun = pts.length > 1500 ? pts.filter((_, i) => i % Math.ceil(pts.length / 1500) === 0 || pts[i][3]) : pts;
+  const h = await hoogtes(dun);
+  let op = 0, basis = h[0];
+  for (let i = 1; i < h.length; i++) {                     // 3 m drempel tegen ruis
+    if (dun[i][3]) { basis = h[i]; continue; }
+    if (h[i] > basis + 3) { op += h[i] - basis; basis = h[i]; } else if (h[i] < basis - 3) basis = h[i];
+  }
+  return {
+    op: Math.round(op), hoogste: Math.round(Math.max(...h)), laagste: Math.round(Math.min(...h)),
+    punten: dun.map((p, i) => [+p[0].toFixed(5), +p[1].toFixed(5), p[2], Math.round(h[i]), p[3]])
+  };
+}
+async function profielenBijwerken() {
+  const index = await leesJson(INDEX, []);
+  let veranderd = false;
+  for (const rit of index.slice(0, 20)) {
+    if (Date.now() - rit.eind < 15 * 60000 || rit.profielVoor === rit.eind) continue;
+    const bestand = `${RIT_MAP}/${rit.id}.json`;
+    const detail = await leesJson(bestand, null);
+    if (!detail) continue;
+    try {
+      const profiel = await maakProfiel(rit.sessies.map(s => detail.segmenten[s]).filter(Boolean));
+      if (profiel) { detail.profiel = profiel; rit.op = profiel.op; }
+      rit.profielVoor = rit.eind;
+      await schrijfJson(bestand, detail);
+      veranderd = true;
+      console.log(`Hoogteprofiel ${rit.id}: ${profiel ? profiel.op + ' hm' : 'te kort'}`);
+    } catch (e) { console.log(`Hoogteprofiel ${rit.id} lukt nu niet: ${e.message}`); }
+  }
+  if (veranderd) await schrijfJson(INDEX, index);
+}
+
 // Bestaande ritten opnieuw door de privacyzone halen (doet niets als ze al schoon zijn)
 async function privacyOverAlles() {
   if (!PRIVACY) return;
@@ -100,6 +169,7 @@ async function privacyOverAlles() {
     const detail = await leesJson(bestand, null);
     if (!detail) continue;
     for (const s of Object.keys(detail.segmenten)) detail.segmenten[s] = prive(detail.segmenten[s]);
+    if (detail.profiel) detail.profiel.punten = detail.profiel.punten.filter(p => !binnenZone(p));
     if (await schrijfJson(bestand, detail)) {
       rit.vorm = vormPad(rit.sessies.map(s => detail.segmenten[s]).filter(Boolean));
       veranderd = true;
@@ -173,4 +243,6 @@ async function main() {
   console.log(a || b ? `Opgeslagen: ${rit.id} (${(rit.afstand / 1000).toFixed(1)} km)` : 'Geen wijzigingen.');
 }
 
-main().catch(e => { console.error(e); process.exit(1); });
+main()
+  .then(profielenBijwerken)
+  .catch(e => { console.error(e); process.exit(1); });

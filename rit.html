@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/site.css?v=22">
+<link rel="stylesheet" href="css/site.css?v=23">
 </head>
 <body>
 
@@ -62,6 +62,20 @@
       <p class="computer__voet" id="voet"></p>
     </aside>
   </section>
+  <section class="binnen" id="ritprofiel" aria-label="Hoogteprofiel" hidden>
+    <div class="oproute oproute--rit">
+      <h2>Hoogteprofiel</h2>
+      <p class="oproute__regel ritprofiel__sam" id="rp-sam"></p>
+      <div class="miniprofiel miniprofiel--rit" id="rp">
+        <svg viewBox="0 0 1000 100" preserveAspectRatio="none" aria-hidden="true"><path id="rp-vlak" class="miniprofiel__vlak miniprofiel__vlak--gereden" d=""/></svg>
+        <span class="ritprofiel__lijn" id="rp-lijn" hidden></span>
+        <span class="ritprofiel__info" id="rp-info" hidden></span>
+        <span class="miniprofiel__hoog" id="rp-hoog"></span>
+        <span class="miniprofiel__laag" id="rp-laag"></span>
+        <span class="miniprofiel__lengte" id="rp-lengte"></span>
+      </div>
+    </div>
+  </section>
   <div style="height: clamp(48px, 7vw, 80px)"></div>
 </main>
 
@@ -72,7 +86,7 @@
 </footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/privacy.js?v=22"></script>
-<script src="js/rit.js?v=22"></script>
+<script src="js/privacy.js?v=23"></script>
+<script src="js/rit.js?v=23"></script>
 </body>
 </html>

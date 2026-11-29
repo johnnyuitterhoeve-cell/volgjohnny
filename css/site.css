@@ -142,6 +142,12 @@ a { color: inherit; }
 .miniprofiel__laag { bottom: -18px; left: 0; }
 .miniprofiel__lengte { bottom: -18px; right: 0; }
 .oproute__regel { margin: 28px 0 0; font-size: 15px; color: var(--zee); }
+.oproute--rit { border-left-color: var(--route); }
+.oproute--rit h2 { font-size: clamp(26px, 3.4vw, 34px); }
+.ritprofiel__sam { margin-top: 4px; color: var(--grijs); }
+.miniprofiel--rit { height: 150px; margin-top: 14px; margin-bottom: 18px; cursor: crosshair; touch-action: pan-y; }
+.ritprofiel__lijn { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--zee); pointer-events: none; }
+.ritprofiel__info { position: absolute; top: -6px; transform: translate(-50%, -100%); background: var(--zee); color: var(--wit); font-size: 13px; font-weight: 600; padding: 3px 8px; border-radius: 6px; white-space: nowrap; pointer-events: none; font-variant-numeric: tabular-nums; }
 
 /* ---------- Ritten (logboek) ---------- */
 .ritten { padding-top: clamp(56px, 9vw, 96px); }
