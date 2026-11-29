@@ -40,6 +40,21 @@
     if (open) hud.setAttribute('data-open', ''); else hud.removeAttribute('data-open');
     this.setAttribute('aria-expanded', open ? 'true' : 'false');
   });
+  // Telefoon: één vinger scrolt de pagina, twee vingers bewegen en zoomen de kaart (zoals Google Maps op websites)
+  if (window.matchMedia && matchMedia('(pointer: coarse)').matches) {
+    kaart.dragging.disable();                // Leaflet laat dan verticaal scrollen door; knijpen blijft de kaart
+    var tip = el('kaart-tip'), tipKlok = null, tipStart = null;
+    el('kaart').addEventListener('touchstart', function (e) {
+      tipStart = e.touches.length === 1 ? e.touches[0].clientY : null;
+    }, { passive: true });
+    el('kaart').addEventListener('touchmove', function (e) {
+      if (tipStart == null || e.touches.length !== 1 || Math.abs(e.touches[0].clientY - tipStart) < 8) return;
+      tipStart = null;
+      tip.classList.add('kaart-tip--zichtbaar');
+      clearTimeout(tipKlok);
+      tipKlok = setTimeout(function () { tip.classList.remove('kaart-tip--zichtbaar'); }, 1600);
+    }, { passive: true });
+  }
   var veeg = null;                          // omhoog/omlaag vegen op de balk (telefoon)
   hud.addEventListener('touchstart', function (e) { veeg = e.touches[0].clientY; }, { passive: true });
   hud.addEventListener('touchend', function (e) {

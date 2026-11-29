@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/site.css?v=26">
+<link rel="stylesheet" href="css/site.css?v=27">
 </head>
 <body>
 
@@ -54,6 +54,7 @@
     </div>
 
     <button type="button" class="centreer" id="centreer" hidden>Toon Johnny</button>
+    <p class="kaart-tip" id="kaart-tip" aria-hidden="true">Gebruik twee vingers om de kaart te bewegen</p>
 
     <div class="hud" id="hud" role="group" aria-label="Ritgegevens">
       <button type="button" class="hud__greep" id="hud-greep" aria-expanded="false" aria-controls="hud">
@@ -124,11 +125,11 @@
 </footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/privacy.js?v=26"></script>
-<script src="js/fotoboek.js?v=26"></script>
-<script src="js/live.js?v=26"></script>
-<script src="js/onderweg.js?v=26"></script>
-<script src="js/ritten.js?v=26"></script>
+<script src="js/privacy.js?v=27"></script>
+<script src="js/fotoboek.js?v=27"></script>
+<script src="js/live.js?v=27"></script>
+<script src="js/onderweg.js?v=27"></script>
+<script src="js/ritten.js?v=27"></script>
 <script>
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 </script>

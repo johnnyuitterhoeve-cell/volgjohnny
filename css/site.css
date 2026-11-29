@@ -290,6 +290,8 @@ a { color: inherit; }
 .weer-chip { position: absolute; z-index: 450; right: 16px; top: 84px; background: var(--zee); color: var(--wit); border-radius: 18px; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; font-family: var(--kop); font-weight: 600; font-size: 26px; line-height: 1; box-shadow: 0 6px 24px rgba(18,59,70,.3); }
 .weer-chip .weer__icoon { width: 28px; height: 28px; }
 .weer-chip[hidden], .hud__route[hidden], .held .centreer[hidden] { display: none; }
+.kaart-tip { position: absolute; z-index: 700; left: 50%; top: 42%; transform: translate(-50%, -50%); margin: 0; max-width: 260px; text-align: center; background: rgba(18,59,70,.88); color: var(--wit); font-weight: 600; font-size: 16px; line-height: 1.35; padding: 12px 18px; border-radius: 14px; pointer-events: none; opacity: 0; transition: opacity .2s; }
+.kaart-tip--zichtbaar { opacity: 1; }
 .held .leaflet-top.leaflet-right { top: 190px; }
 .held .leaflet-bottom { bottom: calc(var(--hud-h) + 30px); }
 .held .centreer { position: absolute; z-index: 500; left: auto; right: 24px; top: auto; bottom: calc(var(--hud-h) + 36px); }
@@ -319,7 +321,7 @@ a { color: inherit; }
 .held ~ .onderweg, .held ~ .ritten { padding-top: 48px; }
 
 @media (max-width: 760px) {
-  .held { height: 100svh; min-height: 520px; }
+  .held { height: 88svh; min-height: 520px; }
   .menu--pil { display: none; }
   .zweef-kop { left: 16px; top: 70px; max-width: calc(100% - 32px); }
   .zweef-kop h1 { font-size: 44px; }
