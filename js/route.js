@@ -487,7 +487,21 @@
     el('r-hoog').textContent = duizend(Math.max.apply(null, s.dagen.map(function (d) { return d.hoogste; })));
     el('r-klim').textContent = s.klimmen.length;
     var af = s.dagen.reduce(function (t, d) { return t + d.af; }, 0);
-    el('r-voet').textContent = 'Dalen: ' + duizend(af) + ' m. ' + (gekozen < 0 && route.dagen.length > 1 ? route.dagen.length + ' dagen.' : (s.dagen[0].titel + '.'));
+    el('r-voet').textContent = 'Dalen: ' + duizend(af) + ' m.' + (gekozen < 0 && route.dagen.length > 1 ? '' : ' ' + s.dagen[0].titel + '.');
+    // datum en dagen bovenin het blok (bij een dag: die dag)
+    var n = route.dagen.length, datum = '';
+    if (gekozen >= 0 && n > 1) {
+      if (route.start) {
+        var dd = new Date(route.start + 'T12:00:00'); dd.setDate(dd.getDate() + gekozen);
+        datum = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' }).format(dd);
+      }
+      el('r-datum-label').textContent = 'Dag ' + (gekozen + 1) + ' van ' + n;
+      el('r-datum').textContent = datum || s.dagen[0].titel;
+    } else {
+      el('r-datum-label').textContent = route.ondertitel ? 'Datum' + (n > 1 ? ' · ' + n + ' dagen' : '') : 'Dagen';
+      el('r-datum').textContent = route.ondertitel || (n > 1 ? n + ' dagen' : '');
+    }
+    el('r-datum-veld').hidden = !el('r-datum').textContent;
     [].forEach.call(el('dagkeuze').querySelectorAll('[data-dag]'), function (b) { b.setAttribute('aria-selected', String(+b.getAttribute('data-dag') === gekozen)); });
     var open = el('dagkeuze').querySelector('.dagkeuze__open');
     if (open) {
@@ -505,18 +519,6 @@
       route = r;
       el('kop-tekst').textContent = r.titel;
       document.title = r.titel + ' — Volg Johnny';
-      var rijen = [];                                    // netjes onder elkaar: datum, afstand, hoogtemeters, dagen
-      if (r.ondertitel) rijen.push(['Datum', r.ondertitel]);
-      rijen.push(['Afstand', (r.km >= 1000 ? duizend(r.km) : komma(r.km)) + ' km']);
-      rijen.push(['Hoogtemeters', duizend(r.op) + ' m']);
-      if (r.dagen.length > 1) rijen.push(['Dagen', String(r.dagen.length)]);
-      var km = el('kenmerken'); km.innerHTML = '';
-      rijen.forEach(function (x) {
-        var dt = document.createElement('dt'), dd = document.createElement('dd');
-        dt.textContent = x[0]; dd.textContent = x[1];
-        km.appendChild(dt); km.appendChild(dd);
-      });
-      km.hidden = false;
       el('ondertitel').textContent = r.voorbeeld ? 'Dit is een voorbeeldroute.' : r.reis ? 'Zo heeft Johnny het gereden.' : '';
       if (r.gereden && r.gereden_op) {                    // gezet door het archief-script
         var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(r.gereden_op);

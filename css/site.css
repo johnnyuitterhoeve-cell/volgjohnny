@@ -103,6 +103,10 @@ a { color: inherit; }
 .computer dl { margin: 0; display: grid; grid-template-columns: 1fr; gap: 16px; }
 .computer__veld { border-top: 1px solid rgba(255,255,255,.14); padding-top: 10px; display: flex; flex-direction: column; justify-content: space-between; min-width: 0; }
 .computer__veld--groot { grid-column: 1 / -1; border-top: 0; padding-top: 0; }
+.computer__veld--datum { grid-column: 1 / -1; border-top: 0; padding-top: 0; }
+.computer__veld--datum[hidden] { display: none; }
+.computer .computer__veld--datum dd { font-size: 26px; font-weight: 600; white-space: normal; line-height: 1.15; }
+.computer__veld--datum + .computer__veld--groot { border-top: 1px solid rgba(255,255,255,.14); padding-top: 10px; }
 .computer dt { font-size: 14px; color: #A9C3C8; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .computer dd { white-space: nowrap; }
 .computer dd { margin: 2px 0 0; font-family: var(--kop); font-weight: 600; font-size: 52px; line-height: 1; font-variant-numeric: tabular-nums; }
@@ -174,11 +178,7 @@ a { color: inherit; }
 .terug { display: inline-block; margin-bottom: 14px; font-weight: 500; color: var(--zee-licht); text-decoration: none; }
 .terug:hover { text-decoration: underline; }
 .kop--rit h1 { font-size: clamp(44px, 8vw, 96px); max-width: 18ch; }
-.kenmerken { display: grid; grid-template-columns: max-content 1fr; gap: 4px 18px; margin: 16px 0 10px; font-size: 17px; }
-.kenmerken[hidden] { display: none; }
-.kenmerken dt { color: var(--grijs); }
-.kenmerken dd { margin: 0; font-weight: 600; color: var(--zee); font-variant-numeric: tabular-nums; }
-.kop--rit .kenmerken + .status:empty { display: none; }
+.kop--rit .status:empty { display: none; }
 
 /* ---------- Route: dagkeuze, profiel, klimmen ---------- */
 .dagkeuze { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }

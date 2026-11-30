@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/site.css?v=37">
+<link rel="stylesheet" href="css/site.css?v=38">
 </head>
 <body>
 
@@ -34,7 +34,6 @@
 <main>
   <section class="kop kop--rit binnen">
     <h1 id="kop-tekst">Geplande route</h1>
-    <dl class="kenmerken" id="kenmerken" hidden></dl>
     <p class="status" id="ondertitel">Route laden…</p>
     <div class="dagkeuze" id="dagkeuze" role="tablist" aria-label="Kies een dag"></div>
   </section>
@@ -45,6 +44,10 @@
     </div>
     <aside class="computer" aria-label="Routegegevens">
       <dl>
+        <div class="computer__veld computer__veld--datum" id="r-datum-veld" hidden>
+          <dt id="r-datum-label">Datum</dt>
+          <dd id="r-datum"></dd>
+        </div>
         <div class="computer__veld computer__veld--groot">
           <dt>Afstand</dt>
           <dd><span id="r-km">–</span><small>km</small></dd>
@@ -116,6 +119,6 @@
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script src="js/tweevingers.js?v=33"></script>
-<script src="js/route.js?v=37"></script>
+<script src="js/route.js?v=38"></script>
 </body>
 </html>
