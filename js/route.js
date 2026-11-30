@@ -478,9 +478,19 @@
       route = r;
       el('kop-tekst').textContent = r.titel;
       document.title = r.titel + ' — Volg Johnny';
-      el('ondertitel').textContent = (r.ondertitel ? r.ondertitel + ': ' : '') + komma(r.km) + ' km, ' + duizend(r.op) + ' hoogtemeters' +
-        (r.dagen.length > 1 ? ' in ' + r.dagen.length + ' dagen' : '') + (r.voorbeeld ? '. Dit is een voorbeeldroute.' : '.') +
-        (r.reis ? ' Zo heeft Johnny het gereden.' : '');
+      var rijen = [];                                    // netjes onder elkaar: datum, afstand, hoogtemeters, dagen
+      if (r.ondertitel) rijen.push(['Datum', r.ondertitel]);
+      rijen.push(['Afstand', (r.km >= 1000 ? duizend(r.km) : komma(r.km)) + ' km']);
+      rijen.push(['Hoogtemeters', duizend(r.op) + ' m']);
+      if (r.dagen.length > 1) rijen.push(['Dagen', String(r.dagen.length)]);
+      var km = el('kenmerken'); km.innerHTML = '';
+      rijen.forEach(function (x) {
+        var dt = document.createElement('dt'), dd = document.createElement('dd');
+        dt.textContent = x[0]; dd.textContent = x[1];
+        km.appendChild(dt); km.appendChild(dd);
+      });
+      km.hidden = false;
+      el('ondertitel').textContent = r.voorbeeld ? 'Dit is een voorbeeldroute.' : r.reis ? 'Zo heeft Johnny het gereden.' : '';
       if (r.gereden && r.gereden_op) {                    // gezet door het archief-script
         var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(r.gereden_op);
         var op = m ? new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'long' }).format(new Date(+m[1], m[2] - 1, +m[3])) : '';
