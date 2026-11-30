@@ -1,7 +1,9 @@
 /* Volg Johnny — geplande route met interactief hoogteprofiel en klimmen (routes/<naam>.json) */
 (function () {
   var el = function (id) { return document.getElementById(id); };
-  var naam = new URLSearchParams(location.search).get('r') || 'voorbeeld';
+  var zoek = new URLSearchParams(location.search);
+  var reis = zoek.get('reis');                     // gereden reis (reizen/<naam>.json), oranje
+  var naam = reis || zoek.get('r') || 'voorbeeld';
   var KLEUR = ['#9DBF7E', '#F2B84B', '#F0561D', '#A8320E'];
   function kleur(pct) { return pct < 3 ? KLEUR[0] : pct < 6 ? KLEUR[1] : pct < 9 ? KLEUR[2] : KLEUR[3]; }
   function komma(x, d) { return x.toFixed(d == null ? 1 : d).replace('.', ','); }
@@ -13,7 +15,7 @@
     maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   }).addTo(kaart);
 
-  var GEPLAND = '#1F66B8';   // geplande routes blauw; alles wat live is oranje
+  var GEPLAND = reis ? '#F0561D' : '#1F66B8';   // geplande routes blauw; gereden (reizen, live) oranje
   var cursor = L.circleMarker([0, 0], { radius: 7, color: '#fff', weight: 3, fillColor: '#123B46', fillOpacity: 1 });
   var route, gekozen = -1;  // -1 = hele trip
   var lagen = [], topLagen = [];
@@ -43,7 +45,7 @@
       var lijn = L.polyline(ll, { color: GEPLAND, weight: actief ? 5 : 3, opacity: actief ? 1 : .35 }).addTo(kaart);
       lijn.on('mousemove', function (e) { toonPunt(dichtstbij(e.latlng), true); });
       lagen.push(lijn);
-      if (i > 0) {
+      if (i > 0 && !route.slaapplekken_verborgen) {   // bij reizen geen dagmarkers: die verraden de slaapplek
         lagen.push(L.marker(ll[0], { icon: L.divIcon({ className: '', html: '<div class="dagpunt">' + (i + 1) + '</div>', iconSize: [26, 26], iconAnchor: [13, 13] }), title: 'Start dag ' + (i + 1) }).addTo(kaart));
       }
     });
@@ -464,14 +466,15 @@
     el('profiel-info').innerHTML = '<span class="hint">Beweeg over het profiel of de route om te zien waar je bent.</span>';
   }
 
-  fetch('routes/' + encodeURIComponent(naam) + '.json', { cache: 'no-store' })
+  fetch((reis ? 'reizen/' : 'routes/') + encodeURIComponent(naam) + '.json', { cache: 'no-store' })
     .then(function (a) { if (!a.ok) throw new Error(a.status); return a.json(); })
     .then(function (r) {
       route = r;
       el('kop-tekst').textContent = r.titel;
       document.title = r.titel + ' — Volg Johnny';
       el('ondertitel').textContent = (r.ondertitel ? r.ondertitel + ': ' : '') + komma(r.km) + ' km, ' + duizend(r.op) + ' hoogtemeters' +
-        (r.dagen.length > 1 ? ' in ' + r.dagen.length + ' dagen' : '') + (r.voorbeeld ? '. Dit is een voorbeeldroute.' : '.');
+        (r.dagen.length > 1 ? ' in ' + r.dagen.length + ' dagen' : '') + (r.voorbeeld ? '. Dit is een voorbeeldroute.' : '.') +
+        (r.reis ? ' Zo heeft Johnny het gereden.' : '');
       if (r.gereden && r.gereden_op) {                    // gezet door het archief-script
         var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(r.gereden_op);
         var op = m ? new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'long' }).format(new Date(+m[1], m[2] - 1, +m[3])) : '';
@@ -486,7 +489,7 @@
           ' op ' + r.weekdagen.map(function (d) { return ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag'][d]; }).join(' en ') : '') + '.'));
       }
       var keuze = el('dagkeuze');
-      var opties = r.dagen.length > 1 ? ['Hele trip'].concat(r.dagen.map(function (_, i) { return 'Dag ' + (i + 1); })) : [];
+      var opties = r.dagen.length > 1 ? [reis ? 'Hele reis' : 'Hele trip'].concat(r.dagen.map(function (_, i) { return 'Dag ' + (i + 1); })) : [];
       opties.forEach(function (t, i) {
         var b = document.createElement('button');
         b.type = 'button'; b.setAttribute('role', 'tab'); b.textContent = t;
@@ -510,7 +513,7 @@
       window.addEventListener('resize', function () { clearTimeout(wacht); wacht = setTimeout(function () { tekenProfiel(pz); }, 150); });
     })
     .catch(function () {
-      el('kop-tekst').textContent = 'Deze route bestaat (nog) niet.';
+      el('kop-tekst').textContent = reis ? 'Deze reis bestaat (nog) niet.' : 'Deze route bestaat (nog) niet.';
       el('ondertitel').textContent = 'Een nieuwe route staat er binnen een paar minuten nadat hij is toegevoegd.';
     });
 })();

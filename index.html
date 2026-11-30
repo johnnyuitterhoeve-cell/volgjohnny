@@ -35,6 +35,7 @@
       </a>
       <nav class="menu menu--pil" aria-label="Hoofdmenu">
         <a href="#live" aria-current="page">Live</a>
+        <a href="#reizen" id="menu-reizen" hidden>Reizen</a>
         <a href="#ritten">Ritten</a>
         <a href="#telefoon">Op je telefoon</a>
       </nav>
@@ -94,6 +95,12 @@
     <div class="fotostrip" aria-label="Alle foto's, veeg opzij"></div>
   </section>
 
+  <section id="reizen" class="ritten binnen" hidden>
+    <h2>Reizen</h2>
+    <p class="inleiding">Meerdaagse tochten, dag voor dag, met hoogteprofiel en alle klimmen.</p>
+    <ol class="rittenlijst" id="reizenlijst"></ol>
+  </section>
+
   <section id="ritten" class="ritten binnen">
     <h2>Eerdere ritten</h2>
     <p class="inleiding">Elke rit wordt hier vanzelf bewaard. Rijdt Johnny na een pauze verder op dezelfde rit, dan groeit die rit gewoon mee.</p>
@@ -130,6 +137,7 @@
 <script src="js/live.js?v=29"></script>
 <script src="js/onderweg.js?v=29"></script>
 <script src="js/ritten.js?v=29"></script>
+<script src="js/reizen.js?v=30"></script>
 <script>
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 </script>
