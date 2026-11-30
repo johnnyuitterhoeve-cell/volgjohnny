@@ -30,6 +30,7 @@ import sys
 import threading
 import time
 import unicodedata
+import urllib.error
 import urllib.request
 from datetime import datetime
 from pathlib import Path
@@ -196,6 +197,9 @@ def bewaar_en_push(repo, paden, bericht):
 
 # ---------------------------------------------------------------- ntfy
 def ntfy_stuur(inst, topic, tekst, tags='white_check_mark'):
+    if str(topic).startswith('telegram:'):              # antwoord in de Telegram-chat in plaats van ntfy
+        telegram_stuur(inst, topic.split(':', 1)[1], tekst, tags)
+        return
     try:
         req = urllib.request.Request(f"{inst['ntfy_server']}/{topic}", data=tekst.encode('utf-8'),
                                      headers={'Title': AFZENDER, 'Tags': tags, 'User-Agent': UA}, method='POST')
@@ -881,6 +885,9 @@ def verwerk_foto(inst, topic, m):
             antwoord, waarom = reisfoto_via_ntfy(inst, repo, data, tekst, naam, m)
             if antwoord:
                 log(antwoord); ntfy_stuur(inst, topic, antwoord); return
+            if m.get('comprimeerd'):
+                ntfy_stuur(inst, topic, 'Ik vind geen rit bij deze foto. Is het een oude foto? Stuur hem dan als bestand '
+                           '(paperclip > Bestand), dan blijven datum en plek erin.', tags='warning'); return
             if reis_bij(repo, exif_info(img)['tijd']):
                 ntfy_stuur(inst, topic, f"Niet geplaatst: {waarom}.", tags='warning'); return
             ntfy_stuur(inst, topic, 'Ik vind geen rit of reis bij deze foto. Niet geplaatst.', tags='warning'); return
@@ -1151,6 +1158,8 @@ def synchroniseer_fotos(inst, repo, nu):
     for b in berichten:
         log(b)
     topic = inst.get('foto_topic')
+    if berichten and inst.get('telegram_token') and telegram_eigenaar(inst):
+        topic = f"telegram:{telegram_eigenaar(inst)}"
     if berichten and topic and 'VUL-IN' not in topic:
         ntfy_stuur(inst, topic, '\n'.join(berichten[:20]) + (f"\n… en nog {len(berichten) - 20}" if len(berichten) > 20 else ''),
                    tags='white_check_mark' if all('niet geplaatst' not in b for b in berichten) else 'warning')
@@ -1191,6 +1200,119 @@ def reisfoto_via_ntfy(inst, repo, data, tekst, naam, m):
     return reisfoto_bericht(reis, foto), None
 
 
+# ---------------------------------------------------------------- Telegram (foto's onderweg, tot 20 MB)
+# ntfy.sh neemt zonder account maar 2 MB per bijlage; Telegram-bots tot 20 MB. Johnny maakt een eigen bot
+# (BotFather) en zet het token met pi/telegram.sh in ~/volgjohnny-instellingen.json ("telegram_token").
+# De eerste chat die daarna /start stuurt wordt de eigenaar (status.json); andere chats worden genegeerd.
+# Foto "als bestand" = met datum en GPS (ook voor reizen achteraf); gewone foto = Telegram haalt de gegevens
+# eruit, dan telt de verzendtijd (prima tijdens een rit). Bijschrift = onderschrift. Tekst = zelfde opdrachten
+# als het foto-topic (bijv. "verwijder laatste foto"). De Pi vraagt zelf op (long polling): niets hoeft open.
+TG_API = 'https://api.telegram.org'
+
+
+def telegram_api(inst, methode, params=None, timeout=70):
+    data = json.dumps(params or {}).encode('utf-8')
+    req = urllib.request.Request(f"{TG_API}/bot{inst['telegram_token']}/{methode}", data=data,
+                                 headers={'Content-Type': 'application/json', 'User-Agent': UA}, method='POST')
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            j = json.loads(r.read().decode('utf-8'))
+    except urllib.error.HTTPError as e:                # nooit de URL (met het token) in het logboek
+        raise RuntimeError(f"Telegram {methode}: HTTP {e.code}") from None
+    except urllib.error.URLError as e:
+        raise RuntimeError(f"Telegram {methode}: {e.reason}") from None
+    if not j.get('ok'):
+        raise RuntimeError(f"Telegram {methode}: {j.get('description')}")
+    return j['result']
+
+
+def telegram_stuur(inst, chat, tekst, tags=''):
+    try:
+        teken = '⚠️ ' if tags == 'warning' else ''
+        telegram_api(inst, 'sendMessage', {'chat_id': int(chat), 'text': teken + tekst}, timeout=20)
+    except Exception as e:
+        log(f"Telegram-bericht sturen mislukt: {e}")
+
+
+def telegram_eigenaar(inst):
+    return inst.get('telegram_chat') or lees_json(STATUS, {}).get('telegram_eigenaar')
+
+
+def telegram_naar_ntfy(inst, msg):
+    """Maakt van een Telegram-bericht hetzelfde soort bericht als ntfy, zodat verwerk_foto het kan doen."""
+    m = {'id': f"tg{msg['message_id']}", 'time': msg.get('date') or time.time(),
+         'message': (msg.get('caption') or msg.get('text') or '').strip()}
+    bestand = None
+    if msg.get('document'):
+        d = msg['document']
+        bestand = (d['file_id'], d.get('file_name') or 'foto.jpg', d.get('mime_type') or '', d.get('file_size') or 0)
+    elif msg.get('photo'):
+        p = max(msg['photo'], key=lambda x: x.get('file_size') or x.get('width', 0))
+        bestand = (p['file_id'], f"foto-{msg['message_id']}.jpg", 'image/jpeg', p.get('file_size') or 0)
+    elif msg.get('video') or msg.get('video_note'):
+        m['attachment'] = {'name': 'video', 'url': '', 'type': 'video/mp4'}
+        return m
+    if bestand:
+        if bestand[3] > 20_000_000:
+            raise ValueError('Dit bestand is groter dan 20 MB; dat kan Telegram niet doorgeven. Verklein hem eerst.')
+        info = telegram_api(inst, 'getFile', {'file_id': bestand[0]}, timeout=30)
+        m['attachment'] = {'name': bestand[1], 'type': bestand[2],
+                           'url': f"{TG_API}/file/bot{inst['telegram_token']}/{info['file_path']}"}
+    return m
+
+
+def luister_telegram(inst):
+    wacht = 5
+    while True:
+        try:
+            status = lees_json(STATUS, {})
+            vanaf = status.get('telegram_vanaf', 0)
+            updates = telegram_api(inst, 'getUpdates', {'offset': vanaf, 'timeout': 50,
+                                                        'allowed_updates': ['message']}, timeout=70)
+            wacht = 5
+            for u in updates:
+                status = lees_json(STATUS, {})
+                status['telegram_vanaf'] = u['update_id'] + 1
+                schrijf_json(STATUS, status)
+                msg = u.get('message')
+                if not msg or not msg.get('chat'):
+                    continue
+                chat = msg['chat']['id']
+                eigenaar = telegram_eigenaar(inst)
+                if not eigenaar:
+                    if (msg.get('text') or '').strip().startswith('/start'):
+                        status['telegram_eigenaar'] = chat
+                        schrijf_json(STATUS, status)
+                        log("Telegram: eigenaar ingesteld")
+                        telegram_stuur(inst, chat, 'Hoi Johnny! Deze bot is nu van jou. Stuur foto\'s als bestand '
+                                       '(paperclip > Bestand) zodat datum en plek erin blijven. Een bijschrift wordt het onderschrift.')
+                    continue
+                if int(chat) != int(eigenaar):
+                    continue                                   # vreemden: niets doen, niets zeggen
+                tekst = (msg.get('text') or '').strip()
+                if tekst.startswith('/start') or tekst.lower() in ('/help', 'help', 'hulp'):
+                    telegram_stuur(inst, chat, "Stuur een foto als bestand (paperclip > Bestand): dan blijven datum en plek erin. "
+                                   "Een gewone foto kan ook tijdens een rit (dan telt de verzendtijd). Bijschrift = onderschrift. "
+                                   "\"verwijder laatste foto\" haalt de laatste weer weg.")
+                    continue
+                try:
+                    m = telegram_naar_ntfy(inst, msg)
+                    if msg.get('photo') and not msg.get('document'):
+                        m['comprimeerd'] = True
+                    route_tekst = not m.get('attachment') and re.match(r'(?i)^(rijd\s|geen route|route uit|uit$|dag\s*\d|automatisch)', tekst)
+                    if route_tekst or str((m.get('attachment') or {}).get('name', '')).lower().endswith('.gpx'):
+                        verwerk_route(inst, f"telegram:{chat}", m)     # GPX naar de bot = route, net als het route-topic
+                    else:
+                        verwerk_foto(inst, f"telegram:{chat}", m)
+                except Exception as e:
+                    log(f"fout bij Telegram-bericht: {e}")
+                    telegram_stuur(inst, chat, f"Er ging iets mis: {e}", 'warning')
+        except Exception as e:
+            log(f"Telegram niet bereikbaar ({e}); over {wacht} s opnieuw")
+            time.sleep(wacht)
+            wacht = min(wacht * 2, 300)
+
+
 # ---------------------------------------------------------------- start
 def main():
     inst = lees_json(INSTELLINGEN, None)
@@ -1212,6 +1334,9 @@ def main():
     if inst.get('foto_topic') and 'VUL-IN' not in inst['foto_topic']:
         draden.append(threading.Thread(target=luister, args=(inst, inst['foto_topic'], verwerk_foto, 'foto_sinds'), daemon=True))
         log("luistert ook naar het foto-topic")
+    if inst.get('telegram_token'):
+        draden.append(threading.Thread(target=luister_telegram, args=(inst,), daemon=True))
+        log("luistert ook naar Telegram" + ('' if telegram_eigenaar(inst) else ' (stuur /start naar je bot)'))
     for d in draden:
         d.start()
     while True:

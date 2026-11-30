@@ -47,25 +47,22 @@ Privacy: rond je huis knipt de Pi alles weg (privacyzone).
 
 2. FOTO'S
 ---------
-Tijdens een rit (telefoon)
-  - Deel de foto naar je foto-topic in ntfy. Typ er eventueel een tekstje bij:
-    dat wordt het onderschrift.
-  - De foto komt op de plek waar je op dat moment fietste (live kaart en
-    ritpagina). Tot een half uur na de rit gemaakt kan ook.
-  - Tekstje "verwijder laatste foto" = de laatste foto gaat weer weg.
-
-Achteraf foto's bij een reis (telefoon)
-  - Deel een oude foto uit je galerij naar je foto-topic in ntfy, met een
-    tekstje erbij als je wilt.
-  - Valt de opnamedatum binnen een reis (bijv. 15 aug - 3 sep 2026 =
-    Fuck the Alps!), dan komt de foto op de reispagina, op de juiste dag en
-    plek. Het origineel komt ook in de map Foto's hieronder.
-  - Stuur het originele bestand. Via WhatsApp gaan datum en plek verloren.
-
-LET OP: ntfy.sh (gratis, zonder account) neemt bijlagen tot 2 MB.
-  Grotere foto (melding "bijlage is te groot")? In Galerij: open de foto >
-  Meer (drie puntjes) > Formaat wijzigen > bijv. 50%, en deel die kopie.
-  Thuis kan het ook via de map Foto's hieronder: daar geldt geen grens.
+Via Telegram (telefoon, overal)
+  - Stuur de foto naar je eigen Volg Johnny-bot in Telegram, het liefst
+    ALS BESTAND: paperclip > Bestand > kies de foto. Dan blijven datum en
+    plek erin. Een bijschrift wordt het onderschrift op de site.
+  - Tijdens een rit: de foto komt op de plek waar je op dat moment fietste
+    (live kaart en ritpagina). Tot een half uur na de rit kan ook.
+    Een gewone foto (zonder "als bestand") kan tijdens een rit ook.
+  - Oude foto van een reis (bijv. 15 aug - 3 sep 2026 = Fuck the Alps!):
+    altijd als bestand sturen. Hij komt op de reispagina, juiste dag en plek,
+    en het origineel komt ook in de map Foto's hieronder.
+  - Foto's tot 20 MB. Stuur het originele bestand: via WhatsApp gaan datum
+    en plek verloren.
+  - "verwijder laatste foto" sturen = de laatste foto gaat weer weg.
+  - Een GPX naar de bot sturen kan ook (= route, net als via ntfy), en de
+    route-tekstjes (rijd ..., dag 4, geen route, automatisch) werken er ook.
+  - ntfy werkt ook nog voor foto's, maar alleen tot 2 MB.
 
 Achteraf foto's bij een reis (pc): map Foto's
   - Elke reis heeft hier een eigen map, bijv. Foto's\Fuck the Alps!

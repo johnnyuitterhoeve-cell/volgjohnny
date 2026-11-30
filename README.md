@@ -87,6 +87,10 @@ De dienst `pi/volgjohnny_pi.py` draait op de Pi (systemd `volgjohnny.service`) e
 - Binnen de privacyzone: foto wel online, zonder plek. Tekstje `verwijder laatste foto` haalt de laatste weer weg.
 - Site: `js/fotoboek.js` — fotootjes op de kaart, fotostrip en grote weergave, op de live pagina (huidige rit) en op elke ritpagina.
 
+## Foto's via Telegram (aanbevolen, tot 20 MB)
+- ntfy.sh anoniem neemt maar 2 MB per bijlage; daarom een eigen Telegram-bot. Token alleen op de Pi (`"telegram_token"` in `~/volgjohnny-instellingen.json`), instellen met `bash ~/volgjohnny/pi/telegram.sh`. De eerste chat die `/start` stuurt wordt de eigenaar (`telegram_eigenaar` in status.json); andere chats worden genegeerd.
+- De Pi vraagt zelf op (`getUpdates`, long polling), er hoeft niets open te staan. Foto als bestand = met EXIF (ook reizen achteraf); gewone foto = zonder EXIF (verzendtijd, prima tijdens een rit). Bijschrift = onderschrift. GPX en route-tekstjes gaan naar dezelfde verwerking als het route-topic. Antwoorden komen in de chat.
+
 ## Foto's bij een reis (ook achteraf)
 - Reis = item in `reizen/reizen.json` (`start` + `dagen`). Valt de EXIF-opnamedatum van een foto daarbinnen (±1 dag), dan komt hij in `fotos/<reis>.json` + `fotos/<reis>/` (2000 px en 480 px, zonder EXIF). Dag en km: dichtstbijzijnde punt van de reisroute (de dag van de foto gaat voor, binnen 5 km); verder dan 50 km = niet geplaatst. GPS en opnamedatum zijn verplicht.
 - **ntfy:** oude foto delen naar het foto-topic (tekstje = onderschrift). Het origineel komt ook in de gedeelde map.
