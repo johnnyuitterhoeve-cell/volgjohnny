@@ -39,6 +39,20 @@
    "lng": 7.02333,
    "hoogte": 2393,
    "tekst": ""
+  },
+  {
+   "bestand": "fotos/fuck-the-alps/20260827_141750.jpg",
+   "klein": "fotos/fuck-the-alps/20260827_141750-klein.jpg",
+   "b": 901,
+   "h": 2000,
+   "tijd": "2026-08-27T14:17",
+   "dag": 13,
+   "km": 1032.16,
+   "lat": 43.7014,
+   "lng": 7.28181,
+   "hoogte": 82,
+   "tekst": "",
+   "bron": "map:Fuck the Alps!/20260827_141750(0).jpg"
   }
  ]
 }
