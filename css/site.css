@@ -182,6 +182,11 @@ a { color: inherit; }
   border: 2px solid var(--zee); border-radius: 999px; padding: 7px 16px; cursor: pointer;
 }
 .dagkeuze button[aria-selected="true"] { background: var(--zee); color: var(--wit); }
+.dagkeuze__open::after { content: ""; display: inline-block; width: 7px; height: 7px; margin: 0 2px 3px 9px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(45deg); transition: transform .15s; }
+.dagkeuze__open[aria-expanded="true"]::after { transform: rotate(-135deg); margin-bottom: -1px; }
+.dagkeuze__lijst { flex-basis: 100%; display: flex; flex-wrap: wrap; gap: 8px; padding: 12px; background: var(--wit); border-radius: 16px; box-shadow: 0 4px 18px rgba(18,59,70,.12); }
+.dagkeuze__lijst[hidden] { display: none; }
+.dagkeuze__lijst button { border-width: 1px; padding: 5px 12px; font-size: 14px; }
 
 .kaart-kader--route { height: 52vh; min-height: 380px; }
 .dagpunt { width: 26px; height: 26px; border-radius: 50%; background: var(--zee); color: var(--wit); font: 700 14px/22px var(--kop); text-align: center; border: 2px solid var(--wit); }

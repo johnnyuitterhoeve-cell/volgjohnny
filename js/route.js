@@ -461,7 +461,12 @@
     el('r-klim').textContent = s.klimmen.length;
     var af = s.dagen.reduce(function (t, d) { return t + d.af; }, 0);
     el('r-voet').textContent = 'Dalen: ' + duizend(af) + ' m. ' + (gekozen < 0 && route.dagen.length > 1 ? route.dagen.length + ' dagen.' : (s.dagen[0].titel + '.'));
-    [].forEach.call(el('dagkeuze').children, function (b, i) { b.setAttribute('aria-selected', String(i - 1 === gekozen)); });
+    [].forEach.call(el('dagkeuze').querySelectorAll('[data-dag]'), function (b) { b.setAttribute('aria-selected', String(+b.getAttribute('data-dag') === gekozen)); });
+    var open = el('dagkeuze').querySelector('.dagkeuze__open');
+    if (open) {
+      open.textContent = gekozen >= 0 ? 'Dag ' + (gekozen + 1) : 'Kies een dag';
+      open.setAttribute('aria-selected', String(gekozen >= 0));
+    }
     tekenKaart(s); tekenProfiel(pz); tekenKlimmen(s);
     if (fotos.length) tekenFotos();
     el('profiel-info').innerHTML = '<span class="hint">Beweeg over het profiel of de route om te zien waar je bent.</span>';
@@ -491,11 +496,32 @@
       }
       var keuze = el('dagkeuze');
       var opties = r.dagen.length > 1 ? [reis ? 'Hele reis' : 'Hele trip'].concat(r.dagen.map(function (_, i) { return 'Dag ' + (i + 1); })) : [];
+      var inklap = r.dagen.length > 4;                    // veel dagen: dagen achter een uitklapknop
+      var lijst = keuze, open = null;
       opties.forEach(function (t, i) {
         var b = document.createElement('button');
         b.type = 'button'; b.setAttribute('role', 'tab'); b.textContent = t;
-        b.addEventListener('click', function () { gekozen = i - 1; toon(); });
-        keuze.appendChild(b);
+        b.setAttribute('data-dag', i - 1);
+        if (i > 0 && r.dagen[i - 1].titel) b.title = r.dagen[i - 1].titel;
+        b.addEventListener('click', function () {
+          gekozen = i - 1;
+          if (open) { lijst.hidden = true; open.setAttribute('aria-expanded', 'false'); }
+          toon();
+        });
+        lijst.appendChild(b);
+        if (i === 0 && inklap) {
+          open = document.createElement('button');
+          open.type = 'button'; open.className = 'dagkeuze__open';
+          open.setAttribute('aria-expanded', 'false'); open.setAttribute('aria-controls', 'dagkeuze-lijst');
+          keuze.appendChild(open);
+          lijst = document.createElement('div');
+          lijst.className = 'dagkeuze__lijst'; lijst.id = 'dagkeuze-lijst'; lijst.hidden = true;
+          keuze.appendChild(lijst);
+          open.addEventListener('click', function () {
+            lijst.hidden = !lijst.hidden;
+            open.setAttribute('aria-expanded', String(!lijst.hidden));
+          });
+        }
       });
       if (r.voorbeeld) {
         // Voorbeeld van live volgen: Johnny halverwege de Galibier
