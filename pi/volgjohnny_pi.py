@@ -694,7 +694,7 @@ def verwerk_route(inst, topic, m):
 SCRIPT_URL = ('https://script.google.com/macros/s/AKfycbzcBnyV376SO_-_Hg8-GMpIrOOg2_t5mL4VVxR1YcaxaGQETP3gK6xpf7CbVyvtMF0M'
               '/exec?format=json')
 FOTO_GROOT, FOTO_KLEIN = 2000, 480
-FOTO_MARGE = 30 * 60 * 1000          # ms: foto mag zo lang voor de start of na het laatste punt
+FOTO_NA = 30 * 60 * 1000             # ms: foto mag tijdens de rit of tot een half uur na het laatste punt
 _historie = {}                        # sessie → (opgehaald_om, punten)
 
 
@@ -756,7 +756,7 @@ def zoek_plek(repo, ms):
     except Exception as e:
         log(f"Apps Script niet bereikbaar: {e}")
     for rit in lees_json(repo / 'archief' / 'ritten.json', [])[:30]:
-        if rit.get('start', 0) - FOTO_MARGE <= ms <= rit.get('eind', 0) + FOTO_MARGE:
+        if rit.get('start', 0) <= ms <= rit.get('eind', 0) + FOTO_NA:
             kandidaten.extend(s for s in rit.get('sessies', []) if s not in kandidaten)
     for sessie in kandidaten:
         try:
@@ -764,7 +764,7 @@ def zoek_plek(repo, ms):
         except Exception as e:
             log(f"Bryton-historie {sessie} lukt niet: {e}")
             continue
-        if not pts or not (pts[0]['timestamp'] - FOTO_MARGE <= ms <= pts[-1]['timestamp'] + FOTO_MARGE):
+        if not pts or not (pts[0]['timestamp'] <= ms <= pts[-1]['timestamp'] + FOTO_NA):
             continue
         return sessie, min(pts, key=lambda p: abs(p['timestamp'] - ms))
     return None, None
@@ -840,7 +840,7 @@ def verwerk_foto(inst, topic, m):
         git(repo, 'pull', '--rebase', '--autostash', controleer=False)
         sessie, punt = zoek_plek(repo, ms)
         if not sessie:
-            ntfy_stuur(inst, topic, 'Ik vind geen rit bij deze foto (geen Bryton-rit rond dat tijdstip). Niet geplaatst.',
+            ntfy_stuur(inst, topic, 'Deze foto is niet tijdens een rit (of tot een half uur erna) gemaakt. Niet geplaatst.',
                        tags='warning'); return
         cirkel = lees_json(repo / 'privacy.json', None)
         lat, lng = punt['location']['lat'], punt['location']['lng']
