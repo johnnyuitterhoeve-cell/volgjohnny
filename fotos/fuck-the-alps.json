@@ -2,45 +2,6 @@
  "reis": "fuck-the-alps",
  "fotos": [
   {
-   "bestand": "fotos/fuck-the-alps/20260815_095602.jpg",
-   "klein": "fotos/fuck-the-alps/20260815_095602-klein.jpg",
-   "b": 899,
-   "h": 2000,
-   "tijd": "2026-08-15T09:56",
-   "dag": 1,
-   "km": 0.0,
-   "lat": 46.59793,
-   "lng": 6.11406,
-   "hoogte": 1142,
-   "tekst": ""
-  },
-  {
-   "bestand": "fotos/fuck-the-alps/20260823_135219.jpg",
-   "klein": "fotos/fuck-the-alps/20260823_135219-klein.jpg",
-   "b": 2000,
-   "h": 901,
-   "tijd": "2026-08-23T13:52",
-   "dag": 9,
-   "km": 720.995,
-   "lat": 44.40627,
-   "lng": 7.03041,
-   "hoogte": 2253,
-   "tekst": ""
-  },
-  {
-   "bestand": "fotos/fuck-the-alps/20260823_141536.jpg",
-   "klein": "fotos/fuck-the-alps/20260823_141536-klein.jpg",
-   "b": 2000,
-   "h": 901,
-   "tijd": "2026-08-23T14:15",
-   "dag": 9,
-   "km": 724.12,
-   "lat": 44.39437,
-   "lng": 7.02333,
-   "hoogte": 2393,
-   "tekst": ""
-  },
-  {
    "bestand": "fotos/fuck-the-alps/20260827_141750.jpg",
    "klein": "fotos/fuck-the-alps/20260827_141750-klein.jpg",
    "b": 901,
