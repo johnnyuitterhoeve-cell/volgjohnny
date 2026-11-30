@@ -437,7 +437,6 @@
       });
       boek.appendChild(lijst);
     });
-    if (route.voorbeeld) el('onderweg-intro').textContent = "Zo komen Johnny's foto's en berichtjes eruit te zien. Dit zijn getekende voorbeeldfoto's.";
   }
   function toonFotoOpKaart(i) {
     var f = fotos[i];
