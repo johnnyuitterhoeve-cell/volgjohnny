@@ -798,6 +798,19 @@ def hoogte_van(lat, lng):
         return None
 
 
+def zet_uitleg():
+    """Zet 'LEES MIJ - zo werkt het.txt' in de gedeelde map (Windows-regeleinden, voor Kladblok)."""
+    try:
+        bron = Path(__file__).with_name('LEES-MIJ.txt')
+        if DEEL.is_dir() and bron.exists():
+            tekst = bron.read_text(encoding='utf-8').replace('\r\n', '\n').replace('\n', '\r\n')
+            doel = DEEL / 'LEES MIJ - zo werkt het.txt'
+            if not doel.exists() or doel.read_text(encoding='utf-8-sig', errors='ignore') != tekst:
+                doel.write_text(tekst, encoding='utf-8-sig', newline='')
+    except Exception as e:
+        log(f"uitleg in de gedeelde map lukt niet: {e}")
+
+
 def maak_versies(data):
     """(groot_jpg, klein_jpg, breedte, hoogte, opname_img) — zonder EXIF (geen GPS, geen toestel)."""
     from io import BytesIO
@@ -830,6 +843,11 @@ def verwerk_foto(inst, topic, m):
                     ntfy_stuur(inst, topic, 'Er is geen foto om weg te halen.', tags='warning'); return
                 lijst_pad = repo / laatste['lijst']
                 lijst = lees_json(lijst_pad, {'fotos': []})
+                for f in lijst['fotos']:                  # reisfoto: ook het origineel uit de gedeelde map
+                    if f['bestand'] == laatste['bestand'] and str(f.get('bron', '')).startswith('map:'):
+                        rel = f['bron'][4:]
+                        (FOTOS_MAP / rel).unlink(missing_ok=True)
+                        status.get('reisfotos', {}).pop(rel, None)
                 lijst['fotos'] = [f for f in lijst['fotos'] if f['bestand'] != laatste['bestand']]
                 for b in (laatste['bestand'], laatste['klein']):
                     (repo / b).unlink(missing_ok=True)
@@ -858,9 +876,14 @@ def verwerk_foto(inst, topic, m):
 
     with slot:
         git(repo, 'pull', '--rebase', '--autostash', controleer=False)
-        sessie, punt = zoek_plek(repo, ms, verzonden)
-        if not sessie:
-            ntfy_stuur(inst, topic, 'Ik vind vandaag geen rit bij deze foto. Niet geplaatst.', tags='warning'); return
+        sessie, punt = zoek_plek(repo, ms, verzonden) if bron == 'opname' or not reis_bij(repo, exif_info(img)['tijd']) else (None, None)
+        if not sessie:                                   # oude foto? dan misschien bij een reis
+            antwoord, waarom = reisfoto_via_ntfy(inst, repo, data, tekst, naam, m)
+            if antwoord:
+                log(antwoord); ntfy_stuur(inst, topic, antwoord); return
+            if reis_bij(repo, exif_info(img)['tijd']):
+                ntfy_stuur(inst, topic, f"Niet geplaatst: {waarom}.", tags='warning'); return
+            ntfy_stuur(inst, topic, 'Ik vind geen rit of reis bij deze foto. Niet geplaatst.', tags='warning'); return
         cirkel = lees_json(repo / 'privacy.json', None)
         lat, lng = (punt['location']['lat'], punt['location']['lng']) if punt else (None, None)
         prive = bool(punt) and bool(cirkel) and afstand_m((cirkel['lat'], cirkel['lng']), (lat, lng)) < cirkel['straal']
@@ -895,6 +918,279 @@ def verwerk_foto(inst, topic, m):
     ntfy_stuur(inst, topic, antwoord)
 
 
+# ---------------------------------------------------------------- foto's bij een reis (ook achteraf)
+# Een foto waarvan de opnamedatum binnen een reis valt (reizen/reizen.json: start + aantal dagen) komt op de
+# reispagina, op de plek uit de GPS van de foto. Twee manieren:
+#  - via ntfy (oude foto delen vanuit de galerij, tekstje erbij = onderschrift);
+#  - via de gedeelde map: Foto's\<reis>\ (erin slepen = online, weggooien = weg). Onderschrift: in Windows
+#    rechtsklik → Eigenschappen → Details → Opmerkingen (dat staat dan in de foto zelf, XPComment).
+# Op de site: fotos/<reis>.json en fotos/<reis>/<stam>.jpg (+ -klein.jpg). Stam = opnamedatum en -tijd.
+FOTOS_MAP = DEEL / "Foto's"
+REIS_MAX_AF = 50_000                 # m: verder van de reisroute = hoort niet bij deze reis
+FOTO_EXT = ('.jpg', '.jpeg')
+
+
+def exif_info(img):
+    """{'tijd': 'YYYY-MM-DDTHH:MM:SS' (lokale opnametijd) of None, 'gps': (lat, lng, hoogte|None) of None,
+    'tekst': Windows-opmerking (of titel) of ''}."""
+    uit = {'tijd': None, 'gps': None, 'tekst': ''}
+    try:
+        exif = img.getexif()
+    except Exception:
+        return uit
+    sub = exif.get_ifd(0x8769) if hasattr(exif, 'get_ifd') else {}
+    t = sub.get(36867) or exif.get(306)
+    if t:
+        try:
+            uit['tijd'] = datetime.strptime(str(t).strip()[:19], '%Y:%m:%d %H:%M:%S').strftime('%Y-%m-%dT%H:%M:%S')
+        except ValueError:
+            pass
+    try:
+        g = exif.get_ifd(0x8825)
+        if g.get(2) and g.get(4):
+            def graden(v, ref):
+                x = float(v[0]) + float(v[1]) / 60 + float(v[2]) / 3600
+                return -x if str(ref).upper() in ('S', 'W') else x
+            lat, lng = graden(g[2], g.get(1, 'N')), graden(g[4], g.get(3, 'E'))
+            hoogte = round(float(g[6])) if g.get(6) is not None else None
+            if hoogte is not None and str(g.get(5, 0)) in ('1', "b'\\x01'"):
+                hoogte = -hoogte
+            if abs(lat) > 0.0001 or abs(lng) > 0.0001:
+                uit['gps'] = (lat, lng, hoogte)
+    except Exception:
+        pass
+    for tag in (0x9C9C, 0x9C9B):               # XPComment (Opmerkingen), XPTitle (Titel): UTF-16LE
+        v = exif.get(tag)
+        if v:
+            try:
+                b = bytes(v) if not isinstance(v, str) else v.encode('latin-1')
+                tekst = b.decode('utf-16-le', 'ignore').rstrip('\x00').strip()
+            except Exception:
+                tekst = ''
+            if tekst:
+                uit['tekst'] = tekst[:500]
+                break
+    return uit
+
+
+def reis_bij(repo, tijd):
+    """De reis (uit reizen/reizen.json) waarin opnametijd `tijd` valt, met een dag speling; anders None."""
+    if not tijd:
+        return None
+    dag = datetime.fromisoformat(tijd[:10])
+    for r in lees_json(repo / 'reizen' / 'reizen.json', []):
+        if not r.get('start') or not r.get('dagen'):
+            continue
+        start = datetime.fromisoformat(r['start'])
+        n = (dag - start).days
+        if -1 <= n <= r['dagen']:
+            return r
+    return None
+
+
+def plek_op_reis(repo, reis, tijd, gps):
+    """(dag, km, hoogte_route, afstand_m) van het dichtstbijzijnde punt van de reis; de dag van de foto gaat voor."""
+    data = lees_json(repo / 'reizen' / f"{reis['naam']}.json", None)
+    if not data:
+        return None
+    dagnr = (datetime.fromisoformat(tijd[:10]) - datetime.fromisoformat(reis['start'])).days + 1
+    beste = {}
+    for i, d in enumerate(data['dagen'], start=1):
+        for p in d['punten'][::2] + d['punten'][-1:]:
+            a = afstand_m((gps[0], gps[1]), (p[0], p[1]))
+            if i not in beste or a < beste[i][3]:
+                beste[i] = (i, p[3], p[2], a)
+    if not beste:
+        return None
+    alles = min(beste.values(), key=lambda x: x[3])
+    eigen = beste.get(dagnr)
+    return eigen if eigen and eigen[3] < 5000 else alles
+
+
+def plaats_reisfoto(repo, data, tekst, sleutel, oude_tekst_houden=False):
+    """Zet één foto bij de juiste reis (binnen `slot`, na een pull). Pusht niet.
+    Geeft (reis, foto) of gooit ValueError met een uitleg voor Johnny."""
+    groot, klein, b, h, img = maak_versies(data)
+    info = exif_info(img)
+    reis = reis_bij(repo, info['tijd'])
+    if not reis:
+        raise ValueError('de opnamedatum valt niet binnen een reis' if info['tijd'] else 'er staat geen opnamedatum in de foto')
+    if not info['gps']:
+        raise ValueError('er staat geen GPS-plek in de foto (zet locatie aan in de camera-app)')
+    plek = plek_op_reis(repo, reis, info['tijd'], info['gps'])
+    if not plek or plek[3] > REIS_MAX_AF:
+        raise ValueError(f"de foto is te ver van de route van {reis['titel']} gemaakt")
+    cirkel = lees_json(repo / 'privacy.json', None)
+    if cirkel and afstand_m((cirkel['lat'], cirkel['lng']), info['gps'][:2]) < cirkel['straal']:
+        raise ValueError('de foto is in de privacyzone gemaakt')
+    naam = reis['naam']
+    lijst_pad = repo / 'fotos' / f"{naam}.json"
+    lijst = lees_json(lijst_pad, {'reis': naam, 'fotos': []})
+    stam = info['tijd'].replace('-', '').replace(':', '').replace('T', '_')
+    oud = next((f for f in lijst['fotos'] if f.get('bron') == sleutel), None) or \
+        next((f for f in lijst['fotos'] if not f.get('bron') and f['tijd'] == info['tijd'][:16]), None)   # er stond al een kopie
+    if oud:
+        stam = Path(oud['bestand']).stem
+    else:
+        bestaand = {Path(f['bestand']).stem for f in lijst['fotos']}
+        basis, n = stam, 2
+        while stam in bestaand:
+            stam = f"{basis}-{n}"; n += 1
+    map_pad = repo / 'fotos' / naam
+    map_pad.mkdir(parents=True, exist_ok=True)
+    (map_pad / f"{stam}.jpg").write_bytes(groot)
+    (map_pad / f"{stam}-klein.jpg").write_bytes(klein)
+    onderschrift = '' if STANDAARD_TEKST.match(tekst or '') else (tekst or '')[:500]
+    if not onderschrift and oude_tekst_houden and oud:
+        onderschrift = oud.get('tekst', '')
+    lat, lng, hoogte = info['gps']
+    foto = {'bestand': f"fotos/{naam}/{stam}.jpg", 'klein': f"fotos/{naam}/{stam}-klein.jpg", 'b': b, 'h': h,
+            'tijd': info['tijd'][:16], 'dag': plek[0], 'km': plek[1], 'lat': round(lat, 5), 'lng': round(lng, 5),
+            'hoogte': hoogte if hoogte is not None else plek[2], 'tekst': onderschrift, 'bron': sleutel}
+    lijst['fotos'] = [f for f in lijst['fotos'] if f.get('bron') != sleutel and f['bestand'] != foto['bestand']] + [foto]
+    lijst['fotos'].sort(key=lambda f: f['tijd'])
+    schrijf_json(lijst_pad, lijst)
+    return reis, foto
+
+
+def haal_reisfoto_weg(repo, sleutel):
+    """Haalt de foto met deze bron weg (binnen `slot`). Pusht niet. True als er iets weg is."""
+    for lijst_pad in (repo / 'fotos').glob('*.json'):
+        lijst = lees_json(lijst_pad, None)
+        if not lijst or 'reis' not in lijst:
+            continue
+        weg = [f for f in lijst['fotos'] if f.get('bron') == sleutel]
+        if not weg:
+            continue
+        for f in weg:
+            for k in ('bestand', 'klein'):
+                (repo / f[k]).unlink(missing_ok=True)
+        lijst['fotos'] = [f for f in lijst['fotos'] if f.get('bron') != sleutel]
+        schrijf_json(lijst_pad, lijst)
+        return True
+    return False
+
+
+def reisfoto_bericht(reis, foto):
+    return (f"Foto geplaatst bij {reis['titel']}, dag {foto['dag']}"
+            + (f": “{foto['tekst'][:40]}”" if foto['tekst'] else '') + '.')
+
+
+def foto_handtekening(p):
+    st = p.stat()
+    return [st.st_size, st.st_mtime_ns]
+
+
+def reis_mappen(repo):
+    """Maakt Foto's\\<reis> aan voor elke reis; {mapnaam: reis}."""
+    uit = {}
+    for r in lees_json(repo / 'reizen' / 'reizen.json', []):
+        m = FOTOS_MAP / win_naam(r['titel'])
+        m.mkdir(parents=True, exist_ok=True)
+        uit[m.name] = r
+    return uit
+
+
+def bewaak_fotomap(inst):
+    """Kijkt elke 15 s in de map Foto's; handelt pas als er 15 s niets meer verandert (kopiëren klaar)."""
+    repo = Path(os.path.expanduser(inst['repo']))
+    vorige, laatst_mappen = None, 0
+    while True:
+        try:
+            if DEEL.is_dir():
+                if time.time() - laatst_mappen > 600:
+                    laatst_mappen = time.time()
+                    reis_mappen(repo)
+                nu = {}
+                if FOTOS_MAP.is_dir():
+                    for p in FOTOS_MAP.rglob('*'):
+                        if p.is_file() and p.suffix.lower() in FOTO_EXT and not any(
+                                x.startswith(('.', '~')) for x in p.relative_to(FOTOS_MAP).parts):
+                            nu[p.relative_to(FOTOS_MAP).as_posix()] = foto_handtekening(p)
+                bekend = lees_json(STATUS, {}).get('reisfotos', {})
+                if nu == vorige and nu != {k: v['sig'] for k, v in bekend.items()}:
+                    with slot:
+                        synchroniseer_fotos(inst, repo, nu)
+                vorige = nu
+        except Exception as e:
+            log(f"fout bij de fotomap: {e}")
+        time.sleep(15)
+
+
+def synchroniseer_fotos(inst, repo, nu):
+    git(repo, 'pull', '--rebase', '--autostash', controleer=False)
+    status = lees_json(STATUS, {})
+    bekend = status.setdefault('reisfotos', {})
+    berichten, veranderd = [], False
+    for rel in sorted(set(bekend) - set(nu)):                     # weggegooid
+        if haal_reisfoto_weg(repo, 'map:' + rel):
+            berichten.append(f"Foto {Path(rel).name} weggehaald.")
+            veranderd = True
+        bekend.pop(rel)
+    for rel, sig in sorted(nu.items()):                           # nieuw of veranderd (bijv. opmerking getypt)
+        if bekend.get(rel, {}).get('sig') == sig:
+            continue
+        pad = FOTOS_MAP / rel
+        try:
+            data = pad.read_bytes()
+            from io import BytesIO
+            from PIL import Image
+            tekst = exif_info(Image.open(BytesIO(data)))['tekst']
+            reis, foto = plaats_reisfoto(repo, data, tekst, 'map:' + rel, oude_tekst_houden=rel in bekend)
+            if rel in bekend:
+                berichten.append(f"Foto {pad.name} bijgewerkt" + (f": “{foto['tekst'][:40]}”" if foto['tekst'] else '') + '.')
+            else:
+                berichten.append(reisfoto_bericht(reis, foto) + f" ({pad.name})")
+            veranderd = True
+        except Exception as e:
+            berichten.append(f"{pad.name} niet geplaatst: {e}.")
+        bekend[rel] = {'sig': sig}
+    if veranderd:
+        bewaar_en_push(repo, ['fotos'], "Reisfoto's bijgewerkt (gedeelde map)")
+    schrijf_json(STATUS, status)
+    for b in berichten:
+        log(b)
+    topic = inst.get('foto_topic')
+    if berichten and topic and 'VUL-IN' not in topic:
+        ntfy_stuur(inst, topic, '\n'.join(berichten[:20]) + (f"\n… en nog {len(berichten) - 20}" if len(berichten) > 20 else ''),
+                   tags='white_check_mark' if all('niet geplaatst' not in b for b in berichten) else 'warning')
+
+
+def reisfoto_via_ntfy(inst, repo, data, tekst, naam, m):
+    """Binnen `slot`. Zet een (oude) foto bij een reis en ook in de gedeelde map. Antwoord of None."""
+    try:
+        reis, foto = plaats_reisfoto(repo, data, tekst, 'ntfy:' + (m.get('id') or str(time.time())))
+    except ValueError as e:
+        return None, str(e)
+    if DEEL.is_dir():                                            # origineel ook in Foto's\<reis>, zodat je hem daar kunt weggooien
+        try:
+            mappen = {v['naam']: k for k, v in reis_mappen(repo).items()}
+            doel = FOTOS_MAP / mappen[reis['naam']] / win_naam(os.path.basename(naam) or 'foto.jpg')
+            if doel.suffix.lower() not in FOTO_EXT:
+                doel = doel.with_suffix('.jpg')
+            n = 2
+            while doel.exists():
+                doel = doel.with_name(f"{doel.stem.split(' (')[0]} ({n}){doel.suffix}"); n += 1
+            doel.write_bytes(data)
+            rel = doel.relative_to(FOTOS_MAP).as_posix()
+            lijst_pad = repo / 'fotos' / f"{reis['naam']}.json"
+            lijst = lees_json(lijst_pad, {'fotos': []})
+            for f in lijst['fotos']:
+                if f['bestand'] == foto['bestand']:
+                    f['bron'] = 'map:' + rel
+            schrijf_json(lijst_pad, lijst)
+            status = lees_json(STATUS, {})
+            status.setdefault('reisfotos', {})[rel] = {'sig': foto_handtekening(doel)}
+            schrijf_json(STATUS, status)
+        except Exception as e:
+            log(f"reisfoto niet in de gedeelde map gezet: {e}")
+    bewaar_en_push(repo, ['fotos'], f"Reisfoto: {foto['bestand']}")
+    status = lees_json(STATUS, {})
+    status['laatste_foto'] = {'lijst': f"fotos/{reis['naam']}.json", 'bestand': foto['bestand'], 'klein': foto['klein']}
+    schrijf_json(STATUS, status)
+    return reisfoto_bericht(reis, foto), None
+
+
 # ---------------------------------------------------------------- start
 def main():
     inst = lees_json(INSTELLINGEN, None)
@@ -910,7 +1206,9 @@ def main():
     except Exception as e:
         log(f"privacyzone lukt niet: {e}")
     draden = [threading.Thread(target=luister, args=(inst, inst['route_topic'], verwerk_route, 'route_sinds'), daemon=True),
-              threading.Thread(target=bewaak_map, args=(inst,), daemon=True)]
+              threading.Thread(target=bewaak_map, args=(inst,), daemon=True),
+              threading.Thread(target=bewaak_fotomap, args=(inst,), daemon=True)]
+    zet_uitleg()
     if inst.get('foto_topic') and 'VUL-IN' not in inst['foto_topic']:
         draden.append(threading.Thread(target=luister, args=(inst, inst['foto_topic'], verwerk_foto, 'foto_sinds'), daemon=True))
         log("luistert ook naar het foto-topic")

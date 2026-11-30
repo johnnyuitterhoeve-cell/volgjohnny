@@ -1,0 +1,79 @@
+VOLG JOHNNY - ZO WERKT HET
+==========================
+
+Deze map hoort bij volgjohnny.nl. Wat je hier neerzet, komt vanzelf op de site
+(binnen een paar minuten). Wat je weggooit, gaat van de site af. De Pi bewaart
+weggegooide bestanden nog even in de verborgen map .prullenbak.
+Je krijgt na elke actie een berichtje in de ntfy-app.
+
+Deze uitleg wordt door de Pi bijgehouden: aanpassen heeft geen zin, hij wordt
+weer overschreven.
+
+
+1. ROUTES DIE JE GAAT RIJDEN (GPX)
+----------------------------------
+Map Gepland
+  - Sleep een GPX hierin = de route staat online (blauw op de site).
+  - De bestandsnaam wordt de titel. Hernoemen = nieuwe titel.
+  - Meerdaagse reis: maak een map (bijv. "Alpen 2027") met een GPX per dag.
+    De dagen gaan op volgorde van de bestandsnaam: dag1.gpx, dag2.gpx, ...
+  - Als je rijdt, herkent de site zelf welke route je volgt (binnen 300 m),
+    en toont nog te gaan, aankomsttijd en de volgende klim.
+  - Alleen routes van de laatste 30 dagen doen mee. Een reis doet mee tot hij
+    gereden is.
+
+Map Gereden
+  - Heb je een route voor minstens de helft gereden, dan verhuist de Pi hem
+    vanzelf hierheen. Gereden routes doen niet meer mee bij het herkennen.
+  - Terugslepen naar Gepland = doet weer mee.
+
+Map Vast
+  - Vaste rondjes (bijv. het clubrondje). Doen altijd mee, gaan nooit naar
+    Gereden en hebben geen 30-dagengrens.
+  - Alleen op een vaste dag? Zet de dag in de naam:
+    "Clubrondje (zaterdag).gpx" of "(za)" of "(za, zo)".
+
+Onderweg, via de telefoon
+  - GPX delen naar je route-topic in ntfy = online, net als in de map.
+  - Tekstjes naar het route-topic (gelden alleen vandaag):
+      rijd clubrondje       deze route vastzetten
+      rijd alpen dag 3      reis vastzetten op dag 3
+      dag 4                 andere dag van de reis
+      geen route            geen route tonen
+      automatisch           de site kiest weer zelf
+
+Privacy: rond je huis knipt de Pi alles weg (privacyzone).
+
+
+2. FOTO'S
+---------
+Tijdens een rit (telefoon)
+  - Deel de foto naar je foto-topic in ntfy. Typ er eventueel een tekstje bij:
+    dat wordt het onderschrift.
+  - De foto komt op de plek waar je op dat moment fietste (live kaart en
+    ritpagina). Tot een half uur na de rit gemaakt kan ook.
+  - Tekstje "verwijder laatste foto" = de laatste foto gaat weer weg.
+
+Achteraf foto's bij een reis (telefoon)
+  - Deel een oude foto uit je galerij naar je foto-topic in ntfy, met een
+    tekstje erbij als je wilt.
+  - Valt de opnamedatum binnen een reis (bijv. 15 aug - 3 sep 2026 =
+    Fuck the Alps!), dan komt de foto op de reispagina, op de juiste dag en
+    plek. Het origineel komt ook in de map Foto's hieronder.
+  - Stuur het originele bestand. Via WhatsApp gaan datum en plek verloren.
+
+Achteraf foto's bij een reis (pc): map Foto's
+  - Elke reis heeft hier een eigen map, bijv. Foto's\Fuck the Alps!
+  - Foto erin slepen = online op de reispagina (dag en plek komen uit de foto).
+  - Tekst erbij: rechtsklik op de foto > Eigenschappen > tabblad Details >
+    Opmerkingen. Typ je verhaaltje en klik OK. Na een paar minuten staat de
+    tekst onder de foto op de site. Aanpassen kan op dezelfde plek.
+  - Foto weggooien = weg van de site.
+
+Goed om te weten
+  - De foto moet een GPS-plek en een opnamedatum hebben (locatie aan in de
+    camera-app).
+  - Online komt alleen een verkleinde versie, zonder plek- en
+    cameragegevens. Je originelen blijven hier op de Pi.
+  - Foto's binnen de privacyzone rond huis krijgen geen plek op de kaart.
+  - Alles op volgjohnny.nl is openbaar: let op wie er op je foto's staat.

@@ -32,7 +32,7 @@ if ! python3 -c 'import PIL' 2>/dev/null; then
 fi
 
 # ---- gedeelde map voor Windows: \\RASPBERRY\Volg Johnny (alleen thuisnetwerk)
-mkdir -p ~/VolgJohnny/Gepland ~/VolgJohnny/Gereden ~/VolgJohnny/Vast
+mkdir -p ~/VolgJohnny/Gepland ~/VolgJohnny/Gereden ~/VolgJohnny/Vast "$HOME/VolgJohnny/Foto's"
 if ! command -v smbd >/dev/null; then
   echo ">> Samba installeren (voor de gedeelde map)…"
   sudo apt-get update -qq && sudo apt-get install -y -qq samba

@@ -87,6 +87,13 @@ De dienst `pi/volgjohnny_pi.py` draait op de Pi (systemd `volgjohnny.service`) e
 - Binnen de privacyzone: foto wel online, zonder plek. Tekstje `verwijder laatste foto` haalt de laatste weer weg.
 - Site: `js/fotoboek.js` — fotootjes op de kaart, fotostrip en grote weergave, op de live pagina (huidige rit) en op elke ritpagina.
 
+## Foto's bij een reis (ook achteraf)
+- Reis = item in `reizen/reizen.json` (`start` + `dagen`). Valt de EXIF-opnamedatum van een foto daarbinnen (±1 dag), dan komt hij in `fotos/<reis>.json` + `fotos/<reis>/` (2000 px en 480 px, zonder EXIF). Dag en km: dichtstbijzijnde punt van de reisroute (de dag van de foto gaat voor, binnen 5 km); verder dan 50 km = niet geplaatst. GPS en opnamedatum zijn verplicht.
+- **ntfy:** oude foto delen naar het foto-topic (tekstje = onderschrift). Het origineel komt ook in de gedeelde map.
+- **Gedeelde map:** `\\RASPBERRY\Volg Johnny\Foto's\<reistitel>\` (de Pi maakt per reis een map). Erin slepen = online, weggooien = weg. Onderschrift = Windows-opmerking (Eigenschappen → Details → Opmerkingen, EXIF XPComment); aanpassen = bijwerken. Koppeling bestand ↔ site via `bron` (`map:<pad>`) in de lijst en `reisfotos` in `~/volgjohnny-data/status.json`.
+- `verwijder laatste foto` werkt ook voor reisfoto's (haalt ook het origineel uit de map).
+- De Pi zet `pi/LEES-MIJ.txt` als **LEES MIJ - zo werkt het.txt** in de gedeelde map (routes en foto's uitgelegd).
+
 ## Automatisch naar Gereden en hoogteprofiel bij ritten
 - `scripts/archiveer.mjs` maakt na afloop van een rit (15 min stil) een hoogteprofiel via Open-Meteo (`profiel` in het ritbestand, buiten de privacyzone).
 - Na 4 uur stil kijkt het welke geplande routes de rit voor ≥ 50% volgde (binnen 300 m). Losse route → `"gereden": true` in route.json; reis pas na de laatste dag; vaste routes nooit. De Pi verplaatst het bestand dan naar `Gereden\` en stuurt een melding. Rit- en routepagina tonen het.
