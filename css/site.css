@@ -266,6 +266,10 @@ a { color: inherit; }
 .moment { position: relative; display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; padding: 0 0 30px; }
 .moment::before { content: ""; position: absolute; left: -32px; top: 14px; width: 14px; height: 14px; border-radius: 50%; background: var(--wit); border: 3px solid var(--route); }
 .moment__foto { padding: 0; border: 0; background: none; cursor: zoom-in; display: block; }
+.moment__figuur { margin: 0; }
+.dagboek__dag .dagboek__tijd { margin-left: 0; white-space: nowrap; }
+@media (max-width: 560px) { .dagboek__dag { font-size: 23px; } }
+.moment__onder { margin-top: 6px; font-size: 14px; color: var(--grijs); font-variant-numeric: tabular-nums; }
 .moment__foto img { width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; border-radius: 14px; display: block; }
 .moment__tekst p { margin: 0 0 8px; max-width: 46ch; }
 .moment__meta { font-family: var(--kop); font-weight: 600; font-size: 19px; color: var(--zee); }

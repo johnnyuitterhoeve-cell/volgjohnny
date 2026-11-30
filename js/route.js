@@ -381,6 +381,13 @@
     delen.push('km ' + komma(f.km - route.dagen[f.dag - 1].punten[0][3]));
     return delen.join(' · ');
   }
+  function plekRegel(f) {                              // onder de foto: klim, hoogte, km van die dag
+    var delen = [], plek = fotoPlek(f);
+    if (plek) delen.push(plek);
+    if (f.hoogte != null) delen.push(duizend(f.hoogte) + ' m');
+    delen.push('km ' + komma(f.km - route.dagen[f.dag - 1].punten[0][3]));
+    return delen.join(' · ');
+  }
   function tekenFotos() {
     fotoLagen.forEach(function (l) { kaart.removeLayer(l); }); fotoLagen = [];
     if (!fotos.length) { el('onderweg').hidden = true; return; }
@@ -411,14 +418,18 @@
       if (!vandaag.length) return;
       var kop = document.createElement('h3'); kop.className = 'dagboek__dag';
       var datum = dagFmt.format(new Date(vandaag[0].f.tijd));
-      kop.innerHTML = (route.dagen.length > 1 ? 'Dag ' + (di + 1) + ' <span>' : '<span>') + datum.charAt(0).toUpperCase() + datum.slice(1) + '</span>';
+      var eenFoto = vandaag.length === 1;                // één foto: tijd achter de datum, anders bij elke foto
+      kop.innerHTML = (route.dagen.length > 1 ? 'Dag ' + (di + 1) + ' <span>' : '<span>') + datum.charAt(0).toUpperCase() + datum.slice(1) +
+        (eenFoto ? '<span class="dagboek__tijd"> · ' + uurFmt.format(new Date(vandaag[0].f.tijd)) + '</span>' : '') + '</span>';
       boek.appendChild(kop);
       var lijst = document.createElement('ol'); lijst.className = 'dagboek';
       vandaag.forEach(function (x) {
         var li = document.createElement('li'); li.className = 'moment';
         li.innerHTML =
-          '<button type="button" class="moment__foto" aria-label="Foto groot bekijken"><img src="' + x.f.bestand + '" alt="" loading="lazy" width="' + x.f.b + '" height="' + x.f.h + '"></button>' +
-          '<div class="moment__tekst"><p class="moment__meta">' + fotoMeta(x.f, false) + '</p><p>' + x.f.tekst.replace(/</g, '&lt;') + '</p>' +
+          '<figure class="moment__figuur"><button type="button" class="moment__foto" aria-label="Foto groot bekijken"><img src="' + x.f.bestand + '" alt="" loading="lazy" width="' + x.f.b + '" height="' + x.f.h + '"></button>' +
+          '<figcaption class="moment__onder">' + plekRegel(x.f) + '</figcaption></figure>' +
+          '<div class="moment__tekst">' + (eenFoto ? '' : '<p class="moment__meta">' + uurFmt.format(new Date(x.f.tijd)) + '</p>') +
+          (x.f.tekst ? '<p>' + x.f.tekst.replace(/</g, '&lt;') + '</p>' : '') +
           '<button type="button" class="moment__kaart">Toon op de kaart</button></div>';
         li.querySelector('.moment__foto').addEventListener('click', function () { openFoto(x.i); });
         li.querySelector('.moment__kaart').addEventListener('click', function () { toonFotoOpKaart(x.i); });
