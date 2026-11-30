@@ -218,6 +218,7 @@ a { color: inherit; }
 
 /* ---------- Foto's onderweg ---------- */
 .kaartfoto { width: 34px; height: 34px; border-radius: 50%; object-fit: cover; border: 3px solid var(--wit); box-shadow: 0 1px 4px rgba(18,59,70,.45); display: block; cursor: pointer; }
+.leaflet-container .leaflet-marker-pane img.kaartfoto { width: 34px !important; height: 34px !important; }
 
 #profiel-svg .fotopunt { cursor: pointer; }
 #profiel-svg .fotopunt__steel { stroke: var(--zee); stroke-width: 1.5; }
