@@ -83,7 +83,7 @@ De dienst `pi/volgjohnny_pi.py` draait op de Pi (systemd `volgjohnny.service`) e
 
 ## Foto's onderweg (Pi, ntfy)
 - Tweede geheim ntfy-topic: `"foto_topic"` in `~/volgjohnny-instellingen.json`. Foto delen naar dat topic (tekstje = onderschrift).
-- De Pi haalt alle EXIF/GPS eruit, maakt ±2000 px en 480 px JPEG's (geen originelen online), zoekt de Bryton-positie op het tijdstip van de foto (EXIF-opnametijd, anders verzendtijd; alleen tijdens de rit of tot 30 min erna) en zet alles in `fotos/sessies/<sessie>.json` + `fotos/sessies/<sessie>/`.
+- De Pi haalt alle EXIF/GPS eruit, maakt ±2000 px en 480 px JPEG's (geen originelen online), zoekt de Bryton-positie op het tijdstip van de foto (EXIF-opnametijd, anders verzendtijd; tijdens de rit of tot 30 min erna = op de plek; later maar op dezelfde dag gestuurd = bij die rit zonder plek) en zet alles in `fotos/sessies/<sessie>.json` + `fotos/sessies/<sessie>/`.
 - Binnen de privacyzone: foto wel online, zonder plek. Tekstje `verwijder laatste foto` haalt de laatste weer weg.
 - Site: `js/fotoboek.js` — fotootjes op de kaart, fotostrip en grote weergave, op de live pagina (huidige rit) en op elke ritpagina.
 
