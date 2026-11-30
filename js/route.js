@@ -259,6 +259,33 @@
     if (idx >= 0) toonPunt(idx);
     el('profiel').scrollIntoView({ behavior: 'smooth', block: 'center' });
   }
+  // Hoogteprofiel groot: schermvullend (op Android ook liggend), nog eens tikken = terug
+  var profielVak = el('profiel');
+  function groot(aan) {
+    profielVak.classList.toggle('profiel--groot', aan);
+    document.documentElement.classList.toggle('geen-scroll', aan);
+    el('vergroot').setAttribute('aria-label', aan ? 'Hoogteprofiel sluiten' : 'Hoogteprofiel groot bekijken');
+    try {
+      if (aan && profielVak.requestFullscreen) {
+        profielVak.requestFullscreen().then(function () {
+          if (screen.orientation && screen.orientation.lock) return screen.orientation.lock('landscape');
+        }).catch(function () {});
+      } else if (!aan && document.fullscreenElement) {
+        if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock();
+        document.exitFullscreen().catch(function () {});
+      }
+    } catch (e) {}
+    setTimeout(function () { tekenProfiel(pz); }, 60);
+    setTimeout(function () { tekenProfiel(pz); }, 450);   // na het draaien van het scherm
+  }
+  el('vergroot').addEventListener('click', function () { groot(!profielVak.classList.contains('profiel--groot')); });
+  document.addEventListener('fullscreenchange', function () {
+    if (!document.fullscreenElement && profielVak.classList.contains('profiel--groot')) groot(false);
+  });
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Escape' && profielVak.classList.contains('profiel--groot')) groot(false);
+  });
+
   el('uitzoomen').addEventListener('click', function () {
     pz = huidig; tekenProfiel(pz); el('uitzoomen').hidden = true;
     kaart.fitBounds(L.latLngBounds(huidig.pts.map(function (p) { return [p[0], p[1]]; })), { padding: [30, 30] });
