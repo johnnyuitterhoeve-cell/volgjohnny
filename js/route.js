@@ -10,6 +10,7 @@
   function duizend(x) { return Math.round(x).toLocaleString('nl-NL'); }
 
   var kaart = L.map('kaart', { zoomControl: false }).setView([45.1, 6.3], 9);
+  if (window.VJTweeVingers) VJTweeVingers(kaart);
   L.control.zoom({ position: 'topright' }).addTo(kaart);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'

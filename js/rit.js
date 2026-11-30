@@ -4,6 +4,7 @@
   var id = new URLSearchParams(location.search).get('id') || '';
 
   var kaart = L.map('kaart', { zoomControl: false }).setView([51.5, 3.85], 10);
+  if (window.VJTweeVingers) VJTweeVingers(kaart);
   L.control.zoom({ position: 'topright' }).addTo(kaart);
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
