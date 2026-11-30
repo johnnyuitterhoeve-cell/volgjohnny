@@ -401,16 +401,6 @@
       }).on('click', function () { openFoto(i); }).addTo(kaart);
       fotoLagen.push(m);
     });
-    // fotostrip (alleen de gekozen dag)
-    var strip = el('fotostrip'); strip.innerHTML = '';
-    fotos.forEach(function (f, i) {
-      if (gekozen >= 0 && f.dag !== gekozen + 1) return;
-      var b = document.createElement('button');
-      b.type = 'button'; b.className = 'fotostrip__item';
-      b.innerHTML = '<img src="' + f.klein + '" alt="" loading="lazy"><span>' + fotoMeta(f, route.dagen.length > 1 && gekozen < 0).split(' · ').slice(0, 2).join(' · ') + '</span>';
-      b.addEventListener('click', function () { openFoto(i); });
-      strip.appendChild(b);
-    });
     // dagboek per dag
     var boek = el('dagboek'); boek.innerHTML = '';
     route.dagen.forEach(function (d, di) {
