@@ -225,6 +225,7 @@
   /* ---------- klimmenlijst ---------- */
   function tekenKlimmen(s) {
     var lijst = el('klimlijst');
+    el('klim-aantal').textContent = s.klimmen.length ? '(' + s.klimmen.length + ')' : '';
     if (!s.klimmen.length) { lijst.innerHTML = '<li class="rittenlijst__leeg">Geen klimmen van betekenis op dit stuk.</li>'; return; }
     lijst.innerHTML = '';
     s.klimmen.forEach(function (c) {

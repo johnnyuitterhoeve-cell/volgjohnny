@@ -483,3 +483,13 @@ a { color: inherit; }
   .laatste-rit .fotostrip__item, .laatste-rit .fotostrip__item img { width: 96px; }
   .laatste-rit .fotostrip__item img { height: 64px; }
 }
+
+/* Uitklapbaar blok (klimmen op de route) */
+.uitklap > summary { list-style: none; cursor: pointer; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px 18px; background: var(--wit); border-radius: 16px; box-shadow: 0 4px 18px rgba(18,59,70,.08); max-width: 900px; }
+.uitklap > summary::-webkit-details-marker { display: none; }
+.uitklap > summary h2 { margin: 0; font-size: clamp(26px, 4vw, 36px); }
+.uitklap__aantal { color: var(--grijs); font-weight: 500; }
+.uitklap > summary::after { content: ""; flex: 0 0 auto; width: 11px; height: 11px; margin-bottom: 5px; border-right: 3px solid var(--zee); border-bottom: 3px solid var(--zee); transform: rotate(45deg); transition: transform .15s; }
+.uitklap[open] > summary::after { transform: rotate(-135deg); margin-bottom: -5px; }
+.uitklap[open] > summary { margin-bottom: 16px; }
+.onderweg .dagboek__dag:first-of-type { margin-top: 24px; }
