@@ -62,6 +62,11 @@ Achteraf foto's bij een reis (telefoon)
     plek. Het origineel komt ook in de map Foto's hieronder.
   - Stuur het originele bestand. Via WhatsApp gaan datum en plek verloren.
 
+LET OP: ntfy.sh (gratis, zonder account) neemt bijlagen tot 2 MB.
+  Grotere foto (melding "bijlage is te groot")? In Galerij: open de foto >
+  Meer (drie puntjes) > Formaat wijzigen > bijv. 50%, en deel die kopie.
+  Thuis kan het ook via de map Foto's hieronder: daar geldt geen grens.
+
 Achteraf foto's bij een reis (pc): map Foto's
   - Elke reis heeft hier een eigen map, bijv. Foto's\Fuck the Alps!
   - Foto erin slepen = online op de reispagina (dag en plek komen uit de foto).
