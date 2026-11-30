@@ -207,7 +207,7 @@
   function toonLaatstePlek(pos, ms) {
     if (!pos || VJPrivacy.binnen(pos)) {                   // in de privacyzone: geen plek tonen
       if (kaart.hasLayer(laatstMarker)) kaart.removeLayer(laatstMarker);
-      zet('rust', 'Johnny rijdt nu niet.', 'Laatst gezien ' + wanneer(ms) + '. Zijn rit staat bij Eerdere ritten.');
+      zet('rust', 'Johnny rijdt nu niet.', 'Laatst gezien ' + wanneer(ms) + '.');
       return;
     }
     if (Date.now() - ms < 18 * 3600e3 && isSlaap(ms, pos)) {   // op reis: gisteravond ergens gestopt
@@ -219,7 +219,7 @@
     }
     laatstMarker.setLatLng(pos).addTo(kaart);
     kaart.setView(pos, LAATST_ZOOM);
-    zet('rust', 'Johnny rijdt nu niet.', 'Laatst gezien ' + wanneer(ms) + '. Zijn rit staat bij Eerdere ritten.');
+    zet('rust', 'Johnny rijdt nu niet.', 'Laatst gezien ' + wanneer(ms) + '.');
   }
   function verbergLaatstePlek() { if (kaart.hasLayer(laatstMarker)) kaart.removeLayer(laatstMarker); if (kaart.hasLayer(maantje)) kaart.removeLayer(maantje); slaapPlek.toon = null; }
 

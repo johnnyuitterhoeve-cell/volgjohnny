@@ -18,28 +18,29 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/site.css?v=29">
+<link rel="stylesheet" href="css/site.css?v=31">
 </head>
-<body>
+<body class="tabs" data-tab="live">
 
 <a class="skip" href="#live">Naar de live kaart</a>
 
+<header class="zweef-balk">
+  <a class="merk merk--pil" href="#live">
+    <img src="icoon-192.png" alt="" width="32" height="32">
+    <span>Volg Johnny</span>
+  </a>
+  <nav class="menu menu--pil" id="tabs" aria-label="Hoofdmenu">
+    <a href="#live" data-tab="live" aria-current="page">Live</a>
+    <a href="#ritten" data-tab="ritten">Ritten</a>
+    <a href="#reizen" data-tab="reizen">Reizen</a>
+    <a href="#telefoon" data-tab="telefoon">Op je telefoon</a>
+  </nav>
+</header>
+
 <main>
-  <section id="live" class="held" aria-label="Live rit" data-staat="laden">
+  <section id="live" class="held" data-paneel="live" aria-label="Live rit" data-staat="laden">
     <div id="kaart" role="region" aria-label="Kaart met de route van Johnny"></div>
 
-    <header class="zweef-balk">
-      <a class="merk merk--pil" href="./">
-        <img src="icoon-192.png" alt="" width="32" height="32">
-        <span>Volg Johnny</span>
-      </a>
-      <nav class="menu menu--pil" aria-label="Hoofdmenu">
-        <a href="#live" aria-current="page">Live</a>
-        <a href="#reizen" id="menu-reizen" hidden>Reizen</a>
-        <a href="#ritten">Ritten</a>
-        <a href="#telefoon">Op je telefoon</a>
-      </nav>
-    </header>
 
     <div class="zweef-kop" aria-live="polite">
       <p class="status status--pil" id="status" data-staat="laden">
@@ -86,22 +87,26 @@
         </div>
         <p class="hud__regel">Op de route: <a id="oproute-titel" href="#"></a> · nog <span id="oproute-klim">–</span> m klimmen<span class="hud__regel-extra" id="oproute-regel" hidden></span></p>
       </div>
+      <div class="laatste-rit" id="laatste-rit" hidden>
+        <a class="laatste-rit__info" id="laatste-rit-link" href="#ritten">
+          <span class="laatste-rit__label">Laatste rit</span>
+          <span class="laatste-rit__datum" id="laatste-rit-datum"></span>
+          <span class="laatste-rit__cijfers" id="laatste-rit-cijfers"></span>
+        </a>
+        <div class="laatste-rit__fotos" id="laatste-rit-fotos" hidden>
+          <div class="fotostrip" aria-label="Foto's van de laatste rit, veeg opzij"></div>
+        </div>
+      </div>
       <p class="hud__voet" id="bijgewerkt">De kaart ververst elke 30 seconden.</p>
     </div>
   </section>
 
-  <section class="binnen onderweg fotovak" id="fotovak" aria-label="Foto's onderweg" hidden>
+  <section class="binnen onderweg fotovak" id="fotovak" data-paneel="live" aria-label="Foto's onderweg" hidden>
     <h2 data-aantal>Foto's onderweg</h2>
     <div class="fotostrip" aria-label="Alle foto's, veeg opzij"></div>
   </section>
 
-  <section id="reizen" class="ritten binnen" hidden>
-    <h2>Reizen</h2>
-    <p class="inleiding">Meerdaagse tochten, dag voor dag, met hoogteprofiel en alle klimmen.</p>
-    <ol class="rittenlijst" id="reizenlijst"></ol>
-  </section>
-
-  <section id="ritten" class="ritten binnen">
+  <section id="ritten" class="ritten binnen" data-paneel="ritten">
     <h2>Eerdere ritten</h2>
     <p class="inleiding">Elke rit wordt hier vanzelf bewaard. Rijdt Johnny na een pauze verder op dezelfde rit, dan groeit die rit gewoon mee.</p>
     <ol class="rittenlijst" id="rittenlijst" reversed>
@@ -109,7 +114,15 @@
     </ol>
   </section>
 
-  <section id="telefoon" class="telefoon binnen">
+  <section id="reizen" class="ritten binnen" data-paneel="reizen">
+    <h2>Reizen</h2>
+    <p class="inleiding">Meerdaagse tochten, dag voor dag, met hoogteprofiel en alle klimmen.</p>
+    <ol class="rittenlijst" id="reizenlijst">
+      <li class="rittenlijst__leeg">Reizen laden…</li>
+    </ol>
+  </section>
+
+  <section id="telefoon" class="telefoon binnen" data-paneel="telefoon">
     <h2>Volg Johnny vanaf je telefoon</h2>
     <p class="inleiding">Zet de site als app op je beginscherm. Eén tik en je ziet waar hij rijdt.</p>
     <div class="stappen">
@@ -132,12 +145,14 @@
 </footer>
 
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="js/privacy.js?v=29"></script>
-<script src="js/fotoboek.js?v=29"></script>
-<script src="js/live.js?v=29"></script>
-<script src="js/onderweg.js?v=29"></script>
-<script src="js/ritten.js?v=29"></script>
-<script src="js/reizen.js?v=30"></script>
+<script src="js/privacy.js?v=31"></script>
+<script src="js/fotoboek.js?v=31"></script>
+<script src="js/live.js?v=32"></script>
+<script src="js/onderweg.js?v=31"></script>
+<script src="js/ritten.js?v=31"></script>
+<script src="js/laatsterit.js?v=31"></script>
+<script src="js/reizen.js?v=31"></script>
+<script src="js/tabs.js?v=31"></script>
 <script>
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
 </script>

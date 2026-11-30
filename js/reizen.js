@@ -7,7 +7,7 @@
   fetch('reizen/reizen.json', { cache: 'no-store' })
     .then(function (a) { if (!a.ok) throw new Error(a.status); return a.json(); })
     .then(function (reizen) {
-      if (!reizen.length) return;
+      if (!reizen.length) { lijst.innerHTML = '<li class="rittenlijst__leeg">Nog geen reizen.</li>'; return; }
       lijst.innerHTML = reizen.map(function (r) {
         return '<li><a class="rit" href="route.html?reis=' + encodeURIComponent(r.naam) + '">' +
           '<svg class="rit__vorm" viewBox="0 0 100 100" aria-hidden="true"><path d="' + tekst(r.vorm || '') + '"/></svg>' +
@@ -16,8 +16,6 @@
           '<span class="rit__km">' + duizend(r.km) + '<small>km</small></span>' +
           '</a></li>';
       }).join('');
-      document.getElementById('reizen').hidden = false;
-      var m = document.getElementById('menu-reizen'); if (m) m.hidden = false;
     })
-    .catch(function () {});
+    .catch(function () { lijst.innerHTML = '<li class="rittenlijst__leeg">Reizen konden niet geladen worden.</li>'; });
 })();

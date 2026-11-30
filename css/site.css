@@ -394,3 +394,64 @@ a { color: inherit; }
   .oproute__cijfers dd { font-size: 30px; }
   .oproute__cijfers dt { font-size: 13px; }
 }
+
+/* =================================================================
+   Tabbladen bovenin (homepage): alleen het gekozen onderdeel in beeld
+   ================================================================= */
+.tabs .zweef-balk { position: fixed; top: calc(16px + env(safe-area-inset-top)); z-index: 1100; }
+.tabs [data-paneel] { display: none; }
+.tabs[data-tab="live"] [data-paneel="live"],
+.tabs[data-tab="ritten"] [data-paneel="ritten"],
+.tabs[data-tab="reizen"] [data-paneel="reizen"],
+.tabs[data-tab="telefoon"] [data-paneel="telefoon"] { display: block; }
+.tabs[data-tab="live"] #fotovak[hidden] { display: none; }
+/* De live kaart blijft op de achtergrond bestaan (Leaflet houdt dan de juiste maat) */
+.tabs:not([data-tab="live"]) #live { display: block; position: absolute; left: -10000px; top: 0; width: 100%; visibility: hidden; }
+.tabs .held { height: 100svh; max-height: none; }
+.tabs .ritten, .tabs .telefoon { padding-top: 112px; min-height: calc(100svh - 80px); }
+.tabs .held ~ .ritten { padding-top: 112px; }
+.tabs .zweef-kop { top: 88px; }
+
+@media (max-width: 760px) {
+  .tabs .zweef-balk { left: 10px; right: 10px; top: calc(10px + env(safe-area-inset-top)); }
+  .tabs .zweef-balk .merk--pil { display: none; }
+  .tabs .menu--pil { display: flex; width: 100%; justify-content: space-between; }
+  .tabs .menu--pil a { flex: 1 1 auto; text-align: center; padding: 8px 6px; font-size: 15px; white-space: nowrap; }
+  .tabs .held { height: 100svh; }
+  .tabs .zweef-kop { top: 70px; }
+  .tabs .weer-chip { top: 118px; }
+  .tabs .ritten, .tabs .telefoon { padding-top: 84px; }
+  .tabs .held ~ .ritten { padding-top: 84px; }
+}
+@media (max-width: 360px) {
+  .tabs .menu--pil a { font-size: 13px; padding: 8px 3px; }
+}
+
+/* Ritten- en routepagina: menu past ook op de telefoon (tweede regel) */
+@media (max-width: 560px) {
+  .balk__rij { flex-wrap: wrap; height: auto; padding-top: 12px; padding-bottom: 8px; row-gap: 4px; }
+  .menu { gap: 16px; width: 100%; }
+  .menu a[href$="#telefoon"] { display: inline; }
+}
+
+/* Laatste rit met foto's in de balk onderin (alleen als Johnny niet rijdt) */
+.laatste-rit[hidden], .laatste-rit__fotos[hidden] { display: none; }
+.held:not([data-staat="rust"]) .laatste-rit { display: none; }
+.laatste-rit { display: flex; align-items: center; gap: 22px; margin-bottom: 8px; }
+.laatste-rit__info { flex: 0 0 auto; display: block; text-decoration: none; color: var(--wit); min-width: 0; }
+.laatste-rit__label { display: block; font-size: 13px; color: #A9C3C8; }
+.laatste-rit__datum { display: block; font-family: var(--kop); font-weight: 700; font-size: 30px; line-height: 1.05; }
+.laatste-rit__info:hover .laatste-rit__datum { text-decoration: underline; text-decoration-color: var(--route); text-underline-offset: 4px; }
+.laatste-rit__cijfers { display: block; font-size: 15px; color: var(--wit); margin-top: 2px; }
+.laatste-rit__cijfers::after { content: " ›"; color: var(--route); font-weight: 700; }
+.laatste-rit__fotos { flex: 1 1 auto; min-width: 0; }
+.laatste-rit .fotostrip { padding-bottom: 2px; }
+.laatste-rit .fotostrip__item { width: 112px; color: var(--wit); }
+.laatste-rit .fotostrip__item img { width: 112px; height: 76px; border-radius: 10px; }
+.laatste-rit .fotostrip__item span { display: none; }
+@media (max-width: 760px) {
+  .laatste-rit { flex-direction: column; align-items: stretch; gap: 10px; margin-bottom: 6px; }
+  .laatste-rit__datum { font-size: 26px; }
+  .laatste-rit .fotostrip__item, .laatste-rit .fotostrip__item img { width: 96px; }
+  .laatste-rit .fotostrip__item img { height: 64px; }
+}

@@ -1,0 +1,37 @@
+/* Volg Johnny — rijdt Johnny niet, dan toont de balk onderin zijn laatste rit met de foto's */
+(function () {
+  var vak = document.getElementById('laatste-rit'), held = document.getElementById('live');
+  if (!vak || !held || !window.VJKaart || !window.VJFotoboek) return;
+  var fotoboek = VJFotoboek.maak(VJKaart, document.getElementById('laatste-rit-fotos'));
+  var datumFmt = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Amsterdam' });
+  function komma(x) { return x.toFixed(1).replace('.', ','); }
+  function tijd(sec) { var u = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60); return u + ':' + (m < 10 ? '0' : '') + m; }
+  var geladen = null, aan = false;
+
+  function laad() {
+    fetch('archief/ritten.json', { cache: 'no-store' })
+      .then(function (a) { return a.ok ? a.json() : []; })
+      .then(function (ritten) {
+        var r = ritten[0];
+        if (!r || !aan) return;
+        var datum = datumFmt.format(new Date(r.start));
+        document.getElementById('laatste-rit-datum').textContent = datum.charAt(0).toUpperCase() + datum.slice(1);
+        var delen = [komma(r.afstand / 1000) + ' km', tijd(r.rijtijd) + ' rijtijd'];
+        if (r.rijtijd > 0) delen.push(komma((r.afstand / 1000) / (r.rijtijd / 3600)) + ' km/u gem.');
+        document.getElementById('laatste-rit-cijfers').textContent = delen.join(' · ');
+        document.getElementById('laatste-rit-link').href = 'rit.html?id=' + encodeURIComponent(r.id);
+        vak.hidden = false;
+        if (geladen !== r.id) { geladen = r.id; return fotoboek.laad(r.sessies || []); }
+      })
+      .catch(function () {});
+  }
+  function kijk() {
+    var rust = held.dataset.staat === 'rust';
+    if (rust === aan) return;
+    aan = rust;
+    if (rust) laad();
+    else { vak.hidden = true; geladen = null; fotoboek.laad([]); }   // hij rijdt weer: alleen live
+  }
+  new MutationObserver(kijk).observe(held, { attributes: true, attributeFilter: ['data-staat'] });
+  kijk();
+})();
