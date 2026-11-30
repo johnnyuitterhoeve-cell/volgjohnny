@@ -138,7 +138,7 @@
       maak('circle', { cx: tx, cy: ty, r: 4, class: 'topstip' });
       if (!c.k.top || c.k.stijging < 150) return;
       // staat er een foto bij de top, dan de naam een stukje hoger, boven het cameraatje
-      var hoger = fotos.some(function (f) { return Math.abs(f.km - t[3]) < Math.max(0.8, (s.km1 - s.km0) / 120); }) ? 26 : 0;
+      var hoger = fotos.some(function (f) { return f.km != null && Math.abs(f.km - t[3]) < Math.max(0.8, (s.km1 - s.km0) / 120); }) ? 26 : 0;
       ty -= hoger;
       var w = c.k.top.naam.length * 6.4 + 10, vak = [tx - w / 2, ty - 24, tx + w / 2, ty - 6];
       if (vak[0] < m.l - 20 || vak[2] > B + 10) return;
@@ -157,7 +157,7 @@
 
     // foto's: cameraatje op de plek in het profiel
     fotos.forEach(function (f, i) {
-      if (f.km < s.km0 || f.km > s.km1) return;
+      if (f.km == null || f.lat == null || f.km < s.km0 || f.km > s.km1) return;   // zonder GPS: geen cameraatje
       var g = maak('g', { class: 'fotopunt', transform: 'translate(' + x(f.km).toFixed(1) + ',' + (y(f.hoogte) - 18).toFixed(1) + ')',
         tabindex: 0, role: 'button', 'aria-label': 'Foto bekijken: ' + f.tekst });
       maak('line', { x1: 0, x2: 0, y1: 9, y2: 18, class: 'fotopunt__steel' }, g);
@@ -369,7 +369,7 @@
     var d = route.dagen[f.dag - 1], beste = null;
     d.klimmen.forEach(function (k) {
       var t = d.punten[k.tot];
-      if (k.top && Math.abs(t[3] - f.km) < 0.8) beste = k.top.soort === 'plaats' ? k.top.naam : k.top.naam;
+      if (k.top && f.km != null && Math.abs(t[3] - f.km) < 0.8) beste = k.top.soort === 'plaats' ? k.top.naam : k.top.naam;
     });
     return beste;
   }
@@ -378,15 +378,15 @@
     if (metDag) delen.push('Dag ' + f.dag);
     delen.push(uurFmt.format(t));
     var plek = fotoPlek(f); if (plek) delen.push(plek);
-    delen.push(duizend(f.hoogte) + ' m');
-    delen.push('km ' + komma(f.km - route.dagen[f.dag - 1].punten[0][3]));
+    if (f.hoogte != null) delen.push(duizend(f.hoogte) + ' m');
+    if (f.km != null) delen.push('km ' + komma(f.km - route.dagen[f.dag - 1].punten[0][3]));
     return delen.join(' · ');
   }
   function plekRegel(f) {                              // onder de foto: klim, hoogte, km van die dag
     var delen = [], plek = fotoPlek(f);
     if (plek) delen.push(plek);
     if (f.hoogte != null) delen.push(duizend(f.hoogte) + ' m');
-    delen.push('km ' + komma(f.km - route.dagen[f.dag - 1].punten[0][3]));
+    if (f.km != null) delen.push('km ' + komma(f.km - route.dagen[f.dag - 1].punten[0][3]));
     return delen.join(' · ');
   }
   function tekenFotos() {
@@ -395,6 +395,7 @@
     el('onderweg').hidden = false;
     // kaart: kleine ronde fotootjes, zodat de route zichtbaar blijft
     fotos.forEach(function (f, i) {
+      if (f.lat == null) return;
       var m = L.marker([f.lat, f.lng], {
         icon: L.divIcon({ className: '', html: '<img class="kaartfoto" src="' + f.klein + '" alt="">', iconSize: [34, 34], iconAnchor: [17, 17] }),
         title: f.tekst, zIndexOffset: 500
@@ -421,9 +422,9 @@
           '<figcaption class="moment__onder">' + plekRegel(x.f) + '</figcaption></figure>' +
           '<div class="moment__tekst">' + (eenFoto ? '' : '<p class="moment__meta">' + uurFmt.format(new Date(x.f.tijd)) + '</p>') +
           (x.f.tekst ? '<p>' + x.f.tekst.replace(/</g, '&lt;') + '</p>' : '') +
-          '<button type="button" class="moment__kaart">Toon op de kaart</button></div>';
+          (x.f.lat != null ? '<button type="button" class="moment__kaart">Toon op de kaart</button>' : '') + '</div>';
         li.querySelector('.moment__foto').addEventListener('click', function () { openFoto(x.i); });
-        li.querySelector('.moment__kaart').addEventListener('click', function () { toonFotoOpKaart(x.i); });
+        if (x.f.lat != null) li.querySelector('.moment__kaart').addEventListener('click', function () { toonFotoOpKaart(x.i); });
         lijst.appendChild(li);
       });
       boek.appendChild(lijst);

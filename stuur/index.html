@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Foto naar Volg Johnny</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#123B46">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icoon-192.png">
+<link rel="apple-touch-icon" href="icoon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="../css/site.css?v=42">
+<style>
+  .stuur { max-width: 640px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom)); }
+  .stuur__kop { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .stuur__kop img { border-radius: 10px; }
+  .stuur__kop h1 { margin: 0; font-family: var(--kop); font-size: 30px; line-height: 1; }
+  .stuur__kop p { margin: 2px 0 0; color: var(--grijs); font-size: 14px; }
+  .kaartje { background: var(--wit); border-radius: 18px; padding: 16px; box-shadow: 0 4px 18px rgba(18,59,70,.08); margin-bottom: 14px; }
+  .kaartje h2 { font-family: var(--kop); font-size: 24px; margin: 0 0 6px; }
+  .kaartje p { margin: 0 0 10px; color: var(--grijs); font-size: 15px; }
+  .knop { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: 600 16px var(--tekst); border-radius: 999px; padding: 12px 20px; border: 2px solid var(--zee); background: var(--zee); color: var(--wit); cursor: pointer; text-decoration: none; }
+  .knop--licht { background: var(--wit); color: var(--zee); }
+  .knop--groot { width: 100%; font-size: 18px; padding: 14px 20px; }
+  .knop:disabled { opacity: .5; cursor: default; }
+  .veld { width: 100%; box-sizing: border-box; font: 16px var(--tekst); color: var(--zee); border: 2px solid #C9D3CF; border-radius: 12px; padding: 10px 12px; background: var(--wit); }
+  .veld:focus { border-color: var(--zee); outline: none; }
+  textarea.veld { min-height: 64px; resize: vertical; }
+  .item { display: grid; grid-template-columns: 88px minmax(0, 1fr); gap: 12px; align-items: start; padding: 12px 0; border-top: 1px solid #E3E9E6; }
+  .item:first-child { border-top: 0; padding-top: 0; }
+  .item__beeld { width: 88px; height: 88px; border-radius: 12px; object-fit: cover; background: var(--slik); display: flex; align-items: center; justify-content: center; font: 700 14px var(--kop); color: var(--grijs); }
+  .item__naam { font-size: 13px; color: var(--grijs); margin: 0 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .item__weg { font: 500 13px var(--tekst); color: var(--grijs); background: none; border: 0; padding: 4px 0 0; cursor: pointer; text-decoration: underline; }
+  .item__status { margin: 8px 0 0; font-size: 14px; font-weight: 600; white-space: pre-line; }
+  .kaartje .item__status--bezig { color: var(--grijs); font-weight: 500; }
+  .kaartje .item__status--goed { color: var(--dijk); }
+  .kaartje .item__status--fout { color: #B4361A; }
+  .klein { font-size: 13px; color: var(--grijs); }
+  .klein button { font: inherit; color: inherit; background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+  .rij { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .melding { padding: 10px 12px; border-radius: 12px; background: #FBE9E3; color: #8A2A13; font-size: 15px; margin: 10px 0 0; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<main class="stuur">
+  <div class="stuur__kop">
+    <img src="icoon-192.png" alt="" width="48" height="48">
+    <div>
+      <h1>Foto naar Volg Johnny</h1>
+      <p>Foto's en tekstjes naar volgjohnny.nl</p>
+    </div>
+  </div>
+
+  <!-- Eenmalig: de sleutel (alleen op deze telefoon bewaard) -->
+  <section class="kaartje" id="sleutel-vak" hidden>
+    <h2>Eenmalig: sleutel invullen</h2>
+    <p>Plak hier de GitHub-sleutel die je voor Volg Johnny hebt gemaakt. Hij wordt alleen op deze telefoon bewaard en kan alleen bij je privé inbox.</p>
+    <input class="veld" id="sleutel" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…">
+    <div class="rij" style="margin-top: 10px;">
+      <button class="knop" id="sleutel-bewaar" type="button">Bewaren</button>
+      <button class="knop knop--licht" id="sleutel-annuleer" type="button" hidden>Annuleren</button>
+    </div>
+    <p class="melding" id="sleutel-fout" hidden></p>
+  </section>
+
+  <!-- Foto's kiezen en versturen -->
+  <section id="stuur-vak" hidden>
+    <div class="kaartje">
+      <div id="lijst"></div>
+      <div class="rij" id="kies-rij">
+        <label class="knop knop--licht" for="kies">Foto's kiezen</label>
+        <input id="kies" type="file" multiple hidden>
+      </div>
+      <p class="klein" id="kies-tip" style="margin: 10px 0 0;">Tip: deel foto's vanuit je Galerij → <strong>Stuur foto</strong>. Een tekstje bij een foto wordt het onderschrift op de site.</p>
+    </div>
+    <button class="knop knop--groot" id="verstuur" type="button" hidden>Versturen</button>
+    <p class="melding" id="stuur-fout" hidden></p>
+    <p class="klein" style="margin-top: 22px;">
+      <button type="button" id="laatste-weg">Laatste foto weghalen</button> ·
+      <button type="button" id="sleutel-wijzig">Sleutel wijzigen</button> ·
+      <a href="../">Naar de site</a>
+    </p>
+  </section>
+</main>
+<script src="stuur.js?v=1"></script>
+</body>
+</html>

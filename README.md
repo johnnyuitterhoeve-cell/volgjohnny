@@ -87,6 +87,11 @@ De dienst `pi/volgjohnny_pi.py` draait op de Pi (systemd `volgjohnny.service`) e
 - Binnen de privacyzone: foto wel online, zonder plek. Tekstje `verwijder laatste foto` haalt de laatste weer weg.
 - Site: `js/fotoboek.js` — fotootjes op de kaart, fotostrip en grote weergave, op de live pagina (huidige rit) en op elke ritpagina.
 
+## Foto's via de app "Stuur foto" (aanbevolen)
+- Aparte kleine PWA op `/stuur/` (niet gelinkt, noindex) met een Web Share Target: Galerij → Delen → Stuur foto. `stuur/sw.js` vangt de gedeelde bestanden op (cache `vj-gedeeld`), `stuur/stuur.js` zet ze met de GitHub-API in de PRIVÉ repo `johnnyuitterhoeve-cell/volgjohnny-inbox`: eerst `inbox/<id>.<ext>`, dan `inbox/<id>.json` (`naam`, `tekst`, `verzonden`, `type`).
+- De Pi (`bewaak_inbox`, elke 20 s) verwerkt dat als een ntfy-bericht (foto of GPX/route-tekstje), schrijft het antwoord naar `uitslag/<id>.json` (de pagina toont het en gooit het weg) en verwijdert de inbox-bestanden. Halve uploads en oude antwoorden gaan na een dag weg.
+- Sleutel: fine-grained GitHub-token, alleen die ene repo, Contents lezen/schrijven. Op de Pi als `"inbox_token"` (instellen met `bash ~/volgjohnny/pi/inbox.sh`), op de telefoon in localStorage van de app. Nooit in deze repo.
+
 ## Foto's via Telegram (aanbevolen, tot 20 MB)
 - ntfy.sh anoniem neemt maar 2 MB per bijlage; daarom een eigen Telegram-bot. Token alleen op de Pi (`"telegram_token"` in `~/volgjohnny-instellingen.json`), instellen met `bash ~/volgjohnny/pi/telegram.sh`. De eerste chat die `/start` stuurt wordt de eigenaar (`telegram_eigenaar` in status.json); andere chats worden genegeerd.
 - De Pi vraagt zelf op (`getUpdates`, long polling), er hoeft niets open te staan. Foto als bestand = met EXIF (ook reizen achteraf); gewone foto = zonder EXIF (verzendtijd, prima tijdens een rit). Bijschrift = onderschrift. GPX en route-tekstjes gaan naar dezelfde verwerking als het route-topic. Antwoorden komen in de chat.

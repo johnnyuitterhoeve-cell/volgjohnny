@@ -18,6 +18,7 @@ Instellingen (geheim, NIET in de repository): ~/volgjohnny-instellingen.json
 Logboek en status: ~/volgjohnny-data/
 Alleen de standaardbibliotheek van Python; geen extra pakketten nodig.
 """
+import base64
 import html
 import json
 import math
@@ -45,6 +46,7 @@ REIS_VENSTER = 15 * 60             # seconden: GPX'en binnen dit venster met het
 UA = 'volgjohnny-pi (https://github.com/johnnyuitterhoeve-cell/volgjohnny)'
 
 slot = threading.Lock()            # één git-actie tegelijk
+_app_antwoord = {}                 # id → antwoorden voor de deelpagina (zie inbox)
 
 
 # ---------------------------------------------------------------- hulpjes
@@ -197,6 +199,9 @@ def bewaar_en_push(repo, paden, bericht):
 
 # ---------------------------------------------------------------- ntfy
 def ntfy_stuur(inst, topic, tekst, tags='white_check_mark'):
+    if str(topic).startswith('app:'):                   # antwoord voor de deelpagina in de app
+        _app_antwoord.setdefault(topic[4:], []).append(('\u26a0\ufe0f ' if tags == 'warning' else '') + tekst)
+        return
     if str(topic).startswith('telegram:'):              # antwoord in de Telegram-chat in plaats van ntfy
         telegram_stuur(inst, topic.split(':', 1)[1], tekst, tags)
         return
@@ -661,7 +666,7 @@ def verwerk_route(inst, topic, m):
     if not naam.lower().endswith('.gpx'):
         ntfy_stuur(inst, topic, f"'{naam}' is geen GPX-bestand; ik heb het genegeerd.", tags='warning')
         return
-    data = download(bijlage['url'])
+    data = bijlage.get('data') or download(bijlage['url'])
     if b'<gpx' not in data[:5000]:
         raise ValueError(f"'{naam}' lijkt geen geldige GPX")
 
@@ -869,7 +874,7 @@ def verwerk_foto(inst, topic, m):
     naam = bijlage.get('name') or 'foto.jpg'
     if (bijlage.get('type') or '').startswith('video'):
         ntfy_stuur(inst, topic, "Video's kan ik (nog) niet plaatsen, alleen foto's.", tags='warning'); return
-    data = download(bijlage['url'], max_bytes=30_000_000)
+    data = bijlage.get('data') or download(bijlage['url'], max_bytes=30_000_000)
     try:
         groot, klein, b, h, img = maak_versies(data)
     except Exception:
@@ -1022,14 +1027,16 @@ def plaats_reisfoto(repo, data, tekst, sleutel, oude_tekst_houden=False):
     reis = reis_bij(repo, info['tijd'])
     if not reis:
         raise ValueError('de opnamedatum valt niet binnen een reis' if info['tijd'] else 'er staat geen opnamedatum in de foto')
-    if not info['gps']:
-        raise ValueError('er staat geen GPS-plek in de foto (zet locatie aan in de camera-app)')
-    plek = plek_op_reis(repo, reis, info['tijd'], info['gps'])
-    if not plek or plek[3] > REIS_MAX_AF:
-        raise ValueError(f"de foto is te ver van de route van {reis['titel']} gemaakt")
-    cirkel = lees_json(repo / 'privacy.json', None)
-    if cirkel and afstand_m((cirkel['lat'], cirkel['lng']), info['gps'][:2]) < cirkel['straal']:
-        raise ValueError('de foto is in de privacyzone gemaakt')
+    if info['gps']:
+        plek = plek_op_reis(repo, reis, info['tijd'], info['gps'])
+        if not plek or plek[3] > REIS_MAX_AF:
+            raise ValueError(f"de foto is te ver van de route van {reis['titel']} gemaakt")
+        cirkel = lees_json(repo / 'privacy.json', None)
+        if cirkel and afstand_m((cirkel['lat'], cirkel['lng']), info['gps'][:2]) < cirkel['straal']:
+            raise ValueError('de foto is in de privacyzone gemaakt')
+    else:                                            # geen GPS (bijv. weggehaald bij het delen): wel bij de dag
+        dagnr = (datetime.fromisoformat(info['tijd'][:10]) - datetime.fromisoformat(reis['start'])).days + 1
+        plek = (min(max(dagnr, 1), reis['dagen']), None, None, None)
     naam = reis['naam']
     lijst_pad = repo / 'fotos' / f"{naam}.json"
     lijst = lees_json(lijst_pad, {'reis': naam, 'fotos': []})
@@ -1050,9 +1057,10 @@ def plaats_reisfoto(repo, data, tekst, sleutel, oude_tekst_houden=False):
     onderschrift = '' if STANDAARD_TEKST.match(tekst or '') else (tekst or '')[:500]
     if not onderschrift and oude_tekst_houden and oud:
         onderschrift = oud.get('tekst', '')
-    lat, lng, hoogte = info['gps']
+    lat, lng, hoogte = info['gps'] or (None, None, None)
     foto = {'bestand': f"fotos/{naam}/{stam}.jpg", 'klein': f"fotos/{naam}/{stam}-klein.jpg", 'b': b, 'h': h,
-            'tijd': info['tijd'][:16], 'dag': plek[0], 'km': plek[1], 'lat': round(lat, 5), 'lng': round(lng, 5),
+            'tijd': info['tijd'][:16], 'dag': plek[0], 'km': plek[1],
+            'lat': round(lat, 5) if lat is not None else None, 'lng': round(lng, 5) if lng is not None else None,
             'hoogte': hoogte if hoogte is not None else plek[2], 'tekst': onderschrift, 'bron': sleutel}
     lijst['fotos'] = [f for f in lijst['fotos'] if f.get('bron') != sleutel and f['bestand'] != foto['bestand']] + [foto]
     lijst['fotos'].sort(key=lambda f: f['tijd'])
@@ -1080,6 +1088,7 @@ def haal_reisfoto_weg(repo, sleutel):
 
 def reisfoto_bericht(reis, foto):
     return (f"Foto geplaatst bij {reis['titel']}, dag {foto['dag']}"
+            + ('' if foto['lat'] is not None else ' (zonder plek op de kaart: er zat geen GPS in de foto)')
             + (f": “{foto['tekst'][:40]}”" if foto['tekst'] else '') + '.')
 
 
@@ -1313,6 +1322,121 @@ def luister_telegram(inst):
             wacht = min(wacht * 2, 300)
 
 
+# ---------------------------------------------------------------- de app: delen naar een privé inbox
+# De deelpagina volgjohnny.nl/stuur/ (Delen → Volg Johnny op de telefoon) zet het originele bestand met
+# de GitHub-API in een PRIVÉ repository (standaard johnnyuitterhoeve-cell/volgjohnny-inbox):
+#   inbox/<id>.<ext>   het bestand (foto of GPX), en daarna
+#   inbox/<id>.json    {"naam", "tekst", "verzonden" (ms), "type"} — pas als dit er is, is het bericht compleet.
+# De Pi kijkt elke 20 s, verwerkt het zoals een ntfy-bericht, schrijft het antwoord naar uitslag/<id>.json
+# (de pagina laat dat zien) en gooit inbox/<id>.* weg. Sleutel: "inbox_token" in de instellingen
+# (fine-grained token, alleen Contents lezen/schrijven op die ene repository), in te stellen met pi/inbox.sh.
+
+
+def inbox_api(inst, pad, methode='GET', body=None, ruw=False, timeout=60):
+    repo = inst.get('inbox_repo') or 'johnnyuitterhoeve-cell/volgjohnny-inbox'
+    url = f"https://api.github.com/repos/{repo}/contents/{pad}"
+    kop = {'Authorization': f"Bearer {inst['inbox_token']}", 'User-Agent': UA,
+           'Accept': 'application/vnd.github.raw' if ruw else 'application/vnd.github+json',
+           'X-GitHub-Api-Version': '2022-11-28'}
+    data = None
+    if body is not None:
+        data = json.dumps(body).encode('utf-8'); kop['Content-Type'] = 'application/json'
+    req = urllib.request.Request(url, data=data, headers=kop, method=methode)
+    try:
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            inhoud = r.read()
+    except urllib.error.HTTPError as e:
+        if e.code == 404 and methode == 'GET':
+            return None
+        raise RuntimeError(f"inbox {methode} {pad}: HTTP {e.code}") from None
+    except urllib.error.URLError as e:
+        raise RuntimeError(f"inbox {methode} {pad}: {e.reason}") from None
+    return inhoud if ruw else (json.loads(inhoud.decode('utf-8')) if inhoud else {})
+
+
+def inbox_schrijf(inst, pad, data, bericht):
+    oud = inbox_api(inst, pad)
+    body = {'message': bericht, 'content': base64.b64encode(data).decode('ascii')}
+    if oud and isinstance(oud, dict) and oud.get('sha'):
+        body['sha'] = oud['sha']
+    inbox_api(inst, pad, 'PUT', body)
+
+
+def inbox_weg(inst, item):
+    inbox_api(inst, item['path'], 'DELETE', {'message': f"verwerkt: {item['name']}", 'sha': item['sha']})
+
+
+def verwerk_inbox(inst):
+    lijst = inbox_api(inst, 'inbox') or []
+    if not isinstance(lijst, list):
+        return
+    grens = time.strftime('%Y%m%d-%H%M%S', time.localtime(time.time() - 86400))   # ouder dan een dag
+    op_stam = {}
+    for it in lijst:
+        if it.get('type') == 'file':
+            op_stam.setdefault(it['name'].rsplit('.', 1)[0], []).append(it)
+    for stam in sorted(op_stam):
+        items = op_stam[stam]
+        meta_item = next((x for x in items if x['name'].endswith('.json')), None)
+        if not meta_item:                              # bestand nog aan het uploaden (of half blijven steken)
+            if stam[:15] < grens:
+                for x in items:
+                    inbox_weg(inst, x)
+            continue
+        if not re.fullmatch(r'[\w-]{4,80}', stam):
+            for x in items:
+                inbox_weg(inst, x)
+            continue
+        meta = json.loads(inbox_api(inst, meta_item['path'], ruw=True) or b'{}')
+        bestand = next((x for x in items if x is not meta_item), None)
+        m = {'id': f"app{stam}", 'time': (meta.get('verzonden') or time.time() * 1000) / 1000,
+             'message': str(meta.get('tekst') or '')[:500]}
+        if bestand:
+            if bestand.get('size', 0) > 40_000_000:
+                ntfy_stuur(inst, f"app:{stam}", 'Dit bestand is groter dan 40 MB; verklein hem eerst.', tags='warning')
+            else:
+                m['attachment'] = {'name': str(meta.get('naam') or bestand['name'])[:120], 'type': str(meta.get('type') or ''),
+                                   'url': '', 'data': inbox_api(inst, bestand['path'], ruw=True, timeout=180)}
+        status = lees_json(STATUS, {})
+        if stam not in status.get('inbox_klaar', []):
+            try:
+                naam = (m.get('attachment') or {}).get('name', '').lower()
+                if naam.endswith('.gpx') or (not bestand and re.match(r'(?i)^(rijd\s|geen route|route uit|dag\s*\d|automatisch)', m['message'])):
+                    verwerk_route(inst, f"app:{stam}", m)
+                elif bestand or m['message']:
+                    verwerk_foto(inst, f"app:{stam}", m)
+            except Exception as e:
+                log(f"fout bij app-bericht {stam}: {e}")
+                ntfy_stuur(inst, f"app:{stam}", f"Er ging iets mis: {e}", tags='warning')
+            status = lees_json(STATUS, {})
+            status['inbox_klaar'] = (status.get('inbox_klaar', []) + [stam])[-200:]
+            schrijf_json(STATUS, status)
+        antwoord = _app_antwoord.pop(stam, None) or ['Ontvangen.']
+        log('app: ' + ' / '.join(antwoord))
+        inbox_schrijf(inst, f"uitslag/{stam}.json",
+                      json.dumps({'tekst': '\n'.join(antwoord), 'ok': not any(a.startswith('⚠') for a in antwoord),
+                                  'klaar': int(time.time() * 1000)}, ensure_ascii=False).encode('utf-8'),
+                      f"uitslag {stam}")
+        for x in items:
+            inbox_weg(inst, x)
+    # antwoorden die de pagina nooit heeft opgehaald (app dicht) na een dag opruimen
+    for it in inbox_api(inst, 'uitslag') or []:
+        if isinstance(it, dict) and it.get('type') == 'file' and it['name'][:15] < grens:
+            inbox_weg(inst, it)
+
+
+def bewaak_inbox(inst):
+    wacht = 20
+    while True:
+        try:
+            verwerk_inbox(inst)
+            wacht = 20
+        except Exception as e:
+            log(f"inbox niet bereikbaar: {e}")
+            wacht = min(wacht * 2, 600)
+        time.sleep(wacht)
+
+
 # ---------------------------------------------------------------- start
 def main():
     inst = lees_json(INSTELLINGEN, None)
@@ -1334,6 +1458,9 @@ def main():
     if inst.get('foto_topic') and 'VUL-IN' not in inst['foto_topic']:
         draden.append(threading.Thread(target=luister, args=(inst, inst['foto_topic'], verwerk_foto, 'foto_sinds'), daemon=True))
         log("luistert ook naar het foto-topic")
+    if inst.get('inbox_token'):
+        draden.append(threading.Thread(target=bewaak_inbox, args=(inst,), daemon=True))
+        log("kijkt ook in de inbox van de app")
     if inst.get('telegram_token'):
         draden.append(threading.Thread(target=luister_telegram, args=(inst,), daemon=True))
         log("luistert ook naar Telegram" + ('' if telegram_eigenaar(inst) else ' (stuur /start naar je bot)'))
