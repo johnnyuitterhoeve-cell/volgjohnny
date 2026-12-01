@@ -70,6 +70,14 @@ Achteraf foto's bij een reis (pc): map Foto's
     tekst onder de foto op de site. Aanpassen kan op dezelfde plek.
   - Foto weggooien = weg van de site.
 
+Foto zonder plek op de kaart (GPS weggehaald bij het delen)
+  - Zet de GEREDEN GPX van de reis (uit de Bryton-app of Strava, met tijden)
+    in dezelfde map, bijv. Foto's\Fuck the Alps!. De Pi kijkt hoe laat de
+    foto gemaakt is en zet hem op de plek waar je toen fietste. Dat geldt ook
+    voor foto's die er al stonden. De tijden blijven op de Pi.
+  - Of in de app: volgjohnny.nl/stuur/ toont onder "Nog zonder plek op de
+    kaart" je foto's zonder plek. Tik op een foto en dan op de route.
+
 Goed om te weten
   - Zet locatie aan in de camera-app: dan weet de site waar de foto is
     gemaakt. Zonder plek komt een reisfoto alleen bij de juiste dag.

@@ -73,6 +73,7 @@
       if (r.ok) {
         if (!bewaarSleutel(s)) { fout($('sleutel-fout'), 'Deze browser kan niets bewaren (privévenster?). Open de app gewoon.'); return; }
         toonSleutel(false);
+        laadZonder();
       } else if (r.status === 404) {
         fout($('sleutel-fout'), 'De sleutel kan niet bij de inbox. Heb je bij "Repository access" de inbox gekozen?');
       } else {
@@ -185,7 +186,11 @@
       item.klaar = true;
       zetStatus(item, 'bezig', 'Verstuurd. Wachten tot de Pi hem online zet…');
       wachtOpAntwoord(id, function (antwoord) {
-        if (antwoord) zetStatus(item, antwoord.ok ? 'goed' : 'fout', antwoord.tekst);
+        if (antwoord && !/zonder plek/.test(antwoord.tekst)) zetStatus(item, antwoord.ok ? 'goed' : 'fout', antwoord.tekst);
+        else if (antwoord) {
+          zetStatus(item, 'goed', antwoord.tekst.replace(/ \(zonder plek[^)]*\)/, '') + '\nEr zat geen GPS in. Over een minuut kun je hieronder zelf de plek aantikken.');
+          setTimeout(laadZonder, 60000); setTimeout(laadZonder, 150000);
+        }
         else zetStatus(item, 'goed', 'Verstuurd. De Pi zet hem online zodra hij hem ophaalt.');
       });
     }).catch(function (e) {
@@ -253,6 +258,109 @@
     return window.confirm('De laatst geplaatste foto weer van de site halen?');
   }
 
+  // ---------------------------------------------------------------- reisfoto's zonder plek: zelf aantikken
+  var gedaan = {};                                   // deze sessie al een plek gegeven
+  function laadZonder() {
+    fetch('../reizen/reizen.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : []; }).then(function (reizen) {
+      return Promise.all((reizen || []).map(function (reis) {
+        return fetch('../fotos/' + encodeURIComponent(reis.naam) + '.json', { cache: 'no-store' })
+          .then(function (r) { return r.ok ? r.json() : { fotos: [] }; })
+          .then(function (d) {
+            return (d.fotos || []).filter(function (f) { return f.lat == null && !gedaan[f.bestand]; })
+              .map(function (f) { f.reis = reis; return f; });
+          }).catch(function () { return []; });
+      }));
+    }).then(function (lijsten) {
+      var fotos = [].concat.apply([], lijsten || []);
+      var vak = $('zonder-lijst');
+      vak.textContent = '';
+      fotos.forEach(function (f) {
+        var knop = document.createElement('button');
+        knop.type = 'button';
+        var img = document.createElement('img');
+        img.src = '../' + f.klein; img.alt = '';
+        knop.appendChild(img);
+        knop.appendChild(document.createTextNode('Dag ' + f.dag + (f.tekst ? ' · ' + f.tekst : '')));
+        knop.addEventListener('click', function () { openPlekker(f); });
+        vak.appendChild(knop);
+      });
+      $('zonder-vak').hidden = !fotos.length;
+    }).catch(function () {});
+  }
+
+  var plek = { kaart: null, lijn: null, stip: null, foto: null, punt: null };
+  function openPlekker(f) {
+    if (!window.L) { fout($('stuur-fout'), 'De kaart is nog niet geladen. Probeer het zo nog eens.'); return; }
+    plek.foto = f; plek.punt = null;
+    $('plekker-foto').src = '../' + f.klein;
+    $('plekker-titel').textContent = f.reis.titel + ' · dag ' + f.dag;
+    $('plekker-tip').textContent = 'Tik op de route waar je de foto maakte.';
+    $('plekker-bewaar').disabled = true;
+    $('plekker').hidden = false;
+    document.body.style.overflow = 'hidden';
+    if (!plek.kaart) {
+      plek.kaart = L.map('plekker-kaart', { zoomControl: true });
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+      }).addTo(plek.kaart);
+      plek.kaart.on('click', function (e) { kiesPunt(e.latlng); });
+    }
+    plek.kaart.invalidateSize();
+    fetch('../reizen/' + encodeURIComponent(f.reis.naam) + '.json', { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (d) {
+      var dag = (d.dagen || [])[f.dag - 1];
+      if (!dag) return;
+      plek.punten = dag.punten;
+      if (plek.lijn) plek.lijn.remove();
+      if (plek.stip) { plek.stip.remove(); plek.stip = null; }
+      plek.lijn = L.polyline(dag.punten.map(function (p) { return [p[0], p[1]]; }), { color: '#F0561D', weight: 5 }).addTo(plek.kaart);
+      plek.lijn.on('click', function (e) { kiesPunt(e.latlng); });
+      plek.kaart.invalidateSize();
+      plek.kaart.fitBounds(plek.lijn.getBounds(), { padding: [24, 24] });
+    }).catch(function () { $('plekker-tip').textContent = 'De route kon niet geladen worden.'; });
+  }
+
+  function kiesPunt(ll) {
+    if (!plek.punten) return;
+    var beste = null, besteA = Infinity;
+    plek.punten.forEach(function (p) {
+      var a = plek.kaart.distance(ll, [p[0], p[1]]);
+      if (a < besteA) { besteA = a; beste = p; }
+    });
+    if (!beste) return;
+    if (besteA > 2000) { $('plekker-tip').textContent = 'Tik wat dichter bij de oranje route.'; return; }
+    plek.punt = beste;
+    if (!plek.stip) plek.stip = L.circleMarker([beste[0], beste[1]], { radius: 10, color: '#123B46', weight: 3, fillColor: '#fff', fillOpacity: 1 }).addTo(plek.kaart);
+    else plek.stip.setLatLng([beste[0], beste[1]]);
+    $('plekker-tip').textContent = 'Km ' + Math.round(beste[3]) + (beste[2] != null ? ' · ' + Math.round(beste[2]) + ' m hoog' : '') + '. Klopt het? Tik op Opslaan.';
+    $('plekker-bewaar').disabled = false;
+  }
+
+  function sluitPlekker() { $('plekker').hidden = true; document.body.style.overflow = ''; }
+  $('plekker-terug').addEventListener('click', sluitPlekker);
+  $('plekker-bewaar').addEventListener('click', function () {
+    var f = plek.foto, p = plek.punt, knop = this;
+    if (!f || !p) return;
+    var id = nieuwId();
+    knop.disabled = true; knop.textContent = 'Opslaan…';
+    zet('inbox/' + id + '.json', tekstBase64(JSON.stringify({ actie: 'plek', reis: f.reis.naam, bestand: f.bestand, lat: p[0], lng: p[1], verzonden: Date.now() })), 'plek ' + id)
+      .then(function () {
+        gedaan[f.bestand] = true;
+        sluitPlekker();
+        laadZonder();
+        fout($('stuur-fout'), 'Plek verstuurd. Even wachten op de Pi…');
+        wachtOpAntwoord(id, function (antwoord) {
+          var goed = !antwoord || antwoord.ok;
+          if (!goed) delete gedaan[f.bestand];
+          fout($('stuur-fout'), antwoord ? antwoord.tekst : 'Verstuurd. De Pi zet de plek op de kaart zodra hij het bericht ophaalt.');
+          $('stuur-fout').style.background = goed ? '#E5F0E8' : '';
+          $('stuur-fout').style.color = goed ? '#1F5130' : '';
+          if (!goed) laadZonder();
+        });
+      })
+      .catch(function (e) { $('plekker-tip').textContent = e.message || 'Geen verbinding.'; })
+      .then(function () { knop.disabled = false; knop.textContent = 'Opslaan'; });
+  });
+
   // ---------------------------------------------------------------- gedeeld via "Delen → Stuur foto"
   function haalGedeeld() {
     if (!/[?&]gedeeld=1/.test(location.search) || !('caches' in window)) return Promise.resolve();
@@ -281,5 +389,6 @@
     navigator.serviceWorker.register('../sw.js').catch(function () {});
   }
   toonSleutel(!leesSleutel());
+  if (leesSleutel()) laadZonder();
   haalGedeeld().then(werkBij);
 })();

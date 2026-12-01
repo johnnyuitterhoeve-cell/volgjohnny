@@ -945,7 +945,7 @@ FOTO_EXT = ('.jpg', '.jpeg')
 def exif_info(img):
     """{'tijd': 'YYYY-MM-DDTHH:MM:SS' (lokale opnametijd) of None, 'gps': (lat, lng, hoogte|None) of None,
     'tekst': Windows-opmerking (of titel) of ''}."""
-    uit = {'tijd': None, 'gps': None, 'tekst': ''}
+    uit = {'tijd': None, 'gps': None, 'tekst': '', 'offset': None}
     try:
         exif = img.getexif()
     except Exception:
@@ -957,6 +957,9 @@ def exif_info(img):
             uit['tijd'] = datetime.strptime(str(t).strip()[:19], '%Y:%m:%d %H:%M:%S').strftime('%Y-%m-%dT%H:%M:%S')
         except ValueError:
             pass
+    o = str(sub.get(36881) or sub.get(36880) or '').strip()      # OffsetTimeOriginal, bijv. "+02:00"
+    if re.fullmatch(r'[+-]\d\d:\d\d', o):
+        uit['offset'] = o
     try:
         g = exif.get_ifd(0x8825)
         if g.get(2) and g.get(4):
@@ -983,6 +986,104 @@ def exif_info(img):
                 uit['tekst'] = tekst[:500]
                 break
     return uit
+
+
+# ---- plek uit de gereden GPX (Bryton/Strava, met tijden) in Foto's\<reis>: voor foto's zonder GPS
+_sporen = {}
+
+
+def tijdspoor(map_pad):
+    """Alle trackpunten met tijd uit de .gpx-bestanden in deze map: [(epoch, lat, lng, hoogte)], gesorteerd."""
+    import xml.etree.ElementTree as ET
+    gpx = sorted(p for p in Path(map_pad).rglob('*') if p.is_file() and p.suffix.lower() == '.gpx') if Path(map_pad).is_dir() else []
+    sleutel = tuple((str(p), *foto_handtekening(p)) for p in gpx)
+    if _sporen.get(str(map_pad), (None,))[0] == sleutel:
+        return _sporen[str(map_pad)][1]
+    punten = []
+    for p in gpx:
+        try:
+            for _, el in ET.iterparse(str(p)):
+                if el.tag.rsplit('}', 1)[-1] not in ('trkpt', 'rtept'):
+                    continue
+                t = ele = None
+                for k in el:
+                    naam = k.tag.rsplit('}', 1)[-1]
+                    if naam == 'time' and k.text:
+                        t = k.text.strip()
+                    elif naam == 'ele' and k.text:
+                        try:
+                            ele = round(float(k.text))
+                        except ValueError:
+                            pass
+                if t:
+                    try:
+                        dt = datetime.fromisoformat(t.replace('Z', '+00:00'))
+                        if dt.tzinfo is None:
+                            from datetime import timezone
+                            dt = dt.replace(tzinfo=timezone.utc)
+                        punten.append((dt.timestamp(), float(el.get('lat')), float(el.get('lon')), ele))
+                    except (ValueError, TypeError):
+                        pass
+                el.clear()
+        except Exception as e:
+            log(f"GPX {p.name} niet te lezen: {e}")
+    punten.sort()
+    _sporen[str(map_pad)] = (sleutel, punten)
+    return punten
+
+
+def plek_uit_spoor(punten, tijd, offset=None, marge=1800):
+    """(lat, lng, hoogte) waar Johnny fietste op lokale opnametijd `tijd`, binnen `marge` seconden; anders None."""
+    if not punten or not tijd:
+        return None
+    import bisect
+    try:
+        lokaal = datetime.fromisoformat(tijd[:19])
+        if offset:
+            moment = datetime.fromisoformat(tijd[:19] + offset).timestamp()
+        else:
+            from zoneinfo import ZoneInfo
+            moment = lokaal.replace(tzinfo=ZoneInfo('Europe/Amsterdam')).timestamp()
+    except Exception:
+        return None
+    i = bisect.bisect_left(punten, (moment,))
+    kandidaten = [punten[j] for j in (i - 1, i) if 0 <= j < len(punten)]
+    beste = min(kandidaten, key=lambda x: abs(x[0] - moment), default=None)
+    if not beste or abs(beste[0] - moment) > marge:
+        return None
+    return (beste[1], beste[2], beste[3])
+
+
+def reismap(reis):
+    return FOTOS_MAP / win_naam(reis['titel'])
+
+
+def vul_plek_uit_gpx(repo, reis):
+    """Geeft reisfoto's zonder plek de plek uit de gereden GPX (binnen `slot`). Pusht niet. Aantal bijgewerkt."""
+    punten = tijdspoor(reismap(reis))
+    lijst_pad = repo / 'fotos' / f"{reis['naam']}.json"
+    lijst = lees_json(lijst_pad, None)
+    if not punten or not lijst:
+        return 0
+    cirkel = lees_json(repo / 'privacy.json', None)
+    n = 0
+    for f in lijst['fotos']:
+        if f.get('lat') is not None:
+            continue
+        gps = plek_uit_spoor(punten, f['tijd'])
+        if not gps:
+            continue
+        if cirkel and afstand_m((cirkel['lat'], cirkel['lng']), gps[:2]) < cirkel['straal']:
+            continue
+        plek = plek_op_reis(repo, reis, f['tijd'], gps)
+        if not plek or plek[3] > REIS_MAX_AF:
+            continue
+        f.update({'lat': round(gps[0], 5), 'lng': round(gps[1], 5), 'dag': plek[0], 'km': plek[1],
+                  'hoogte': gps[2] if gps[2] is not None else plek[2], 'plek_uit_gpx': True})
+        n += 1
+    if n:
+        schrijf_json(lijst_pad, lijst)
+    return n
 
 
 def reis_bij(repo, tijd):
@@ -1027,6 +1128,10 @@ def plaats_reisfoto(repo, data, tekst, sleutel, oude_tekst_houden=False):
     reis = reis_bij(repo, info['tijd'])
     if not reis:
         raise ValueError('de opnamedatum valt niet binnen een reis' if info['tijd'] else 'er staat geen opnamedatum in de foto')
+    uit_gpx = False
+    if not info['gps']:                              # geen GPS in de foto: kijk in de gereden GPX op dat tijdstip
+        info['gps'] = plek_uit_spoor(tijdspoor(reismap(reis)), info['tijd'], info.get('offset'))
+        uit_gpx = bool(info['gps'])
     if info['gps']:
         plek = plek_op_reis(repo, reis, info['tijd'], info['gps'])
         if not plek or plek[3] > REIS_MAX_AF:
@@ -1058,14 +1163,54 @@ def plaats_reisfoto(repo, data, tekst, sleutel, oude_tekst_houden=False):
     if not onderschrift and oude_tekst_houden and oud:
         onderschrift = oud.get('tekst', '')
     lat, lng, hoogte = info['gps'] or (None, None, None)
+    if not info['gps'] and oud and oud.get('lat') is not None and oud.get('plek_handmatig'):
+        plek = (oud['dag'], oud.get('km'), oud.get('hoogte'), None)    # plek die Johnny zelf heeft aangetikt
+        lat, lng = oud['lat'], oud['lng']
     foto = {'bestand': f"fotos/{naam}/{stam}.jpg", 'klein': f"fotos/{naam}/{stam}-klein.jpg", 'b': b, 'h': h,
             'tijd': info['tijd'][:16], 'dag': plek[0], 'km': plek[1],
             'lat': round(lat, 5) if lat is not None else None, 'lng': round(lng, 5) if lng is not None else None,
             'hoogte': hoogte if hoogte is not None else plek[2], 'tekst': onderschrift, 'bron': sleutel}
+    if not info['gps'] and lat is not None:
+        foto['plek_handmatig'] = True
+    if uit_gpx:
+        foto['plek_uit_gpx'] = True
     lijst['fotos'] = [f for f in lijst['fotos'] if f.get('bron') != sleutel and f['bestand'] != foto['bestand']] + [foto]
     lijst['fotos'].sort(key=lambda f: f['tijd'])
     schrijf_json(lijst_pad, lijst)
     return reis, foto
+
+
+def zet_reisfoto_plek(repo, reis_naam, bestand, lat, lng):
+    """Plek die Johnny in de app op de route heeft aangetikt (binnen `slot`, na een pull). Pusht niet."""
+    if not re.fullmatch(r'[\w-]{1,80}', str(reis_naam)):
+        raise ValueError('onbekende reis')
+    lijst_pad = repo / 'fotos' / f"{reis_naam}.json"
+    lijst = lees_json(lijst_pad, None)
+    foto = next((f for f in (lijst or {}).get('fotos', []) if f['bestand'] == bestand), None)
+    if not foto:
+        raise ValueError('die foto staat niet (meer) op de site')
+    data = lees_json(repo / 'reizen' / f"{reis_naam}.json", None)
+    if not data:
+        raise ValueError('de route van deze reis is niet gevonden')
+    lat, lng = float(lat), float(lng)
+    per_dag = {}
+    for i, d in enumerate(data['dagen'], start=1):
+        for pt in d['punten']:
+            a = afstand_m((lat, lng), (pt[0], pt[1]))
+            if i not in per_dag or a < per_dag[i][0]:
+                per_dag[i] = (a, i, pt)
+    eigen = per_dag.get(foto.get('dag'))
+    beste = eigen if eigen and eigen[0] < 2000 else min(per_dag.values(), key=lambda x: x[0], default=None)
+    if not beste or beste[0] > 2000:
+        raise ValueError('die plek ligt te ver van de route')
+    cirkel = lees_json(repo / 'privacy.json', None)
+    if cirkel and afstand_m((cirkel['lat'], cirkel['lng']), (lat, lng)) < cirkel['straal']:
+        raise ValueError('die plek ligt in de privacyzone')
+    a, dag, pt = beste
+    foto.update({'lat': round(pt[0], 5), 'lng': round(pt[1], 5), 'km': pt[3], 'hoogte': pt[2], 'dag': dag,
+                 'plek_handmatig': True})
+    schrijf_json(lijst_pad, lijst)
+    return foto
 
 
 def haal_reisfoto_weg(repo, sleutel):
@@ -1120,7 +1265,7 @@ def bewaak_fotomap(inst):
                 nu = {}
                 if FOTOS_MAP.is_dir():
                     for p in FOTOS_MAP.rglob('*'):
-                        if p.is_file() and p.suffix.lower() in FOTO_EXT and not any(
+                        if p.is_file() and p.suffix.lower() in FOTO_EXT + ('.gpx',) and not any(
                                 x.startswith(('.', '~')) for x in p.relative_to(FOTOS_MAP).parts):
                             nu[p.relative_to(FOTOS_MAP).as_posix()] = foto_handtekening(p)
                 bekend = lees_json(STATUS, {}).get('reisfotos', {})
@@ -1138,7 +1283,16 @@ def synchroniseer_fotos(inst, repo, nu):
     status = lees_json(STATUS, {})
     bekend = status.setdefault('reisfotos', {})
     berichten, veranderd = [], False
-    for rel in sorted(set(bekend) - set(nu)):                     # weggegooid
+    gpx_anders = {rel.split('/')[0] for rel in set(bekend) ^ set(nu) if rel.lower().endswith('.gpx')} | \
+        {rel.split('/')[0] for rel in nu if rel.lower().endswith('.gpx') and bekend.get(rel, {}).get('sig') != nu[rel]}
+    for rel in [r for r in nu if r.lower().endswith('.gpx')]:
+        bekend[rel] = {'sig': nu[rel]}
+    for rel in [r for r in bekend if r.lower().endswith('.gpx') and r not in nu]:
+        bekend.pop(rel)
+    nu = {k: v for k, v in nu.items() if not k.lower().endswith('.gpx')}
+    if gpx_anders:                                                # gereden GPX erbij: eerst het spoor, dan de foto's
+        _sporen.clear()
+    for rel in sorted(r for r in set(bekend) - set(nu) if not r.lower().endswith('.gpx')):   # weggegooid
         if haal_reisfoto_weg(repo, 'map:' + rel):
             berichten.append(f"Foto {Path(rel).name} weggehaald.")
             veranderd = True
@@ -1161,6 +1315,13 @@ def synchroniseer_fotos(inst, repo, nu):
         except Exception as e:
             berichten.append(f"{pad.name} niet geplaatst: {e}.")
         bekend[rel] = {'sig': sig}
+    if gpx_anders:
+        for mapnaam, reis in reis_mappen(repo).items():
+            if mapnaam in gpx_anders:
+                n = vul_plek_uit_gpx(repo, reis)
+                if n:
+                    berichten.append(f"{n} foto{'' if n == 1 else "'s"} van {reis['titel']} {'kreeg' if n == 1 else 'kregen'} een plek op de kaart uit de gereden GPX.")
+                    veranderd = True
     if veranderd:
         bewaar_en_push(repo, ['fotos'], "Reisfoto's bijgewerkt (gedeelde map)")
     schrijf_json(STATUS, status)
@@ -1401,7 +1562,18 @@ def verwerk_inbox(inst):
         if stam not in status.get('inbox_klaar', []):
             try:
                 naam = (m.get('attachment') or {}).get('name', '').lower()
-                if naam.endswith('.gpx') or (not bestand and re.match(r'(?i)^(rijd\s|geen route|route uit|dag\s*\d|automatisch)', m['message'])):
+                if meta.get('actie') == 'plek':
+                    repo = Path(os.path.expanduser(inst['repo']))
+                    try:
+                        with slot:
+                            git(repo, 'pull', '--rebase', '--autostash', controleer=False)
+                            foto = zet_reisfoto_plek(repo, meta.get('reis'), meta.get('bestand'), meta.get('lat'), meta.get('lng'))
+                            bewaar_en_push(repo, ['fotos'], 'Plek van reisfoto aangetikt')
+                        ntfy_stuur(inst, f"app:{stam}", f"Plek opgeslagen: dag {foto['dag']}, km {round(foto['km'] or 0)}."
+                                   " Over een paar minuten staat hij op de kaart.")
+                    except ValueError as e:
+                        ntfy_stuur(inst, f"app:{stam}", f"Plek niet opgeslagen: {e}.", tags='warning')
+                elif naam.endswith('.gpx') or (not bestand and re.match(r'(?i)^(rijd\s|geen route|route uit|dag\s*\d|automatisch)', m['message'])):
                     verwerk_route(inst, f"app:{stam}", m)
                 elif bestand or m['message']:
                     verwerk_foto(inst, f"app:{stam}", m)
