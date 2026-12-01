@@ -2,6 +2,20 @@
  "reis": "fuck-the-alps",
  "fotos": [
   {
+   "bestand": "fotos/fuck-the-alps/20260819_105326.jpg",
+   "klein": "fotos/fuck-the-alps/20260819_105326-klein.jpg",
+   "b": 901,
+   "h": 2000,
+   "tijd": "2026-08-19T10:53",
+   "dag": 5,
+   "km": null,
+   "lat": null,
+   "lng": null,
+   "hoogte": null,
+   "tekst": "Boven!",
+   "bron": "map:Fuck the Alps!/20260819_105326.jpg"
+  },
+  {
    "bestand": "fotos/fuck-the-alps/20260827_141750.jpg",
    "klein": "fotos/fuck-the-alps/20260827_141750-klein.jpg",
    "b": 901,
