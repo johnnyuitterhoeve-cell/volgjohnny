@@ -52,6 +52,12 @@ window.VJFotoboek = (function () {
     d.querySelector('.lichtbak__tekst').textContent = f.tekst || '';
     if (window.VJBewerk) VJBewerk.zetIn(d.querySelector('figcaption'), f, function () {
       d.querySelector('.lichtbak__tekst').textContent = f.tekst || '';
+    }, function () {                                   // weggehaald: dicht; de kaart volgt bij de volgende update
+      lijst = lijst.filter(function (x) { return x !== f; });
+      d.close();
+      [].forEach.call(document.querySelectorAll('img[src="' + f.klein + '"], img[src="' + f.bestand + '"]'), function (img) {
+        var knop = img.closest('button'); (knop || img).style.display = 'none';
+      });
     });
     d.querySelectorAll('.lichtbak__pijl').forEach(function (b) { b.hidden = lijst.length < 2; });
     if (!d.open) d.showModal();

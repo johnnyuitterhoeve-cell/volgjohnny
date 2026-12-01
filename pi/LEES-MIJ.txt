@@ -67,6 +67,8 @@ Via de Volg Johnny-app (telefoon, overal)
 Tekst bij een foto zetten of aanpassen (het makkelijkst)
   - Open de foto op volgjohnny.nl (tik erop, dan wordt hij groot). Onder de
     foto staat "Tekst toevoegen" of "Tekst aanpassen". Typen, Opslaan, klaar.
+  - Daarnaast staat "Verwijderen": de foto gaat van de site (en het origineel
+    uit de map Foto's gaat naar de prullenbak).
   - Die knop zie alleen jij: op de telefoon (en op een pc waar je de sleutel
     een keer hebt geplakt op volgjohnny.nl/stuur/). Bezoekers zien hem niet.
 

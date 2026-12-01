@@ -450,6 +450,9 @@
     el('lb-tekst').textContent = f.tekst;
     if (window.VJBewerk) VJBewerk.zetIn(el('lb-tekst').parentNode, f, function () {
       el('lb-tekst').textContent = f.tekst; el('lb-foto').alt = f.tekst; tekenFotos();
+    }, function () {                                   // weggehaald: meteen uit de pagina
+      fotos = fotos.filter(function (x) { return x !== f; });
+      lb.close(); tekenFotos();
     });
     el('lb-vorige').hidden = el('lb-volgende').hidden = fotos.length < 2;
     if (!lb.open) lb.showModal();

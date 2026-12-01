@@ -39,7 +39,7 @@
 
   // Zet onder `plek` (bijv. het onderschrift in de grote weergave) een knop "Tekst aanpassen" voor foto `f`.
   // `klaar(f)` wordt aangeroepen zodra f.tekst is veranderd, zodat de pagina hem opnieuw kan tonen.
-  function zetIn(plek, f, klaar) {
+  function zetIn(plek, f, klaar, weg) {
     var oud = plek.querySelector('.bewerk');
     if (oud) oud.remove();
     var dlg = plek.closest('dialog');
@@ -51,7 +51,29 @@
     knop.type = 'button'; knop.className = 'bewerk__knop';
     knop.textContent = f.tekst ? '✎ Tekst aanpassen' : '✎ Tekst toevoegen';
     vak.appendChild(knop);
+    var wegKnop = document.createElement('button');
+    wegKnop.type = 'button'; wegKnop.className = 'bewerk__knop bewerk__knop--weg';
+    wegKnop.textContent = '🗑 Verwijderen';
+    vak.appendChild(document.createTextNode(' '));
+    vak.appendChild(wegKnop);
     plek.appendChild(vak);
+    wegKnop.addEventListener('click', function () {
+      if (!window.confirm('Deze foto van de site halen?')) return;
+      var nr = id();
+      wegKnop.disabled = knop.disabled = true; wegKnop.textContent = 'Weghalen…';
+      api('inbox/' + nr + '.json', 'PUT', {
+        message: 'weg ' + nr,
+        content: b64(JSON.stringify({ actie: 'weg', bestand: f.bestand, verzonden: Date.now() }))
+      }).then(function (r) {
+        if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'De sleutel werkt niet (meer).' : 'Weghalen lukte niet (fout ' + r.status + ').');
+        if (weg) weg(f);
+      }).catch(function (e) {
+        wegKnop.disabled = knop.disabled = false; wegKnop.textContent = '🗑 Verwijderen';
+        var m = document.createElement('p'); m.className = 'bewerk__melding';
+        m.textContent = /fetch|network/i.test(e.message) ? 'Geen verbinding.' : e.message;
+        vak.appendChild(m);
+      });
+    });
     knop.addEventListener('click', function () {
       vak.innerHTML = '<textarea class="bewerk__veld" rows="3" maxlength="500" placeholder="Wat gebeurde hier?"></textarea>' +
         '<div class="bewerk__rij"><button type="button" class="bewerk__knop bewerk__knop--vol">Opslaan</button>' +
@@ -62,7 +84,7 @@
       // pijltjes en vegen in het tekstvak niet doorgeven aan de fotoviewer
       ['keydown', 'pointerdown', 'pointerup'].forEach(function (t) { veld.addEventListener(t, function (e) { e.stopPropagation(); }); });
       veld.focus();
-      knoppen[1].addEventListener('click', function () { zetIn(plek, f, klaar); });
+      knoppen[1].addEventListener('click', function () { zetIn(plek, f, klaar, weg); });
       knoppen[0].addEventListener('click', function () {
         var tekst = veld.value.trim(), nr = id();
         knoppen[0].disabled = true; knoppen[0].textContent = 'Opslaan…';
@@ -74,7 +96,7 @@
           var vorige = f.tekst;
           f.tekst = tekst;
           if (klaar) klaar(f);
-          zetIn(plek, f, klaar);
+          zetIn(plek, f, klaar, weg);
           var nieuw = plek.querySelector('.bewerk');
           var m = document.createElement('p'); m.className = 'bewerk__melding';
           m.textContent = 'Opgeslagen. Over een paar minuten ziet iedereen het.';

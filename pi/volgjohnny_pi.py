@@ -1213,6 +1213,42 @@ def zet_reisfoto_plek(repo, reis_naam, bestand, lat, lng):
     return foto
 
 
+def haal_foto_weg(repo, bestand):
+    """Foto weghalen vanaf de site (binnen `slot`, na een pull). Pusht niet. Gooit ook het origineel in
+    Foto's\\<reis> weg (naar de prullenbak), anders zet de map hem er weer op."""
+    for lijst_pad in sorted((repo / 'fotos').glob('*.json')):
+        lijst = lees_json(lijst_pad, None)
+        foto = next((f for f in (lijst or {}).get('fotos', []) if f.get('bestand') == bestand), None)
+        if not foto:
+            continue
+        lijst['fotos'] = [f for f in lijst['fotos'] if f is not foto]
+        for k in ('bestand', 'klein'):
+            if foto.get(k):
+                (repo / foto[k]).unlink(missing_ok=True)
+        if lijst['fotos']:
+            schrijf_json(lijst_pad, lijst)
+        else:
+            lijst_pad.unlink(missing_ok=True)
+        status = lees_json(STATUS, {})
+        bron = str(foto.get('bron', ''))
+        if bron.startswith('map:'):
+            rel = bron[4:]
+            origineel = FOTOS_MAP / rel
+            if origineel.is_file():
+                bak = DEEL / '.prullenbak'
+                bak.mkdir(parents=True, exist_ok=True)
+                try:
+                    shutil.move(str(origineel), str(bak / f"{int(time.time())}-{origineel.name}"))
+                except OSError:
+                    origineel.unlink(missing_ok=True)
+            status.get('reisfotos', {}).pop(rel, None)
+        if (status.get('laatste_foto') or {}).get('bestand') == bestand:
+            status.pop('laatste_foto', None)
+        schrijf_json(STATUS, status)
+        return foto
+    raise ValueError('die foto staat niet (meer) op de site')
+
+
 def zet_fototekst(repo, bestand, tekst):
     """Nieuw onderschrift vanaf de site (binnen `slot`, na een pull). Pusht niet. Geeft de foto terug."""
     for lijst_pad in sorted((repo / 'fotos').glob('*.json')):
@@ -1574,7 +1610,17 @@ def verwerk_inbox(inst):
         if stam not in status.get('inbox_klaar', []):
             try:
                 naam = (m.get('attachment') or {}).get('name', '').lower()
-                if meta.get('actie') == 'tekst':
+                if meta.get('actie') == 'weg':
+                    repo = Path(os.path.expanduser(inst['repo']))
+                    try:
+                        with slot:
+                            git(repo, 'pull', '--rebase', '--autostash', controleer=False)
+                            haal_foto_weg(repo, meta.get('bestand'))
+                            bewaar_en_push(repo, ['fotos'], 'Foto weggehaald (via de site)')
+                        ntfy_stuur(inst, f"app:{stam}", 'Foto weggehaald. Over een paar minuten is hij van de site.')
+                    except ValueError as e:
+                        ntfy_stuur(inst, f"app:{stam}", f"Foto niet weggehaald: {e}.", tags='warning')
+                elif meta.get('actie') == 'tekst':
                     repo = Path(os.path.expanduser(inst['repo']))
                     try:
                         with slot:
