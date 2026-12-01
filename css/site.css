@@ -493,3 +493,14 @@ a { color: inherit; }
 .uitklap[open] > summary::after { transform: rotate(-135deg); margin-bottom: -5px; }
 .uitklap[open] > summary { margin-bottom: 16px; }
 .onderweg .dagboek__dag:first-of-type { margin-top: 24px; }
+
+/* tekst bij een foto aanpassen (alleen voor Johnny, zie js/bewerk.js) */
+.bewerk { margin-top: 10px; text-align: center; }
+.bewerk__knop { font: 600 14px var(--tekst); color: var(--wit); background: rgba(255,255,255,.14); border: 0; border-radius: 999px; padding: 8px 14px; cursor: pointer; }
+.bewerk__knop--vol { background: var(--route); }
+.bewerk__knop:disabled { opacity: .6; }
+.bewerk__veld { display: block; width: min(560px, 86vw); box-sizing: border-box; margin: 0 auto 8px; font: 16px/1.4 var(--tekst); color: var(--zee); background: var(--wit); border: 0; border-radius: 10px; padding: 10px 12px; resize: vertical; }
+.bewerk__rij { display: flex; gap: 8px; justify-content: center; }
+.bewerk__melding { margin: 8px 0 0; font-size: 14px; color: #F7B08E; }
+.lichtbak--bewerk img { max-height: 34vh; }
+.lichtbak--bewerk .lichtbak__pijl { display: none; }

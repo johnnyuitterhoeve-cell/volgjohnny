@@ -62,6 +62,12 @@ Via de Volg Johnny-app (telefoon, overal)
   - Een GPX delen naar Volg Johnny kan ook (= route, net als via ntfy).
   - ntfy werkt ook nog voor foto's, maar alleen tot 2 MB.
 
+Tekst bij een foto zetten of aanpassen (het makkelijkst)
+  - Open de foto op volgjohnny.nl (tik erop, dan wordt hij groot). Onder de
+    foto staat "Tekst toevoegen" of "Tekst aanpassen". Typen, Opslaan, klaar.
+  - Die knop zie alleen jij: op de telefoon (en op een pc waar je de sleutel
+    een keer hebt geplakt op volgjohnny.nl/stuur/). Bezoekers zien hem niet.
+
 Achteraf foto's bij een reis (pc): map Foto's
   - Elke reis heeft hier een eigen map, bijv. Foto's\Fuck the Alps!
   - Foto erin slepen = online op de reispagina (dag en plek komen uit de foto).

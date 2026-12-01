@@ -94,6 +94,8 @@ De dienst `pi/volgjohnny_pi.py` draait op de Pi (systemd `volgjohnny.service`) e
 
 - Reisfoto zonder GPS (Android haalt de plek eruit bij delen naar een web-app): plek uit **gereden GPX met tijden** in `Foto's\<reis>\*.gpx` (`tijdspoor`, `plek_uit_spoor`: opnametijd lokaal, OffsetTimeOriginal of Europe/Amsterdam, binnen 30 min; `vul_plek_uit_gpx` werkt bestaande foto's bij als er een GPX bijkomt; markering `plek_uit_gpx`). Of zelf aantikken op `/stuur/` (lijst foto's met `lat: null`, kaart met de route van die dag, `{"actie":"plek"}` in de inbox → `zet_reisfoto_plek`, snapt op de route binnen 2 km, `plek_handmatig` blijft bewaard).
 
+- **Tekst bij een foto op de site zelf**: `js/bewerk.js` zet in de grote fotoweergave (route.js en fotoboek.js) een knop "Tekst aanpassen", alleen als `localStorage['vj-inbox-sleutel']` bestaat (Johnny's toestel). Opslaan → `{"actie":"tekst","bestand","tekst"}` in de inbox → Pi `zet_fototekst` (zoekt in alle `fotos/*.json`).
+
 ## Foto's via Telegram (aanbevolen, tot 20 MB)
 - ntfy.sh anoniem neemt maar 2 MB per bijlage; daarom een eigen Telegram-bot. Token alleen op de Pi (`"telegram_token"` in `~/volgjohnny-instellingen.json`), instellen met `bash ~/volgjohnny/pi/telegram.sh`. De eerste chat die `/start` stuurt wordt de eigenaar (`telegram_eigenaar` in status.json); andere chats worden genegeerd.
 - De Pi vraagt zelf op (`getUpdates`, long polling), er hoeft niets open te staan. Foto als bestand = met EXIF (ook reizen achteraf); gewone foto = zonder EXIF (verzendtijd, prima tijdens een rit). Bijschrift = onderschrift. GPX en route-tekstjes gaan naar dezelfde verwerking als het route-topic. Antwoorden komen in de chat.

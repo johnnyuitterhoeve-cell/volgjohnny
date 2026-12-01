@@ -448,6 +448,9 @@
     el('lb-foto').alt = f.tekst;
     el('lb-meta').textContent = fotoMeta(f, route.dagen.length > 1);
     el('lb-tekst').textContent = f.tekst;
+    if (window.VJBewerk) VJBewerk.zetIn(el('lb-tekst').parentNode, f, function () {
+      el('lb-tekst').textContent = f.tekst; el('lb-foto').alt = f.tekst; tekenFotos();
+    });
     el('lb-vorige').hidden = el('lb-volgende').hidden = fotos.length < 2;
     if (!lb.open) lb.showModal();
   }

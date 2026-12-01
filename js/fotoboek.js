@@ -50,6 +50,9 @@ window.VJFotoboek = (function () {
     d.querySelector('img').alt = f.tekst || 'Foto onderweg';
     d.querySelector('.lichtbak__meta').textContent = meta(f);
     d.querySelector('.lichtbak__tekst').textContent = f.tekst || '';
+    if (window.VJBewerk) VJBewerk.zetIn(d.querySelector('figcaption'), f, function () {
+      d.querySelector('.lichtbak__tekst').textContent = f.tekst || '';
+    });
     d.querySelectorAll('.lichtbak__pijl').forEach(function (b) { b.hidden = lijst.length < 2; });
     if (!d.open) d.showModal();
   }

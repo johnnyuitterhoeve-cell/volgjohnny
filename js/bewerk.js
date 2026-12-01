@@ -1,0 +1,97 @@
+// Tekst bij een foto aanpassen, vanaf de site zelf. Alleen zichtbaar voor Johnny: op een toestel waar de
+// inbox-sleutel van volgjohnny.nl/stuur/ bewaard is. De wijziging gaat via de privé inbox naar de Pi.
+(function () {
+  'use strict';
+  var API = 'https://api.github.com/repos/johnnyuitterhoeve-cell/volgjohnny-inbox/contents/';
+
+  function sleutel() { try { return localStorage.getItem('vj-inbox-sleutel') || ''; } catch (e) { return ''; } }
+
+  function api(pad, methode, body) {
+    return fetch(API + pad, {
+      method: methode || 'GET', cache: 'no-store',
+      headers: { 'Authorization': 'Bearer ' + sleutel(), 'Accept': 'application/vnd.github+json',
+        'X-GitHub-Api-Version': '2022-11-28', 'Content-Type': 'application/json' },
+      body: body ? JSON.stringify(body) : undefined
+    });
+  }
+
+  function b64(s) { return btoa(unescape(encodeURIComponent(s))); }
+
+  function id() {
+    var d = new Date(), p = function (n) { return String(n).padStart(2, '0'); };
+    return d.getFullYear() + p(d.getMonth() + 1) + p(d.getDate()) + '-' + p(d.getHours()) + p(d.getMinutes()) + p(d.getSeconds()) +
+      '-' + Math.random().toString(36).slice(2, 8);
+  }
+
+  function wachtOpPi(nr, klaar, poging) {
+    poging = poging || 0;
+    if (poging > 24) { klaar(null); return; }
+    setTimeout(function () {
+      api('uitslag/' + nr + '.json').then(function (r) { return r.ok ? r.json() : null; }).then(function (info) {
+        if (!info) { wachtOpPi(nr, klaar, poging + 1); return; }
+        var a = {};
+        try { a = JSON.parse(decodeURIComponent(escape(atob(String(info.content || '').replace(/\s/g, ''))))); } catch (e) {}
+        klaar(a);
+        api('uitslag/' + nr + '.json', 'DELETE', { message: 'gelezen ' + nr, sha: info.sha }).catch(function () {});
+      }).catch(function () { wachtOpPi(nr, klaar, poging + 1); });
+    }, poging === 0 ? 8000 : 5000);
+  }
+
+  // Zet onder `plek` (bijv. het onderschrift in de grote weergave) een knop "Tekst aanpassen" voor foto `f`.
+  // `klaar(f)` wordt aangeroepen zodra f.tekst is veranderd, zodat de pagina hem opnieuw kan tonen.
+  function zetIn(plek, f, klaar) {
+    var oud = plek.querySelector('.bewerk');
+    if (oud) oud.remove();
+    var dlg = plek.closest('dialog');
+    if (dlg) dlg.classList.remove('lichtbak--bewerk');
+    if (!sleutel() || !f || !f.bestand) return;
+    var vak = document.createElement('div');
+    vak.className = 'bewerk';
+    var knop = document.createElement('button');
+    knop.type = 'button'; knop.className = 'bewerk__knop';
+    knop.textContent = f.tekst ? '✎ Tekst aanpassen' : '✎ Tekst toevoegen';
+    vak.appendChild(knop);
+    plek.appendChild(vak);
+    knop.addEventListener('click', function () {
+      vak.innerHTML = '<textarea class="bewerk__veld" rows="3" maxlength="500" placeholder="Wat gebeurde hier?"></textarea>' +
+        '<div class="bewerk__rij"><button type="button" class="bewerk__knop bewerk__knop--vol">Opslaan</button>' +
+        '<button type="button" class="bewerk__knop">Annuleren</button></div><p class="bewerk__melding" hidden></p>';
+      var veld = vak.querySelector('textarea'), knoppen = vak.querySelectorAll('button'), melding = vak.querySelector('p');
+      veld.value = f.tekst || '';
+      if (dlg) dlg.classList.add('lichtbak--bewerk');            // foto kleiner, zodat de knoppen in beeld blijven
+      // pijltjes en vegen in het tekstvak niet doorgeven aan de fotoviewer
+      ['keydown', 'pointerdown', 'pointerup'].forEach(function (t) { veld.addEventListener(t, function (e) { e.stopPropagation(); }); });
+      veld.focus();
+      knoppen[1].addEventListener('click', function () { zetIn(plek, f, klaar); });
+      knoppen[0].addEventListener('click', function () {
+        var tekst = veld.value.trim(), nr = id();
+        knoppen[0].disabled = true; knoppen[0].textContent = 'Opslaan…';
+        api('inbox/' + nr + '.json', 'PUT', {
+          message: 'tekst ' + nr,
+          content: b64(JSON.stringify({ actie: 'tekst', bestand: f.bestand, tekst: tekst, verzonden: Date.now() }))
+        }).then(function (r) {
+          if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'De sleutel werkt niet (meer).' : 'Opslaan lukte niet (fout ' + r.status + ').');
+          var vorige = f.tekst;
+          f.tekst = tekst;
+          if (klaar) klaar(f);
+          zetIn(plek, f, klaar);
+          var nieuw = plek.querySelector('.bewerk');
+          var m = document.createElement('p'); m.className = 'bewerk__melding';
+          m.textContent = 'Opgeslagen. Over een paar minuten ziet iedereen het.';
+          if (nieuw) nieuw.appendChild(m);
+          wachtOpPi(nr, function (a) {
+            if (a && a.ok === false) {
+              f.tekst = vorige; if (klaar) klaar(f);
+              m.textContent = a.tekst || 'De Pi kon de tekst niet opslaan.';
+            }
+          });
+        }).catch(function (e) {
+          knoppen[0].disabled = false; knoppen[0].textContent = 'Opslaan';
+          melding.hidden = false; melding.textContent = /fetch|network/i.test(e.message) ? 'Geen verbinding.' : e.message;
+        });
+      });
+    });
+  }
+
+  window.VJBewerk = { zetIn: zetIn, actief: function () { return !!sleutel(); } };
+})();

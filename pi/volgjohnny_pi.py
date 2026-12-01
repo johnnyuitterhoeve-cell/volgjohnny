@@ -1213,6 +1213,18 @@ def zet_reisfoto_plek(repo, reis_naam, bestand, lat, lng):
     return foto
 
 
+def zet_fototekst(repo, bestand, tekst):
+    """Nieuw onderschrift vanaf de site (binnen `slot`, na een pull). Pusht niet. Geeft de foto terug."""
+    for lijst_pad in sorted((repo / 'fotos').glob('*.json')):
+        lijst = lees_json(lijst_pad, None)
+        foto = next((f for f in (lijst or {}).get('fotos', []) if f.get('bestand') == bestand), None)
+        if foto:
+            foto['tekst'] = str(tekst or '').strip()[:500]
+            schrijf_json(lijst_pad, lijst)
+            return foto
+    raise ValueError('die foto staat niet (meer) op de site')
+
+
 def haal_reisfoto_weg(repo, sleutel):
     """Haalt de foto met deze bron weg (binnen `slot`). Pusht niet. True als er iets weg is."""
     for lijst_pad in (repo / 'fotos').glob('*.json'):
@@ -1562,7 +1574,17 @@ def verwerk_inbox(inst):
         if stam not in status.get('inbox_klaar', []):
             try:
                 naam = (m.get('attachment') or {}).get('name', '').lower()
-                if meta.get('actie') == 'plek':
+                if meta.get('actie') == 'tekst':
+                    repo = Path(os.path.expanduser(inst['repo']))
+                    try:
+                        with slot:
+                            git(repo, 'pull', '--rebase', '--autostash', controleer=False)
+                            foto = zet_fototekst(repo, meta.get('bestand'), meta.get('tekst'))
+                            bewaar_en_push(repo, ['fotos'], 'Tekst bij foto aangepast')
+                        ntfy_stuur(inst, f"app:{stam}", 'Tekst opgeslagen.' if foto['tekst'] else 'Tekst weggehaald.')
+                    except ValueError as e:
+                        ntfy_stuur(inst, f"app:{stam}", f"Tekst niet opgeslagen: {e}.", tags='warning')
+                elif meta.get('actie') == 'plek':
                     repo = Path(os.path.expanduser(inst['repo']))
                     try:
                         with slot:
