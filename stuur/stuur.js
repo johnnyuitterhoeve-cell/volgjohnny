@@ -258,6 +258,26 @@
     return window.confirm('De laatst geplaatste foto weer van de site halen?');
   }
 
+  // ---------------------------------------------------------------- ben ik live? (zelfde bron als de site)
+  var LIVE_URL = 'https://script.google.com/macros/s/AKfycbzcBnyV376SO_-_Hg8-GMpIrOOg2_t5mL4VVxR1YcaxaGQETP3gK6xpf7CbVyvtMF0M/exec?format=json';
+  function kijkLive() {
+    fetch(LIVE_URL, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (r) {
+      var nu = r && r.actief && r.nu;
+      var geleden = nu ? (Date.now() - nu.timestamp) / 60000 : Infinity;
+      var live = geleden <= 10;
+      $('livestatus').className = 'livestatus' + (live ? ' livestatus--live' : '');
+      $('livestatus-tekst').textContent = live
+        ? 'Je bent live: ' + (nu.distance / 1000).toFixed(1).replace('.', ',') + ' km' + (geleden >= 2 ? ', laatst gezien ' + Math.round(geleden) + ' min geleden' : '') + '.'
+        : 'Nog niet live. Start je rit op de Bryton; binnen een minuut staat hier dat je live bent.';
+    }).catch(function () {
+      $('livestatus').className = 'livestatus';
+      $('livestatus-tekst').textContent = 'Kan nu niet zien of je live bent (geen verbinding).';
+    });
+  }
+  kijkLive();
+  setInterval(function () { if (!document.hidden) kijkLive(); }, 30000);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) kijkLive(); });
+
   // ---------------------------------------------------------------- ik ga fietsen: live-link delen
   var vandaagActief = null;
   $('deel-link').addEventListener('click', function () {

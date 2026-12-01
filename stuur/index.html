@@ -62,6 +62,11 @@
   .dagen { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; margin: 4px 0 6px; }
   .dagen button { font: 600 15px var(--tekst); color: var(--zee); background: var(--wit); border: 2px solid #C9D3CF; border-radius: 10px; padding: 8px 0; cursor: pointer; }
   .route-nu { font-weight: 600; color: var(--zee); }
+  .livestatus { display: flex; gap: 10px; align-items: center; font-weight: 600; }
+  .kaartje .livestatus { color: var(--zee); }
+  .livestatus__stip { flex: none; width: 14px; height: 14px; border-radius: 50%; background: #B9C4C0; }
+  .livestatus--live .livestatus__stip { background: var(--route); box-shadow: 0 0 0 0 rgba(240,86,29,.6); animation: puls 1.6s infinite; }
+  @keyframes puls { 70% { box-shadow: 0 0 0 10px rgba(240,86,29,0); } 100% { box-shadow: 0 0 0 0 rgba(240,86,29,0); } }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -91,6 +96,7 @@
   <section id="stuur-vak" hidden>
     <div class="kaartje">
       <h2>Ik ga fietsen</h2>
+      <p class="livestatus" id="livestatus"><span class="livestatus__stip"></span><span id="livestatus-tekst">Even kijken of je live bent…</span></p>
       <p>Deel de link naar je live rit, bijvoorbeeld in WhatsApp.</p>
       <button class="knop knop--groot" id="deel-link" type="button">Deel mijn live-link</button>
       <p class="klein" id="deel-antwoord" style="margin: 8px 0 0;" hidden></p>
@@ -139,6 +145,6 @@
   </div>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
-<script src="stuur.js?v=5"></script>
+<script src="stuur.js?v=6"></script>
 </body>
 </html>
