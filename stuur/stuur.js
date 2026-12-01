@@ -278,7 +278,7 @@
 
   // ---------------------------------------------------------------- start
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.register('sw.js', { scope: './' }).catch(function () {});
+    navigator.serviceWorker.register('../sw.js').catch(function () {});
   }
   toonSleutel(!leesSleutel());
   haalGedeeld().then(werkBij);

@@ -47,8 +47,8 @@ Privacy: rond je huis knipt de Pi alles weg (privacyzone).
 
 2. FOTO'S
 ---------
-Via de app "Stuur foto" (telefoon, overal)
-  - In je Galerij: foto('s) kiezen > Delen > Stuur foto. Je kunt er per foto
+Via de Volg Johnny-app (telefoon, overal)
+  - In je Galerij: foto('s) kiezen > Delen > Volg Johnny. Je kunt er per foto
     een tekstje bij typen: dat wordt het onderschrift op de site. Tik op
     Versturen. Na een halve minuut zie je in de app waar de foto staat.
   - Tijdens een rit: de foto komt op de plek waar je op dat moment fietste
@@ -59,7 +59,7 @@ Via de app "Stuur foto" (telefoon, overal)
   - Het originele bestand gaat mee, tot 40 MB. Via WhatsApp gaan datum en
     plek verloren, dus deel altijd vanuit de Galerij.
   - "Laatste foto weghalen" (onderaan in de app) = de laatste foto gaat weer weg.
-  - Een GPX delen naar Stuur foto kan ook (= route, net als via ntfy).
+  - Een GPX delen naar Volg Johnny kan ook (= route, net als via ntfy).
   - ntfy werkt ook nog voor foto's, maar alleen tot 2 MB.
 
 Achteraf foto's bij een reis (pc): map Foto's

@@ -24,5 +24,26 @@
       "type": "image/png",
       "purpose": "maskable"
     }
-  ]
+  ],
+  "share_target": {
+    "action": "stuur/ontvang",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "files": [
+        {
+          "name": "bestanden",
+          "accept": [
+            "image/*",
+            ".jpg",
+            ".jpeg",
+            ".gpx",
+            "application/gpx+xml"
+          ]
+        }
+      ]
+    }
+  }
 }

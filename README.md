@@ -87,8 +87,8 @@ De dienst `pi/volgjohnny_pi.py` draait op de Pi (systemd `volgjohnny.service`) e
 - Binnen de privacyzone: foto wel online, zonder plek. Tekstje `verwijder laatste foto` haalt de laatste weer weg.
 - Site: `js/fotoboek.js` — fotootjes op de kaart, fotostrip en grote weergave, op de live pagina (huidige rit) en op elke ritpagina.
 
-## Foto's via de app "Stuur foto" (aanbevolen)
-- Aparte kleine PWA op `/stuur/` (niet gelinkt, noindex) met een Web Share Target: Galerij → Delen → Stuur foto. `stuur/sw.js` vangt de gedeelde bestanden op (cache `vj-gedeeld`), `stuur/stuur.js` zet ze met de GitHub-API in de PRIVÉ repo `johnnyuitterhoeve-cell/volgjohnny-inbox`: eerst `inbox/<id>.<ext>`, dan `inbox/<id>.json` (`naam`, `tekst`, `verzonden`, `type`).
+## Foto's via de Volg Johnny-app (aanbevolen)
+- Web Share Target in de gewone app-manifest (een aparte PWA op /stuur/ kon niet: Chrome zag hem als al geïnstalleerd binnen de hoofdapp). Galerij → Delen → Volg Johnny. De root-`sw.js` vangt de gedeelde bestanden op (cache `vj-gedeeld`), `stuur/stuur.js` zet ze met de GitHub-API in de PRIVÉ repo `johnnyuitterhoeve-cell/volgjohnny-inbox`: eerst `inbox/<id>.<ext>`, dan `inbox/<id>.json` (`naam`, `tekst`, `verzonden`, `type`).
 - De Pi (`bewaak_inbox`, elke 20 s) verwerkt dat als een ntfy-bericht (foto of GPX/route-tekstje), schrijft het antwoord naar `uitslag/<id>.json` (de pagina toont het en gooit het weg) en verwijdert de inbox-bestanden. Halve uploads en oude antwoorden gaan na een dag weg.
 - Sleutel: fine-grained GitHub-token, alleen die ene repo, Contents lezen/schrijven. Op de Pi als `"inbox_token"` (instellen met `bash ~/volgjohnny/pi/inbox.sh`), op de telefoon in localStorage van de app. Nooit in deze repo.
 
