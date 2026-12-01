@@ -258,6 +258,20 @@
     return window.confirm('De laatst geplaatste foto weer van de site halen?');
   }
 
+  // ---------------------------------------------------------------- ik ga fietsen: live-link delen
+  var vandaagActief = null;
+  $('deel-link').addEventListener('click', function () {
+    var route = vandaagActief && vandaagActief.modus === 'route' ? routes.filter(function (r) { return r.naam === vandaagActief.route; })[0] : null;
+    var tekst = 'Ik ga fietsen! Volg me live op de kaart:' +
+      (route ? ' vandaag ' + route.titel + (vandaagActief.dag ? ' (dag ' + vandaagActief.dag + ')' : ' (' + Math.round(route.km) + ' km)') + '.' : '');
+    var url = 'https://volgjohnny.nl/';
+    if (navigator.share) {
+      navigator.share({ title: 'Volg Johnny', text: tekst, url: url }).catch(function () {});
+    } else {
+      window.open('https://wa.me/?text=' + encodeURIComponent(tekst + ' ' + url), '_blank');
+    }
+  });
+
   // ---------------------------------------------------------------- route vandaag: knoppen i.p.v. tekstjes
   var routes = [];
   function vandaag() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -271,6 +285,7 @@
       // eerst de vaste rondjes en wat nog gereden moet worden, gereden routes onderaan
       routes.sort(function (a, b) { return (a.gereden - b.gereden) || (b.vast - a.vast) || (a.naam < b.naam ? 1 : -1); });
       var actief = uit[1] && uit[1].datum === vandaag() ? uit[1] : { modus: 'auto' };
+      vandaagActief = actief;
       toonRoutes(actief);
     });
   }
@@ -278,6 +293,7 @@
   function titelVan(naam) { var r = routes.filter(function (x) { return x.naam === naam; })[0]; return r ? r.titel : naam; }
 
   function toonRoutes(actief) {
+    vandaagActief = actief;
     $('route-nu').innerHTML = '';
     var nu = document.createElement('span'); nu.className = 'route-nu';
     nu.textContent = actief.modus === 'uit' ? 'Nu: geen route.' :
