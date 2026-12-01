@@ -8,12 +8,13 @@
    "h": 2000,
    "tijd": "2026-08-19T10:53",
    "dag": 5,
-   "km": null,
-   "lat": null,
-   "lng": null,
-   "hoogte": null,
+   "km": 425.864,
+   "lat": 45.07209,
+   "lng": 7.05345,
+   "hoogte": 2183,
    "tekst": "Boven!",
-   "bron": "map:Fuck the Alps!/20260819_105326.jpg"
+   "bron": "map:Fuck the Alps!/20260819_105326.jpg",
+   "plek_uit_gpx": true
   },
   {
    "bestand": "fotos/fuck-the-alps/20260827_141750.jpg",
@@ -36,12 +37,13 @@
    "h": 2000,
    "tijd": "2026-08-31T11:15",
    "dag": 17,
-   "km": null,
-   "lat": null,
-   "lng": null,
-   "hoogte": null,
+   "km": 1377.615,
+   "lat": 45.07735,
+   "lng": 6.05362,
+   "hoogte": 1278,
    "tekst": "Rode fiets",
-   "bron": "map:Fuck the Alps!/20260831_111529.jpg"
+   "bron": "map:Fuck the Alps!/20260831_111529.jpg",
+   "plek_uit_gpx": true
   }
  ]
 }
