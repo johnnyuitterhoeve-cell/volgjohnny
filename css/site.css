@@ -504,3 +504,4 @@ a { color: inherit; }
 .bewerk__melding { margin: 8px 0 0; font-size: 14px; color: #F7B08E; }
 .lichtbak--bewerk img { max-height: 34vh; }
 .lichtbak--bewerk .lichtbak__pijl { display: none; }
+.stuurknop { position: fixed; right: 16px; top: calc(72px + env(safe-area-inset-top)); z-index: 900; width: 48px; height: 48px; border-radius: 50%; background: var(--route); color: var(--wit); display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(18,59,70,.3); }

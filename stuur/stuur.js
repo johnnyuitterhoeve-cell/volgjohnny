@@ -73,7 +73,7 @@
       if (r.ok) {
         if (!bewaarSleutel(s)) { fout($('sleutel-fout'), 'Deze browser kan niets bewaren (privévenster?). Open de app gewoon.'); return; }
         toonSleutel(false);
-        laadZonder();
+        laadZonder(); laadRoutes();
       } else if (r.status === 404) {
         fout($('sleutel-fout'), 'De sleutel kan niet bij de inbox. Heb je bij "Repository access" de inbox gekozen?');
       } else {
@@ -258,6 +258,89 @@
     return window.confirm('De laatst geplaatste foto weer van de site halen?');
   }
 
+  // ---------------------------------------------------------------- route vandaag: knoppen i.p.v. tekstjes
+  var routes = [];
+  function vandaag() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+
+  function laadRoutes() {
+    Promise.all([
+      fetch('../routes/routes.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; }),
+      fetch('../routes/actief.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+    ]).then(function (uit) {
+      routes = (uit[0] || []).filter(function (r) { return !r.voorbeeld; });
+      // eerst de vaste rondjes en wat nog gereden moet worden, gereden routes onderaan
+      routes.sort(function (a, b) { return (a.gereden - b.gereden) || (b.vast - a.vast) || (a.naam < b.naam ? 1 : -1); });
+      var actief = uit[1] && uit[1].datum === vandaag() ? uit[1] : { modus: 'auto' };
+      toonRoutes(actief);
+    });
+  }
+
+  function titelVan(naam) { var r = routes.filter(function (x) { return x.naam === naam; })[0]; return r ? r.titel : naam; }
+
+  function toonRoutes(actief) {
+    $('route-nu').innerHTML = '';
+    var nu = document.createElement('span'); nu.className = 'route-nu';
+    nu.textContent = actief.modus === 'uit' ? 'Nu: geen route.' :
+      actief.modus === 'route' ? 'Nu vast: ' + titelVan(actief.route) + (actief.dag ? ', dag ' + actief.dag : '') + '.' :
+      'Nu: de site kiest zelf de route die je rijdt.';
+    $('route-nu').appendChild(nu);
+    $('route-nu').appendChild(document.createTextNode(' Kies hieronder een route om hem vast te zetten (alleen vandaag).'));
+    var lijst = $('route-lijst');
+    lijst.textContent = '';
+    routes.forEach(function (r) {
+      var knop = document.createElement('button');
+      knop.type = 'button'; knop.className = 'routeknop';
+      knop.setAttribute('aria-pressed', String(actief.modus === 'route' && actief.route === r.naam));
+      var naam = document.createElement('span'); naam.textContent = r.titel;
+      var info = document.createElement('small');
+      info.textContent = (r.dagen > 1 ? r.dagen + ' dagen · ' : '') + Math.round(r.km) + ' km' + (r.vast ? ' · vast' : '') + (r.gereden ? ' · gereden' : '');
+      knop.appendChild(naam); knop.appendChild(info);
+      lijst.appendChild(knop);
+      knop.addEventListener('click', function () {
+        if (r.dagen > 1) {                       // reis: eerst de dag kiezen
+          var open = knop.nextElementSibling && knop.nextElementSibling.className === 'dagen';
+          [].forEach.call(lijst.querySelectorAll('.dagen'), function (d) { d.remove(); });
+          if (open) return;
+          var dagen = document.createElement('div'); dagen.className = 'dagen';
+          for (var i = 1; i <= r.dagen; i++) (function (d) {
+            var b = document.createElement('button'); b.type = 'button'; b.textContent = 'Dag ' + d;
+            b.addEventListener('click', function () { stuurOpdracht('rijd ' + r.naam + ' dag ' + d); });
+            dagen.appendChild(b);
+          })(i);
+          knop.insertAdjacentElement('afterend', dagen);
+        } else {
+          stuurOpdracht('rijd ' + r.naam);
+        }
+      });
+    });
+  }
+
+  [].forEach.call(document.querySelectorAll('[data-opdracht]'), function (b) {
+    b.addEventListener('click', function () { stuurOpdracht(b.getAttribute('data-opdracht')); });
+  });
+
+  function stuurOpdracht(tekst) {
+    var knoppen = document.querySelectorAll('#route-vak button');
+    var antw = $('route-antwoord');
+    [].forEach.call(knoppen, function (b) { b.disabled = true; });
+    antw.hidden = false; antw.textContent = 'Versturen…';
+    var id = nieuwId();
+    zet('inbox/' + id + '.json', tekstBase64(JSON.stringify({ tekst: tekst, verzonden: Date.now() })), 'route ' + id).then(function () {
+      antw.textContent = 'Verstuurd. Even wachten op de Pi…';
+      wachtOpAntwoord(id, function (a) {
+        [].forEach.call(knoppen, function (b) { b.disabled = false; });
+        antw.textContent = a ? a.tekst : 'Verstuurd. De Pi past het aan zodra hij het bericht ophaalt.';
+        if (a && a.ok) {                         // meteen tonen; de site zelf is na een minuut bij
+          var m = /^rijd (\S+)(?: dag (\d+))?$/.exec(tekst);
+          toonRoutes(tekst === 'geen route' ? { modus: 'uit' } : m ? { modus: 'route', route: m[1], dag: m[2] ? +m[2] : null } : { modus: 'auto' });
+        }
+      });
+    }).catch(function (e) {
+      [].forEach.call(knoppen, function (b) { b.disabled = false; });
+      antw.textContent = e.message || 'Geen verbinding.';
+    });
+  }
+
   // ---------------------------------------------------------------- reisfoto's zonder plek: zelf aantikken
   var gedaan = {};                                   // deze sessie al een plek gegeven
   function laadZonder() {
@@ -389,6 +472,6 @@
     navigator.serviceWorker.register('../sw.js').catch(function () {});
   }
   toonSleutel(!leesSleutel());
-  if (leesSleutel()) laadZonder();
+  if (leesSleutel()) { laadZonder(); laadRoutes(); }
   haalGedeeld().then(werkBij);
 })();

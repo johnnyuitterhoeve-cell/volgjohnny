@@ -34,13 +34,12 @@ Map Vast
     "Clubrondje (zaterdag).gpx" of "(za)" of "(za, zo)".
 
 Onderweg, via de telefoon
-  - GPX delen naar je route-topic in ntfy = online, net als in de map.
-  - Tekstjes naar het route-topic (gelden alleen vandaag):
-      rijd clubrondje       deze route vastzetten
-      rijd alpen dag 3      reis vastzetten op dag 3
-      dag 4                 andere dag van de reis
-      geen route            geen route tonen
-      automatisch           de site kiest weer zelf
+  - Op volgjohnny.nl staat bij jou rechtsboven een oranje camera-knop. Daar
+    kies je onder "Route vandaag" met een tik welke route je rijdt (geldt
+    alleen vandaag), "Geen route" of "Site kiest zelf". Bij een reis tik je
+    daarna de dag aan. Tekstjes onthouden hoeft niet meer.
+  - Een GPX delen naar Volg Johnny = online, net als in de map.
+  - (De oude ntfy-tekstjes, zoals "rijd clubrondje", werken ook nog.)
 
 Privacy: rond je huis knipt de Pi alles weg (privacyzone).
 

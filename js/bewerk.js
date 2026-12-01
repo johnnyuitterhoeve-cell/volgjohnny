@@ -93,5 +93,13 @@
     });
   }
 
+  // Alleen voor Johnny: ronde knop rechtsonder naar de stuurpagina (foto's, route vandaag)
+  if (document.getElementById('tabs') && sleutel() && !document.querySelector('.stuurknop')) {
+    var a = document.createElement('a');
+    a.href = 'stuur/'; a.className = 'stuurknop'; a.setAttribute('aria-label', 'Foto of route sturen');
+    a.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg>';
+    document.body.appendChild(a);
+  }
+
   window.VJBewerk = { zetIn: zetIn, actief: function () { return !!sleutel(); } };
 })();

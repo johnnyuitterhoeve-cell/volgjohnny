@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Foto naar Volg Johnny</title>
+<title>Sturen naar Volg Johnny</title>
 <meta name="robots" content="noindex, nofollow">
 <meta name="theme-color" content="#123B46">
 <link rel="manifest" href="../manifest.webmanifest">
@@ -12,7 +12,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="../css/site.css?v=44">
+<link rel="stylesheet" href="../css/site.css?v=45">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
   .stuur { max-width: 640px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom)); }
@@ -54,6 +54,14 @@
   .plekker__kaart { flex: 1; min-height: 0; }
   .plekker__voet { padding: 10px 16px calc(12px + env(safe-area-inset-bottom)); display: flex; gap: 10px; }
   .plekker__voet .knop { flex: 1; }
+  .routes { display: grid; gap: 8px; margin-top: 10px; }
+  .routeknop { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; text-align: left; font: 600 16px var(--tekst); color: var(--zee); background: var(--slik); border: 2px solid transparent; border-radius: 12px; padding: 12px 14px; cursor: pointer; }
+  .routeknop small { font-weight: 500; color: var(--grijs); font-size: 13px; white-space: nowrap; }
+  .routeknop[aria-pressed="true"] { border-color: var(--zee); background: var(--wit); }
+  .routeknop:disabled { opacity: .55; cursor: default; }
+  .dagen { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; margin: 4px 0 6px; }
+  .dagen button { font: 600 15px var(--tekst); color: var(--zee); background: var(--wit); border: 2px solid #C9D3CF; border-radius: 10px; padding: 8px 0; cursor: pointer; }
+  .route-nu { font-weight: 600; color: var(--zee); }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -62,8 +70,8 @@
   <div class="stuur__kop">
     <img src="icoon-192.png" alt="" width="48" height="48">
     <div>
-      <h1>Foto naar Volg Johnny</h1>
-      <p>Foto's en tekstjes naar volgjohnny.nl</p>
+      <h1>Sturen</h1>
+      <p>Foto's en je route van vandaag naar volgjohnny.nl</p>
     </div>
   </div>
 
@@ -87,10 +95,20 @@
         <label class="knop knop--licht" for="kies">Foto's kiezen</label>
         <input id="kies" type="file" multiple hidden>
       </div>
-      <p class="klein" id="kies-tip" style="margin: 10px 0 0;">Tip: deel foto's vanuit je Galerij → <strong>Stuur foto</strong>. Een tekstje bij een foto wordt het onderschrift op de site.</p>
+      <p class="klein" id="kies-tip" style="margin: 10px 0 0;">Tip: deel foto's vanuit je Galerij → <strong>Volg Johnny</strong>. Een tekstje bij een foto wordt het onderschrift op de site.</p>
     </div>
     <button class="knop knop--groot" id="verstuur" type="button" hidden>Versturen</button>
     <p class="melding" id="stuur-fout" hidden></p>
+    <div class="kaartje" id="route-vak" style="margin-top: 14px;">
+      <h2>Route vandaag</h2>
+      <p id="route-nu">Even kijken…</p>
+      <div class="rij">
+        <button class="knop knop--licht" type="button" data-opdracht="automatisch">Site kiest zelf</button>
+        <button class="knop knop--licht" type="button" data-opdracht="geen route">Geen route</button>
+      </div>
+      <div class="routes" id="route-lijst"></div>
+      <p class="klein" id="route-antwoord" style="margin: 10px 0 0;" hidden></p>
+    </div>
     <div class="kaartje" id="zonder-vak" hidden style="margin-top: 14px;">
       <h2>Nog zonder plek op de kaart</h2>
       <p>Bij deze reisfoto's zat geen GPS. Tik op een foto en daarna op de route, waar je hem maakte.</p>
@@ -115,6 +133,6 @@
   </div>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
-<script src="stuur.js?v=3"></script>
+<script src="stuur.js?v=4"></script>
 </body>
 </html>
