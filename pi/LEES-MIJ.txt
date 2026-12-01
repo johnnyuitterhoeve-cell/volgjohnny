@@ -6,6 +6,16 @@ Deze map hoort bij volgjohnny.nl. Wat je hier neerzet, komt vanzelf op de site
 weggegooide bestanden nog even in de verborgen map .prullenbak.
 Je krijgt na elke actie een berichtje in de ntfy-app.
 
+Stand: 1 december 2026.
+
+In het kort
+  - Alles doe je nu via de Volg Johnny-app op je telefoon (de oranje
+    camera-knop op volgjohnny.nl, of volgjohnny.nl/stuur/): foto's sturen,
+    de route van vandaag kiezen, je live-link delen en "met de club" aanzetten.
+  - De ntfy-app gebruik je alleen nog om berichtjes van de Pi te lezen
+    ("Foto geplaatst", "Route staat online"). De oude manieren via ntfy
+    werken nog als reserve.
+
 Deze uitleg wordt door de Pi bijgehouden: aanpassen heeft geen zin, hij wordt
 weer overschreven.
 
@@ -34,16 +44,26 @@ Map Vast
     "Clubrondje (zaterdag).gpx" of "(za)" of "(za, zo)".
 
 Onderweg, via de telefoon
-  - Op volgjohnny.nl staat bij jou rechtsboven een oranje camera-knop. Daar
+  - Op volgjohnny.nl staat bij jou rechtsboven een oranje camera-knop. Die
+    zie alleen jij (op je eigen telefoon). Daar
     kies je onder "Route vandaag" met een tik welke route je rijdt (geldt
     alleen vandaag), "Geen route" of "Site kiest zelf". Bij een reis tik je
     daarna de dag aan. Tekstjes onthouden hoeft niet meer.
   - Een gekozen route krijgt voorrang en staat er meteen als je erop rijdt.
     Rijd je toch iets anders (meer dan 10 km ernaast), dan kiest de site
     vanzelf je andere route.
-  - Met de club (TCA)? Zet in de app "Ik rijd met de club" aan. Ben je dan
-    live, dan staat "TCA is live" op tcarendskerke.nl. Geldt alleen vandaag.
-    (Via ntfy kan ook: "club aan" / "club uit".)
+
+Ik ga fietsen (bovenaan in de app)
+  - Je ziet meteen of je live bent: "Je bent live: 12,3 km" (groen stipje)
+    of "Nog niet live". Start je rit op de Bryton; binnen een minuut staat
+    er dat je live bent.
+  - "Deel mijn live-link": stuurt "Ik ga fietsen! Volg me live op de kaart"
+    met de link, bijvoorbeeld in WhatsApp. Heb je een route gekozen, dan
+    gaat die mee.
+  - "Ik rijd met de club (TCA)": zet hem aan als je met de club rijdt. Ben je
+    dan live, dan staat er bovenaan op tcarendskerke.nl een balk "TCA is
+    live" met een link naar je kaart. Geldt alleen vandaag; morgen staat hij
+    vanzelf weer uit. (Via ntfy kan ook: "club aan" / "club uit".)
   - Een GPX delen naar Volg Johnny = online, net als in de map.
   - (De oude ntfy-tekstjes, zoals "rijd clubrondje", werken ook nog.)
 
@@ -65,7 +85,8 @@ Via de Volg Johnny-app (telefoon, overal)
     plek verloren, dus deel altijd vanuit de Galerij.
   - "Laatste foto weghalen" (onderaan in de app) = de laatste foto gaat weer weg.
   - Een GPX delen naar Volg Johnny kan ook (= route, net als via ntfy).
-  - ntfy werkt ook nog voor foto's, maar alleen tot 2 MB.
+  - ntfy werkt ook nog voor foto's, maar alleen tot 2 MB. Gebruik liever
+    de app.
 
 Tekst bij een foto zetten of aanpassen (het makkelijkst)
   - Open de foto op volgjohnny.nl (tik erop, dan wordt hij groot). Onder de
@@ -98,3 +119,24 @@ Goed om te weten
     cameragegevens. Je originelen blijven hier op de Pi.
   - Foto's binnen de privacyzone rond huis krijgen geen plek op de kaart.
   - Alles op volgjohnny.nl is openbaar: let op wie er op je foto's staat.
+
+
+3. MELDINGEN (ntfy)
+-------------------
+  - De ntfy-app is er nu vooral voor berichtjes van de Pi: "Foto geplaatst
+    bij km 23,4", "Route staat online", "Route verhuisd naar Gereden", of
+    dat er iets misging.
+  - Je geheime ntfy-topics en de sleutel van de app staan alleen op de Pi
+    (in ~/volgjohnny-instellingen.json) en in de app op je telefoon. Nooit
+    delen of online zetten.
+
+
+4. ALS ER IETS NIET WERKT
+-------------------------
+  - Na een aanpassing aan de Pi (of als deze uitleg niet klopt met de site):
+    op de Pi  bash ~/volgjohnny/pi/installeer.sh
+  - Logboek bekijken:  tail -20 ~/volgjohnny-data/volgjohnny.log
+  - Geen live kaart na de start: de Bryton-mail kwam niet. Deel de rit in de
+    Bryton-app via Gmail naar jezelf.
+  - Een backup van alles staat op GitHub als tak "backup-<datum>" in de
+    repo's volgjohnny en Projecten (vraag Claude om een nieuwe).
