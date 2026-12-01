@@ -38,6 +38,9 @@ Onderweg, via de telefoon
     kies je onder "Route vandaag" met een tik welke route je rijdt (geldt
     alleen vandaag), "Geen route" of "Site kiest zelf". Bij een reis tik je
     daarna de dag aan. Tekstjes onthouden hoeft niet meer.
+  - Een gekozen route krijgt voorrang en staat er meteen als je erop rijdt.
+    Rijd je toch iets anders (meer dan 10 km ernaast), dan kiest de site
+    vanzelf je andere route.
   - Een GPX delen naar Volg Johnny = online, net als in de map.
   - (De oude ntfy-tekstjes, zoals "rijd clubrondje", werken ook nog.)
 

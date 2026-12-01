@@ -10,8 +10,9 @@
  *  - Een route verschijnt pas als je er minstens 3 km op hebt gereden. Passen er meer even goed (zelfde
  *    wegen), dan voorlopig de nieuwste; wisselen zodra je bij een splitsing een andere kant op gaat.
  *  - Afwijken (koffie, omleiding) laat de route staan; pas na meer dan 10 km naast de route valt hij af.
- *  - routes/actief.json (tekstjes naar de Pi: "rijd clubrondje", "dag 3", "geen route") geldt alleen
- *    op de dag zelf.
+ *  - routes/actief.json (knoppen op /stuur/ of tekstjes: "rijd clubrondje", "dag 3", "geen route") geldt
+ *    alleen op de dag zelf. Een vastgezette route is een voorkeur: hij verschijnt meteen zodra je erop
+ *    rijdt (zonder 3 km), maar rijd je iets anders, dan kiest de site gewoon uit je andere routes.
  */
 (function () {
   var BINNEN = 300;          // m: zo dicht bij de route telt als 'op de route'
@@ -82,7 +83,7 @@
       var wd = weekdag();
       var keuze = lijst.filter(function (r) {
         if (r.voorbeeld) return false;
-        if (actief && actief.modus === 'route') return r.naam === actief.route;
+        if (actief && actief.modus === 'route' && r.naam === actief.route) return true;   // vastgezet: ook als hij gereden is
         if (actief && actief.modus === 'uit') return false;
         if (r.gereden) return false;
         if (r.vast) return !r.weekdagen || r.weekdagen.indexOf(wd) >= 0;
@@ -96,8 +97,11 @@
           routeCache[sleutel] = route;
           var uit = [];
           route.dagen.forEach(function (d, i) {
-            if (actief && actief.dag && i !== actief.dag - 1) return;
-            uit.push(maakKandidaat(r, route, i));
+            var vast = actief && actief.modus === 'route' && r.naam === actief.route;
+            if (vast && actief.dag && i !== actief.dag - 1) return;
+            var k = maakKandidaat(r, route, i);
+            k.voorkeur = !!vast;
+            uit.push(k);
           });
           return uit;
         }).catch(function () { return []; });
@@ -162,9 +166,12 @@
   function kies() {
     var geldig = kandidaten.filter(function (k) {
       var st = vergelijk(k);
-      return st.laatst != null && st.naast <= KWIJT && (st.op >= MIN_OP || (actief && actief.modus === 'route'));
+      return st.laatst != null && st.naast <= KWIJT && (st.op >= MIN_OP || k.voorkeur);
     });
     if (!geldig.length) return null;
+    // vastgezette route gaat voor zolang je erop zit; ben je hem kwijt, dan kiest de site zelf uit de rest
+    var voorkeur = geldig.filter(function (k) { return k.voorkeur; });
+    if (voorkeur.length) return voorkeur.indexOf(gekozen) >= 0 ? gekozen : voorkeur[0];
     geldig.sort(function (a, b) { return b.stand.op - a.stand.op; });
     var top = geldig[0].stand.op;
     var gelijk = geldig.filter(function (k) { return k.stand.op >= top - GELIJK; });
