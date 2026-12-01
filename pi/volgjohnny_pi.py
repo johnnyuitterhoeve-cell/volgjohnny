@@ -624,6 +624,18 @@ def verwerk_route(inst, topic, m):
         status = lees_json(STATUS, {})
         tot_vanavond = ' (tot het eind van de dag).'
         rijd = re.fullmatch(r'rijd\s+(.+?)(?:\s+dag\s*(\d+))?', commando)
+        if commando in ('club aan', 'club uit', 'met de club', 'tca aan', 'tca uit'):
+            aan = commando in ('club aan', 'met de club', 'tca aan')
+            club = {'club': aan, 'datum': datetime.now().strftime('%Y-%m-%d')}    # tcarendskerke.nl leest dit
+            with slot:
+                git(repo, 'pull', '--rebase', '--autostash', controleer=False)
+                schrijf_json(repo / 'club.json', club)
+                bewaar_en_push(repo, ['club.json'], f"Club: {'aan' if aan else 'uit'}")
+            antwoord = ('Je rijdt vandaag met de club: zodra je live bent, staat "TCA is live" op tcarendskerke.nl.'
+                        if aan else 'Club staat uit: op tcarendskerke.nl staat geen live-melding.')
+            log(antwoord)
+            ntfy_stuur(inst, topic, antwoord)
+            return
         if commando in ('geen route', 'route uit', 'uit'):
             actief = {'modus': 'uit'}
             antwoord = 'Geplande route staat uit' + tot_vanavond + ' Stuur "automatisch" om hem eerder weer aan te zetten.'
@@ -1517,7 +1529,7 @@ def luister_telegram(inst):
                     m = telegram_naar_ntfy(inst, msg)
                     if msg.get('photo') and not msg.get('document'):
                         m['comprimeerd'] = True
-                    route_tekst = not m.get('attachment') and re.match(r'(?i)^(rijd\s|geen route|route uit|uit$|dag\s*\d|automatisch)', tekst)
+                    route_tekst = not m.get('attachment') and re.match(r'(?i)^(rijd\s|geen route|route uit|uit$|dag\s*\d|automatisch|club |met de club|tca )', tekst)
                     if route_tekst or str((m.get('attachment') or {}).get('name', '')).lower().endswith('.gpx'):
                         verwerk_route(inst, f"telegram:{chat}", m)     # GPX naar de bot = route, net als het route-topic
                     else:
@@ -1641,7 +1653,7 @@ def verwerk_inbox(inst):
                                    " Over een paar minuten staat hij op de kaart.")
                     except ValueError as e:
                         ntfy_stuur(inst, f"app:{stam}", f"Plek niet opgeslagen: {e}.", tags='warning')
-                elif naam.endswith('.gpx') or (not bestand and re.match(r'(?i)^(rijd\s|geen route|route uit|dag\s*\d|automatisch)', m['message'])):
+                elif naam.endswith('.gpx') or (not bestand and re.match(r'(?i)^(rijd\s|geen route|route uit|dag\s*\d|automatisch|club |met de club|tca )', m['message'])):
                     verwerk_route(inst, f"app:{stam}", m)
                 elif bestand or m['message']:
                     verwerk_foto(inst, f"app:{stam}", m)

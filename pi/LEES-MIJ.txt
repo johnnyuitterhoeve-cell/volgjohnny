@@ -41,6 +41,9 @@ Onderweg, via de telefoon
   - Een gekozen route krijgt voorrang en staat er meteen als je erop rijdt.
     Rijd je toch iets anders (meer dan 10 km ernaast), dan kiest de site
     vanzelf je andere route.
+  - Met de club (TCA)? Zet in de app "Ik rijd met de club" aan. Ben je dan
+    live, dan staat "TCA is live" op tcarendskerke.nl. Geldt alleen vandaag.
+    (Via ntfy kan ook: "club aan" / "club uit".)
   - Een GPX delen naar Volg Johnny = online, net als in de map.
   - (De oude ntfy-tekstjes, zoals "rijd clubrondje", werken ook nog.)
 

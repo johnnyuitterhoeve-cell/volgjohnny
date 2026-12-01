@@ -98,6 +98,8 @@ De dienst `pi/volgjohnny_pi.py` draait op de Pi (systemd `volgjohnny.service`) e
 
 - **Route vandaag met knoppen** op `/stuur/` (oranje camera-knop rechtsboven op de homepage, alleen met sleutel): leest `routes/routes.json` + `routes/actief.json`, stuurt `rijd <naam>[ dag N]`, `automatisch` of `geen route` als tekstbericht naar de inbox → `verwerk_route`.
 
+- **Met de club (TCA)**: `club.json` in de hoofdmap `{"club": true|false, "datum": "JJJJ-MM-DD"}`, gezet door de Pi bij tekst `club aan`/`club uit` (ntfy-route-topic of schakelaar op `/stuur/`). tcarendskerke.nl (WordPress-plugin tca-live.php) leest het elke minuut en toont "TCA is live" als club true, datum vandaag en Johnny live is. Vorm niet veranderen zonder die plugin aan te passen.
+
 ## Foto's via Telegram (aanbevolen, tot 20 MB)
 - ntfy.sh anoniem neemt maar 2 MB per bijlage; daarom een eigen Telegram-bot. Token alleen op de Pi (`"telegram_token"` in `~/volgjohnny-instellingen.json`), instellen met `bash ~/volgjohnny/pi/telegram.sh`. De eerste chat die `/start` stuurt wordt de eigenaar (`telegram_eigenaar` in status.json); andere chats worden genegeerd.
 - De Pi vraagt zelf op (`getUpdates`, long polling), er hoeft niets open te staan. Foto als bestand = met EXIF (ook reizen achteraf); gewone foto = zonder EXIF (verzendtijd, prima tijdens een rit). Bijschrift = onderschrift. GPX en route-tekstjes gaan naar dezelfde verwerking als het route-topic. Antwoorden komen in de chat.

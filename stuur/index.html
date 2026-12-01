@@ -99,7 +99,10 @@
       <p class="livestatus" id="livestatus"><span class="livestatus__stip"></span><span id="livestatus-tekst">Even kijken of je live bent…</span></p>
       <p>Deel de link naar je live rit, bijvoorbeeld in WhatsApp.</p>
       <button class="knop knop--groot" id="deel-link" type="button">Deel mijn live-link</button>
-      <p class="klein" id="deel-antwoord" style="margin: 8px 0 0;" hidden></p>
+      <button class="routeknop" id="club" type="button" aria-pressed="false" style="margin-top: 12px;">
+        <span>Ik rijd met de club (TCA)</span><small id="club-stand">uit</small>
+      </button>
+      <p class="klein" id="club-antwoord" style="margin: 8px 0 0;">Staat hij aan en ben je live, dan staat "TCA is live" op tcarendskerke.nl. Geldt alleen vandaag.</p>
     </div>
     <div class="kaartje">
       <div id="lijst"></div>
@@ -145,6 +148,6 @@
   </div>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
-<script src="stuur.js?v=6"></script>
+<script src="stuur.js?v=7"></script>
 </body>
 </html>

@@ -292,6 +292,33 @@
     }
   });
 
+  // ---------------------------------------------------------------- met de club (TCA): club.json voor tcarendskerke.nl
+  var clubAan = false;
+  function toonClub(aan) {
+    clubAan = aan;
+    $('club').setAttribute('aria-pressed', String(aan));
+    $('club-stand').textContent = aan ? 'aan' : 'uit';
+  }
+  function laadClub() {
+    fetch('../club.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (c) { toonClub(!!(c && c.club && c.datum === vandaag())); }).catch(function () {});
+  }
+  $('club').addEventListener('click', function () {
+    var knop = this, nieuw = !clubAan, id = nieuwId();
+    knop.disabled = true;
+    $('club-antwoord').textContent = 'Versturen…';
+    zet('inbox/' + id + '.json', tekstBase64(JSON.stringify({ tekst: nieuw ? 'club aan' : 'club uit', verzonden: Date.now() })), 'club ' + id)
+      .then(function () {
+        $('club-antwoord').textContent = 'Verstuurd. Even wachten op de Pi…';
+        wachtOpAntwoord(id, function (a) {
+          knop.disabled = false;
+          if (!a || a.ok) toonClub(nieuw);
+          $('club-antwoord').textContent = a ? a.tekst : 'Verstuurd. De Pi zet het door zodra hij het bericht ophaalt.';
+        });
+      })
+      .catch(function (e) { knop.disabled = false; $('club-antwoord').textContent = e.message || 'Geen verbinding.'; });
+  });
+
   // ---------------------------------------------------------------- route vandaag: knoppen i.p.v. tekstjes
   var routes = [];
   function vandaag() { var d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
@@ -508,6 +535,6 @@
     navigator.serviceWorker.register('../sw.js').catch(function () {});
   }
   toonSleutel(!leesSleutel());
-  if (leesSleutel()) { laadZonder(); laadRoutes(); }
+  if (leesSleutel()) { laadZonder(); laadRoutes(); laadClub(); }
   haalGedeeld().then(werkBij);
 })();
