@@ -93,10 +93,13 @@ async function kijkOfJohnnyVertrekt(env) {
   if (!r.actief || !m) return 'geen rit';
   const nu = r.nu || {};
   const begon = (nu.timestamp || 0) - ((nu.triptime || nu.ridetime || 0) * 1000);
-  // Bryton gebruikt één Live Track-link soms de hele dag: rit = link + begintijd (op 10 min afgerond)
-  const sessie = m[1] + '@' + Math.round(begon / 600000);
+  // Bryton gebruikt één Live Track-link soms de hele dag: rit = link + begintijd
+  const sessie = m[1] + '@' + begon;
   const vorige = await env.VJ.get('laatsteRit');
-  if (sessie === vorige) return 'al gemeld';
+  if (vorige) {
+    const [vid, vbegon] = vorige.split('@');
+    if (vid === m[1] && Math.abs(Number(vbegon) - begon) < 15 * 60000) return 'al gemeld';
+  }
   await env.VJ.put('laatsteRit', sessie);
   if (!vorige || Date.now() - begon > VERS_MIN * 60000) return 'oude rit, niet gemeld';   // eerste keer of te laat
   const tijd = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' }).format(new Date(begon || Date.now()));

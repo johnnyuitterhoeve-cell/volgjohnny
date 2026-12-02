@@ -32,7 +32,7 @@ self.addEventListener('fetch', function (e) {
 
 // ---- Seintje als Johnny vertrekt (zie js/meldingen.js en worker/volgjohnny-push.js)
 // De melding komt zonder inhoud binnen; de tekst halen we op bij de worker.
-var WORKER = 'https://volgjohnny-push.WORKER-ADRES.workers.dev';
+var WORKER = 'https://volgjohnny-push.johnnyuitterhoeve.workers.dev';
 self.addEventListener('push', function (e) {
   e.waitUntil(fetch(WORKER + '/laatste', { cache: 'no-store' })
     .then(function (a) { return a.json(); })

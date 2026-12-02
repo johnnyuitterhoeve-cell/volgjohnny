@@ -2,7 +2,7 @@
  * Knop in "Op je telefoon": aanzetten vraagt toestemming, meldt dit toestel aan en stuurt meteen een proefmelding.
  * iPhone: werkt alleen vanuit de app op het beginscherm (iOS 16.4+). */
 (function () {
-  var WORKER = 'https://volgjohnny-push.WORKER-ADRES.workers.dev';    // ingevuld na het plaatsen van de worker
+  var WORKER = 'https://volgjohnny-push.johnnyuitterhoeve.workers.dev';  
   var el = function (id) { return document.getElementById(id); };
   var knop = el('meld-knop'), uit = el('meld-uit'), proef = el('meld-proef'), tekst = el('meld-uitleg');
   if (!knop) return;
