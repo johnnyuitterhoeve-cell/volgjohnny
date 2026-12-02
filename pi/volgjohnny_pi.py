@@ -86,10 +86,11 @@ def veilige_bestandsnaam(naam):
 
 # ---------------------------------------------------------------- privacyzone rond huis
 # Je huis staat alleen in ~/volgjohnny-instellingen.json ("huis": "51.12345, 3.12345").
-# Online komt alleen een cirkel van 800 m waarvan het middelpunt willekeurig tot 300 m naast je huis ligt:
-# je huis ligt dus altijd minstens 500 m binnen de rand, en is niet uit de cirkel af te leiden.
-STRAAL = 800
-VERSCHUIF = 300
+# Online komt alleen een cirkel van 500 m waarvan het middelpunt willekeurig tot 200 m naast je huis ligt:
+# je huis ligt dus altijd minstens 300 m binnen de rand, en is niet uit de cirkel af te leiden.
+# (Tot 2 dec 2026: 800 m / 300 m; Johnny wilde hem iets kleiner.)
+STRAAL = 500
+VERSCHUIF = 200
 
 
 def afstand_m(a, b):
@@ -116,7 +117,7 @@ def privacy_cirkel(inst):
         return None
     status = lees_json(STATUS, {})
     p = status.get('privacy')
-    if not p or afstand_m(p['huis'], huis) > 1:
+    if not p or afstand_m(p['huis'], huis) > 1 or p.get('straal') != STRAAL:   # nieuw huis of nieuwe maat
         hoek, d = random.uniform(0, 2 * math.pi), math.sqrt(random.random()) * VERSCHUIF
         lat = huis[0] + d * math.cos(hoek) / 111320
         lng = huis[1] + d * math.sin(hoek) / (111320 * math.cos(math.radians(huis[0])))

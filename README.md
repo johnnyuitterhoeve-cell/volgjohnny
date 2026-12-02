@@ -125,7 +125,7 @@ De dienst `pi/volgjohnny_pi.py` draait op de Pi (systemd `volgjohnny.service`) e
 - Bryton-gegevens: state 1 = rijden, 8 = stil; rijtijd telt per minuut. Of zelf pauzeren een eigen state geeft is nog niet bekend (test bij een volgende rit).
 
 ## Privacyzone rond huis
-- Het huis staat alleen in `~/volgjohnny-instellingen.json` op de Pi (`"huis": "51.12345, 3.12345"`). De Pi maakt daar één keer een cirkel van 800 m van, met het middelpunt willekeurig tot 300 m naast het huis, en zet alleen die cirkel online als `privacy.json`. Het huis ligt dus altijd ≥ 500 m binnen de rand.
+- Het huis staat alleen in `~/volgjohnny-instellingen.json` op de Pi (`"huis": "51.12345, 3.12345"`). De Pi maakt daar één keer een cirkel van 500 m van, met het middelpunt willekeurig tot 200 m naast het huis, en zet alleen die cirkel online als `privacy.json`. Het huis ligt dus altijd ≥ 300 m binnen de rand.
 - Pi knipt alle punten binnen de cirkel uit GPX'en voordat ze online gaan (ook bestaande routes).
 - `scripts/archiveer.mjs` zet punten binnen de cirkel op `null` (onderbroken lijn) in het archief.
 - `js/privacy.js`: live kaart, ritpagina's en 'laatst gezien' tonen niets binnen de cirkel (zolang `privacy.json` niet geladen is: niets).
