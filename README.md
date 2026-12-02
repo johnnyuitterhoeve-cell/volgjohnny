@@ -145,3 +145,7 @@ De dienst `pi/volgjohnny_pi.py` draait op de Pi (systemd `volgjohnny.service`) e
 - Elke minuut vraagt hij het Google-script; nieuwe rit (link + begintijd, > 15 min verschil = nieuw) die ≤ 20 min geleden begon → melding naar alle aangemelde toestellen.
 - `/status` toont hoeveel toestellen zijn aangemeld. Knop staat in "Op je telefoon" (`js/meldingen.js`), meldingen tonen via `sw.js`.
 - Code bijwerken: in het Cloudflare-dashboard → Workers → volgjohnny-push → Edit code, of opnieuw laten neerzetten door Claude.
+
+## Geleerde rondjes
+- `scripts/archiveer.mjs` → `rondjesLeren()`: ritten (≥ 4 uur afgelopen, laatste 180 dagen, > 3 km, niet al bij een route) die ≥ 3 keer grotendeels gelijk zijn (elk ≥ 80% binnen 300 m van de ander, afstand ≤ 25% anders) worden een voorstel in `geleerd/kandidaten.json` + `geleerd/rondje-N.gpx` (meest gereden variant, zonder privacyzone).
+- Pi (`volg_geleerd`, elke 5 min) meldt een nieuw voorstel één keer via het route-topic. Tekstjes: `bewaar rondje N <naam>` (GPX in map Vast met de gereden weekdagen), `weg rondje N`, `rondjes`.

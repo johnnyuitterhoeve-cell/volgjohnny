@@ -576,6 +576,85 @@ def volg_gereden(inst, repo):
         ntfy_stuur(inst, inst['route_topic'], antwoord)
 
 
+# ---------------------------------------------------------------- geleerde rondjes
+# Het archief zet in geleerd/kandidaten.json ritten die je ≥ 3 keer reed (zie scripts/archiveer.mjs).
+# De Pi meldt een nieuw rondje één keer via het route-topic; jij antwoordt met
+#   "bewaar rondje 1 Woon-werk"  → GPX in de map Vast als "Woon-werk (maandag, woensdag).gpx" (= vaste route op die dagen)
+#   "weg rondje 1"               → niet meer voorstellen
+#   "rondjes"                    → lijstje van de voorstellen
+WEEKDAG = ['zondag', 'maandag', 'dinsdag', 'woensdag', 'donderdag', 'vrijdag', 'zaterdag']
+KORT = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za']
+
+
+def rondje_regel(k):
+    dagen = '/'.join(KORT[d] for d in k.get('dagen', []))
+    return f"rondje {k['nr']}: {k.get('keer', len(k['ritten']))}× gereden, {str(k.get('km', '?')).replace('.', ',')} km, {dagen} rond {k.get('tijd', '?')}"
+
+
+def volg_geleerd(inst, repo):
+    """Meldt nieuwe geleerde rondjes (één keer). Binnen `slot`; de pull deed volg_gereden al."""
+    kand = lees_json(repo / 'geleerd' / 'kandidaten.json', [])
+    status = lees_json(STATUS, {})
+    gemeld = set(status.get('geleerd_gemeld', []))
+    for k in kand:
+        if k.get('status') != 'nieuw' or k['id'] in gemeld:
+            continue
+        ntfy_stuur(inst, inst['route_topic'],
+                   f"Nieuw geleerd {rondje_regel(k)}.\n"
+                   f"Bewaren als vaste route: stuur \"bewaar rondje {k['nr']} <naam>\".\n"
+                   f"Niet nodig: stuur \"weg rondje {k['nr']}\".\n"
+                   f"Bekijk de rit: https://volgjohnny.nl/rit.html?id={k.get('voorbeeld', '')}")
+        gemeld.add(k['id'])
+        log(f"geleerd rondje {k['nr']} gemeld")
+    status['geleerd_gemeld'] = sorted(gemeld)
+    schrijf_json(STATUS, status)
+
+
+def rondje_opdracht(inst, repo, topic, tekst):
+    """'bewaar rondje 1 naam' / 'weg rondje 1' / 'rondjes'. Geeft True als het een rondje-opdracht was."""
+    bewaar = re.fullmatch(r'(?i)bewaar\s+rondje\s+(\d+)\s*(.*)', tekst)
+    weg = re.fullmatch(r'(?i)(?:weg|verwijder)\s+rondje\s+(\d+)', tekst)
+    if not (bewaar or weg or tekst.lower() in ('rondjes', 'geleerde rondjes')):
+        return False
+    with slot:
+        git(repo, 'pull', '--rebase', '--autostash', controleer=False)
+        pad = repo / 'geleerd' / 'kandidaten.json'
+        kand = lees_json(pad, [])
+        if not (bewaar or weg):
+            open_ = [k for k in kand if k.get('status') == 'nieuw']
+            ntfy_stuur(inst, topic, ('Voorstellen:\n' + '\n'.join(rondje_regel(k) for k in open_)) if open_
+                       else 'Er staan geen geleerde rondjes klaar. Na 3 keer hetzelfde rondje komt er vanzelf een voorstel.')
+            return True
+        nr = int((bewaar or weg).group(1))
+        k = next((x for x in kand if x.get('nr') == nr), None)
+        if not k:
+            ntfy_stuur(inst, topic, f"Rondje {nr} bestaat niet. Stuur \"rondjes\" voor het lijstje.", tags='warning')
+            return True
+        if weg:
+            k['status'] = 'weg'
+            antwoord = f"Rondje {nr} wordt niet meer voorgesteld."
+        else:
+            naam = win_naam(bewaar.group(2).strip() or f"Rondje {nr}")
+            dagen = k.get('dagen') or []
+            achter = f" ({', '.join(WEEKDAG[d] for d in dagen)})" if 0 < len(dagen) < 6 else ''
+            gpx = (repo / 'geleerd' / f"{k['id']}.gpx").read_bytes()
+            if VAST.is_dir():                    # de map-bewaker zet hem online als vaste route
+                doel = uniek(VAST, naam + achter + '.gpx')
+                doel.write_bytes(gpx)
+            else:
+                titel, wd = weekdagen_uit(naam + achter)
+                schrijf_route(repo, nieuwe_mapnaam(repo, titel), [(naam + '.gpx', gpx)], titel=titel, soort='vast',
+                              weekdagen=wd, bericht=f"Geleerd rondje: {titel}")
+            k.update(status='goed', naam=naam)
+            antwoord = (f"'{naam}' is nu een vaste route" + (f" op {', '.join(WEEKDAG[d] for d in dagen)}" if achter else '') +
+                        ". Hij staat in de map Vast; over een paar minuten ook op de site.")
+        schrijf_json(pad, kand)
+        bewaar_en_push(repo, ['geleerd'], f"Geleerd rondje {nr}: {k['status']}")
+    log(antwoord)
+    ntfy_stuur(inst, topic, antwoord)
+    return True
+
+
 def bewaak_map(inst):
     """Kijkt elke 10 s in de gedeelde map; handelt pas als er 10 s niets meer verandert (kopiëren klaar)."""
     repo = Path(os.path.expanduser(inst['repo']))
@@ -586,6 +665,7 @@ def bewaak_map(inst):
                 laatst_gekeken = time.time()             # elke 5 min: zijn er routes gereden?
                 with slot:
                     volg_gereden(inst, repo)
+                    volg_geleerd(inst, repo)
                 vorige = None
             if GEPLAND.is_dir() and GEREDEN.is_dir():
                 VAST.mkdir(exist_ok=True)
@@ -624,6 +704,8 @@ def verwerk_route(inst, topic, m):
         actief = lees_json(actief_pad, {'modus': 'auto'})
         status = lees_json(STATUS, {})
         tot_vanavond = ' (tot het eind van de dag).'
+        if rondje_opdracht(inst, repo, topic, tekst):
+            return
         rijd = re.fullmatch(r'rijd\s+(.+?)(?:\s+dag\s*(\d+))?', commando)
         if commando in ('club aan', 'club uit', 'met de club', 'tca aan', 'tca uit'):
             aan = commando in ('club aan', 'met de club', 'tca aan')
@@ -1572,7 +1654,7 @@ def luister_telegram(inst):
                     m = telegram_naar_ntfy(inst, msg)
                     if msg.get('photo') and not msg.get('document'):
                         m['comprimeerd'] = True
-                    route_tekst = not m.get('attachment') and re.match(r'(?i)^(rijd\s|geen route|route uit|uit$|dag\s*\d|automatisch|club |met de club|tca )', tekst)
+                    route_tekst = not m.get('attachment') and re.match(r'(?i)^(rijd\s|geen route|route uit|uit$|dag\s*\d|automatisch|club |met de club|tca |bewaar rondje|weg rondje|verwijder rondje|rondjes$)', tekst)
                     if route_tekst or str((m.get('attachment') or {}).get('name', '')).lower().endswith('.gpx'):
                         verwerk_route(inst, f"telegram:{chat}", m)     # GPX naar de bot = route, net als het route-topic
                     else:
@@ -1696,7 +1778,7 @@ def verwerk_inbox(inst):
                                    " Over een paar minuten staat hij op de kaart.")
                     except ValueError as e:
                         ntfy_stuur(inst, f"app:{stam}", f"Plek niet opgeslagen: {e}.", tags='warning')
-                elif naam.endswith('.gpx') or (not bestand and re.match(r'(?i)^(rijd\s|geen route|route uit|dag\s*\d|automatisch|club |met de club|tca )', m['message'])):
+                elif naam.endswith('.gpx') or (not bestand and re.match(r'(?i)^(rijd\s|geen route|route uit|dag\s*\d|automatisch|club |met de club|tca |bewaar rondje|weg rondje|verwijder rondje|rondjes$)', m['message'])):
                     verwerk_route(inst, f"app:{stam}", m)
                 elif bestand or m['message']:
                     verwerk_foto(inst, f"app:{stam}", m)

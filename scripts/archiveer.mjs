@@ -241,6 +241,92 @@ async function routesBijwerken() {
   if (lijstAnders) await schrijfJson('routes/routes.json', lijst);
 }
 
+// ---------- Geleerde rondjes ----------
+// Ritten die je vaker rijdt (≥ 3 keer grotendeels dezelfde wegen: elk ≥ 80% binnen 300 m van de ander, afstand
+// hooguit 25% anders) worden een voorstel in geleerd/kandidaten.json, met een GPX van de meest gereden variant.
+// De Pi meldt het via ntfy; met "bewaar rondje 1 <naam>" wordt het een vaste route (map Vast) op de dagen
+// waarop je het reed. Ritten die al bij een geplande/vaste route horen tellen niet mee.
+const LEER_MIN = 3, LEER_GELIJK = 0.8;
+const DAGKORT = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
+function amsterdam(ms) { return new Date(new Date(ms).toLocaleString('en-US', { timeZone: 'Europe/Amsterdam' })); }
+function gpxVan(naam, pts) {
+  const esc = t => String(t).replace(/[<>&"]/g, c => ({ '<': '&lt;', '>': '&gt;', '&': '&amp;', '"': '&quot;' }[c]));
+  return '<?xml version="1.0" encoding="UTF-8"?>\n<gpx version="1.1" creator="volgjohnny.nl" xmlns="http://www.topografix.com/GPX/1/1">\n' +
+    `<trk><name>${esc(naam)}</name><trkseg>\n` + pts.map(p => `<trkpt lat="${p[0]}" lon="${p[1]}"/>`).join('\n') + '\n</trkseg></trk>\n</gpx>\n';
+}
+async function rondjesLeren() {
+  const index = await leesJson(INDEX, []);
+  const pad = 'geleerd/kandidaten.json';
+  const kand = await leesJson(pad, []);
+  const klaar = index.filter(r => Date.now() - r.eind > 4 * 3600e3 && Date.now() - r.start < 180 * 86400e3 && r.afstand > 3000).slice(0, 80);
+  const nieuw = klaar.filter(r => r.geleerdVoor !== r.eind).reverse();     // oudste eerst
+  if (!nieuw.length) return;
+  const cache = new Map();
+  async function spoor(r) {
+    if (!cache.has(r.id)) {
+      const d = await leesJson(`${RIT_MAP}/${r.id}.json`, null);
+      const pts = d ? r.sessies.flatMap(s => d.segmenten[s] || []).filter(Boolean) : [];
+      cache.set(r.id, { pts, r: rooster(pts) });
+    }
+    return cache.get(r.id);
+  }
+  async function gelijk(a, b) {
+    if (a.id === b.id) return 1;
+    if (Math.abs(a.afstand - b.afstand) > 0.25 * Math.max(a.afstand, b.afstand)) return 0;
+    const x = await spoor(a), y = await spoor(b);
+    if (x.pts.length < 10 || y.pts.length < 10) return 0;
+    return Math.min(dekking(x.pts, y.r), dekking(y.pts, x.r));
+  }
+  const perId = new Map(index.map(r => [r.id, r]));
+  const ingedeeld = new Set(kand.flatMap(k => k.ritten));
+  async function vernieuw(k) {                      // dagen, tijd, km en de meest gereden variant
+    const ritten = k.ritten.map(id => perId.get(id)).filter(Boolean);
+    let best = ritten[0], bestScore = -1;
+    for (const a of ritten.slice(-10)) {
+      let som = 0; for (const b of ritten.slice(-10)) som += await gelijk(a, b);
+      if (som > bestScore) { bestScore = som; best = a; }
+    }
+    const tijden = ritten.map(r => amsterdam(r.start)).map(d => d.getHours() * 60 + d.getMinutes()).sort((a, b) => a - b);
+    const mid = tijden[Math.floor(tijden.length / 2)];
+    Object.assign(k, {
+      voorbeeld: best.id,
+      km: Math.round(best.afstand / 100) / 10,
+      dagen: [...new Set(ritten.map(r => amsterdam(r.start).getDay()))].sort(),
+      tijd: String(Math.floor(mid / 60)).padStart(2, '0') + ':' + String(mid % 60).padStart(2, '0'),
+      keer: ritten.length
+    });
+    await mkdir('geleerd', { recursive: true });
+    await writeFile(`geleerd/${k.id}.gpx`, gpxVan(`Rondje ${k.nr}`, (await spoor(best)).pts));
+  }
+  let anders = false;
+  for (const rit of nieuw) {
+    rit.geleerdVoor = rit.eind; anders = true;
+    if (ingedeeld.has(rit.id) || (rit.routes && rit.routes.length)) continue;
+    let bij = null;
+    for (const k of kand) { const v = perId.get(k.voorbeeld); if (v && await gelijk(rit, v) >= LEER_GELIJK) { bij = k; break; } }
+    if (bij) {
+      bij.ritten.push(rit.id); ingedeeld.add(rit.id);
+      if (bij.status !== 'weg') { await vernieuw(bij); console.log(`Rit ${rit.id} hoort bij geleerd rondje ${bij.nr} (${bij.keer}×)`); }
+      continue;
+    }
+    const maatjes = [];
+    for (const ander of klaar) {
+      if (ander.id === rit.id || ingedeeld.has(ander.id) || (ander.routes && ander.routes.length)) continue;
+      if (await gelijk(rit, ander) >= LEER_GELIJK) maatjes.push(ander.id);
+    }
+    if (maatjes.length + 1 >= LEER_MIN) {
+      const nr = Math.max(0, ...kand.map(k => k.nr)) + 1;
+      const k = { id: `rondje-${nr}`, nr, ritten: [...maatjes, rit.id], status: 'nieuw', gevonden: new Date().toISOString() };
+      k.ritten.forEach(id => ingedeeld.add(id));
+      await vernieuw(k);
+      kand.push(k);
+      console.log(`Nieuw geleerd rondje ${nr}: ${k.keer}× gereden, ${k.km} km, ${k.dagen.map(d => DAGKORT[d]).join('/')} rond ${k.tijd}`);
+    }
+  }
+  if (kand.length) { await mkdir('geleerd', { recursive: true }); await schrijfJson(pad, kand); }
+  if (anders) await schrijfJson(INDEX, index);
+}
+
 // ---------- Pauzes (≥ 5 min stil: de rijtijd loopt niet op; de Bryton pauzeert vanzelf) ----------
 const PAUZE_MS = 5 * 60000;
 const ETEN = /^(cafe|restaurant|bar|pub|fast_food|ice_cream|biergarten|food_court|bakery|coffee|pastry|deli|confectionery)$/;
@@ -388,4 +474,5 @@ async function main() {
 main()
   .then(profielenBijwerken)
   .then(routesBijwerken)
+  .then(rondjesLeren)
   .catch(e => { console.error(e); process.exit(1); });
