@@ -529,3 +529,7 @@ a { color: inherit; }
 .knop--oranje:hover { background: #D94A15; border-color: #D94A15; }
 .knop--stil { border-color: transparent; background: none; text-decoration: underline; padding-left: 6px; padding-right: 6px; }
 .meldingen[hidden] { display: none; }
+
+/* Rijdt Johnny niet: de technische regel 'De kaart kijkt elke 30 seconden…' hoeven bezoekers niet te zien */
+.held[data-staat="rust"] .hud__voet, .held[data-staat="slaap"] .hud__voet { display: none !important; }
+.laatste-rit__fotos .laatste-rit__label { margin-bottom: 6px; }
