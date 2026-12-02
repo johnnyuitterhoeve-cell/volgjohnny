@@ -333,6 +333,8 @@ async function main() {
   const bestand = `${RIT_MAP}/${rit.id}.json`;
   const detail = await leesJson(bestand, { id: rit.id, segmenten: {} });
   detail.segmenten[sessie] = prive(hist.map(p => [+p.location.lat.toFixed(5), +p.location.lng.toFixed(5)]));
+  const eind = hist[hist.length - 1];
+  detail.eindThuis = !!(eind && binnenZone([eind.location.lat, eind.location.lng]));   // live.js: thuis = nooit 'rust uit in …'
   const maxNu = Math.max(0, ...hist.map(p => p.speed).filter(v => v > 0 && v < 150));   // 6553,5 = 'geen meting'
   // pauzes van deze sessie opnieuw bepalen; plaatsnamen van eerder hergebruiken
   const oud = (detail.pauzes || []).filter(p => p.sessie === sessie);

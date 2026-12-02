@@ -36,5 +36,13 @@ window.VJPrivacy = (function () {
     return null;
   }
 
-  return { klaar: klaar, binnen: binnen, stukken: stukken, laatsteZichtbaar: laatsteZichtbaar };
+  // Vlak bij de zone (tot 400 m buiten de rand): voor oude ritten zonder 'eindThuis' in het archief
+  function vlakbij(p) {
+    if (!p || !cirkel) return false;
+    var la = p.lat != null ? p.lat : p[0], ln = p.lng != null ? p.lng : p[1];
+    var x = (ln - cirkel.lng) * 111320 * Math.cos((la + cirkel.lat) * Math.PI / 360), y = (la - cirkel.lat) * 111320;
+    return Math.sqrt(x * x + y * y) < cirkel.straal + 400;
+  }
+
+  return { klaar: klaar, binnen: binnen, stukken: stukken, laatsteZichtbaar: laatsteZichtbaar, vlakbij: vlakbij };
 })();

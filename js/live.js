@@ -204,13 +204,14 @@
     else if (dag === dagFmt.format(gisteren)) dag = 'gisteren';
     return dag + ' om ' + uurFmt.format(d);
   }
-  function toonLaatstePlek(pos, ms) {
+  // thuis = de rit eindigde in de privacyzone: dan nooit 'rust uit'/'slaapt' (dat zou het dorp verraden)
+  function toonLaatstePlek(pos, ms, thuis) {
     if (!pos || VJPrivacy.binnen(pos)) {                   // in de privacyzone: geen plek tonen
       if (kaart.hasLayer(laatstMarker)) kaart.removeLayer(laatstMarker);
       zet('rust', 'Johnny rijdt nu niet.', 'Laatst gezien ' + wanneer(ms) + '.');
       return;
     }
-    if (Date.now() - ms < 18 * 3600e3 && isSlaap(ms, pos)) {   // op reis: gisteravond ergens gestopt
+    if (!thuis && Date.now() - ms < 18 * 3600e3 && isSlaap(ms, pos)) {   // op reis: gisteravond ergens gestopt
       maantje.setLatLng(pos).addTo(kaart);
       kaart.setView(pos, LAATST_ZOOM);
       slaapPlek.toon = function () { var t = slaapTekst(ms, pos, 0); zet('rust', t[0], t[1]); };
@@ -235,7 +236,7 @@
         if (!r || rit) return; // inmiddels toch een rit bezig
         var sessies = r.sessies || Object.keys(r.segmenten);
         var seg = r.segmenten[sessies[sessies.length - 1]] || [];
-        if (seg.length) toonLaatstePlek(VJPrivacy.laatsteZichtbaar(seg), r.eind);
+        if (seg.length) toonLaatstePlek(VJPrivacy.laatsteZichtbaar(seg), r.eind, r.eindThuis !== false && (r.eindThuis || VJPrivacy.vlakbij(VJPrivacy.laatsteZichtbaar(seg))));
       })
       .catch(function () {});
   }
@@ -319,7 +320,8 @@
     onderweg(true);
     el('bijgewerkt').textContent = 'De kaart kijkt elke 30 seconden of hij weer vertrekt.';
     var plek = [laatsteNu.location.lat, laatsteNu.location.lng];
-    toonLaatstePlek(VJPrivacy.binnen(plek) ? VJPrivacy.laatsteZichtbaar(punten) : plek, laatsteNu.timestamp);
+    var thuis = VJPrivacy.binnen(plek);
+    toonLaatstePlek(thuis ? VJPrivacy.laatsteZichtbaar(punten) : plek, laatsteNu.timestamp, thuis);
     eersteKeer = true;
   }
 
