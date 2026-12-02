@@ -1688,12 +1688,21 @@
    ]
   ]
  },
- "pauzes": [],
+ "pauzes": [
+  {
+   "sessie": "5-163695-CVL93H",
+   "van": 1796230447673,
+   "tot": 1796230810074,
+   "min": 6,
+   "lat": null,
+   "lng": null
+  }
+ ],
  "start": 1796190279621,
- "eind": 1796230538338,
- "afstand": 16100,
- "rijtijd": 2220,
- "duur": 2340,
+ "eind": 1796230890913,
+ "afstand": 16400,
+ "rijtijd": 2280,
+ "duur": 2700,
  "max": 35.5,
  "sessies": [
   "5-163695-CVL93H"
