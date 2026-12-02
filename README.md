@@ -83,7 +83,7 @@ De dienst `pi/volgjohnny_pi.py` draait op de Pi (systemd `volgjohnny.service`) e
 
 ## Foto's onderweg (Pi, ntfy)
 - Tweede geheim ntfy-topic: `"foto_topic"` in `~/volgjohnny-instellingen.json`. Foto delen naar dat topic (tekstje = onderschrift). **Let op:** ntfy.sh anoniem = max **2 MB per bijlage**, 20 MB totaal, bijlagen 3 uur bewaard (`https://ntfy.sh/v1/account`, 30 nov 2026). Grotere foto's eerst verkleinen of via de gedeelde map.
-- De Pi haalt alle EXIF/GPS eruit, maakt ±2000 px en 480 px JPEG's (geen originelen online), zoekt de Bryton-positie op het tijdstip van de foto (EXIF-opnametijd, anders verzendtijd; tijdens de rit of tot 30 min erna = op de plek; later maar op dezelfde dag gestuurd = bij die rit zonder plek) en zet alles in `fotos/sessies/<sessie>.json` + `fotos/sessies/<sessie>/`.
+- De Pi haalt alle EXIF/GPS eruit, maakt ±2000 px en 480 px JPEG's (geen originelen online), zoekt de Bryton-positie op het tijdstip van de foto (datum, tijd én GPS uit de foto, wanneer hij ook gestuurd wordt: tijdens de rit of tot 30 min erna = op de plek (GPS van de foto als die bij het spoor past, anders Bryton-positie); zelfde dag met GPS ≤ 500 m van het spoor = die rit op de GPS-plek; zelfde dag zonder bruikbare GPS = die rit zonder plek; oude ritten zonder Bryton-historie: archiefspoor) en zet alles in `fotos/sessies/<sessie>.json` + `fotos/sessies/<sessie>/`.
 - Binnen de privacyzone: foto wel online, zonder plek. Tekstje `verwijder laatste foto` haalt de laatste weer weg.
 - Site: `js/fotoboek.js` — fotootjes op de kaart, fotostrip en grote weergave, op de live pagina (huidige rit) en op elke ritpagina.
 

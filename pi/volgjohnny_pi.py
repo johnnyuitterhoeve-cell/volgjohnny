@@ -770,45 +770,83 @@ def dag_van(ms):
     return datetime.fromtimestamp(ms / 1000).strftime('%Y-%m-%d')
 
 
-def zoek_plek(repo, ms, verzonden=None):
-    """(sessie, punt) van de Bryton-rit op tijdstip ms.
-    Anders, als de foto op de dag van een rit gestuurd wordt: (sessie van die rit, None) = bij de rit, zonder plek.
-    Niets gevonden: (None, None)."""
-    kandidaten, dag_ritten = [], []
+def rit_punten(repo, sessie, rit=None):
+    """Bryton-punten van een sessie; lukt dat niet (oude rit), dan de punten uit het archief zonder tijd."""
+    try:
+        pts = historie(sessie)
+        if pts:
+            return pts, True
+    except Exception as e:
+        log(f"Bryton-historie {sessie} lukt niet: {e}")
+    if rit:
+        detail = lees_json(repo / 'archief' / 'ritten' / f"{rit['id']}.json", {})
+        seg = [p for p in (detail.get('segmenten') or {}).get(sessie, []) if p]
+        return [{'location': {'lat': p[0], 'lng': p[1]}} for p in seg], False
+    return [], False
+
+
+def zoek_plek(repo, ms, verzonden=None, gps=None, met_tijd=True):
+    """Bij welke rit hoort de foto, en waar? Kijkt naar datum, tijd en plek (GPS in de foto).
+    → (sessie, punt) met punt = {'location', 'distance'} of None (bij de rit, zonder plek); niets: (None, None).
+      1. gemaakt tijdens de rit (of tot een half uur erna): plek uit de foto-GPS als die bij de rit past,
+         anders de Bryton-positie op dat moment;
+      2. op de dag van een rit, met GPS vlak bij het gereden spoor (≤ 500 m): die rit, op de GPS-plek;
+      3. op de dag van een rit (zonder bruikbare GPS): die rit, zonder plek."""
+    index = lees_json(repo / 'archief' / 'ritten.json', [])
+    ritten = [(s_, r) for r in index for s_ in reversed(r.get('sessies', []))]
     try:
         r = haal_json(SCRIPT_URL, timeout=40)
         m = re.search(r'[?&]id=([\w-]+)', r.get('link') or '')
-        if r.get('actief') and m:
-            kandidaten.append(m.group(1))
+        if r.get('actief') and m and not any(s_ == m.group(1) for s_, _ in ritten):
+            ritten.insert(0, (m.group(1), None))
     except Exception as e:
         log(f"Apps Script niet bereikbaar: {e}")
-    for rit in lees_json(repo / 'archief' / 'ritten.json', [])[:30]:
-        if rit.get('start', 0) <= ms <= rit.get('eind', 0) + FOTO_NA:
-            kandidaten.extend(s for s in rit.get('sessies', []) if s not in kandidaten)
-        if verzonden and rit.get('sessies') and dag_van(verzonden) in (dag_van(rit.get('start', 0)), dag_van(rit.get('eind', 0))):
-            dag_ritten.append(rit)
-    for sessie in kandidaten:
-        try:
-            pts = historie(sessie)
-        except Exception as e:
-            log(f"Bryton-historie {sessie} lukt niet: {e}")
+    dag = dag_van(ms if met_tijd else (verzonden or ms))
+
+    def dichtst(pts, lat, lng):
+        return min(pts, key=lambda p: afstand_m((lat, lng), (p['location']['lat'], p['location']['lng'])))
+
+    def op_gps(pts, p_tijd=None):
+        if not gps:
+            return p_tijd
+        bij = dichtst(pts, gps[0], gps[1])
+        if afstand_m((gps[0], gps[1]), (bij['location']['lat'], bij['location']['lng'])) > 1000:
+            return p_tijd                                    # GPS past niet bij de rit: Bryton-positie houden
+        return {'location': {'lat': gps[0], 'lng': gps[1]}, 'distance': bij.get('distance') or (p_tijd or {}).get('distance')}
+
+    zelfde_dag = []
+    for sessie, rit in ritten:
+        if rit and dag not in (dag_van(rit.get('start', 0)), dag_van(rit.get('eind', 0))) and not (
+                met_tijd and rit.get('start', 0) <= ms <= rit.get('eind', 0) + FOTO_NA):
             continue
-        if not pts or not (pts[0]['timestamp'] <= ms <= pts[-1]['timestamp'] + FOTO_NA):
+        pts, met_tijden = rit_punten(repo, sessie, rit)
+        if not pts:
             continue
-        return sessie, min(pts, key=lambda p: abs(p['timestamp'] - ms))
-    # zelfde dag gestuurd: bij de rit van vandaag (de huidige, anders de laatste), zonder plek op de kaart
-    if verzonden:
-        for sessie in kandidaten[:1]:                      # de rit die nu loopt
-            try:
-                pts = historie(sessie)
-                if pts and dag_van(verzonden) in (dag_van(pts[0]['timestamp']), dag_van(pts[-1]['timestamp'])):
-                    return sessie, None
-            except Exception:
-                pass
-        if dag_ritten:
-            laatste = max(dag_ritten, key=lambda r: r.get('eind', 0))
-            return laatste['sessies'][-1], None
+        if met_tijden and dag not in (dag_van(pts[0]['timestamp']), dag_van(pts[-1]['timestamp'])):
+            continue
+        zelfde_dag.append((sessie, pts, met_tijden))
+        if met_tijd and met_tijden and pts[0]['timestamp'] <= ms <= pts[-1]['timestamp'] + FOTO_NA:
+            return sessie, op_gps(pts, min(pts, key=lambda p: abs(p['timestamp'] - ms)))       # 1
+    if gps:
+        beste = None
+        for sessie, pts, _ in zelfde_dag:
+            bij = dichtst(pts, gps[0], gps[1])
+            d = afstand_m((gps[0], gps[1]), (bij['location']['lat'], bij['location']['lng']))
+            if d <= 500 and (not beste or d < beste[0]):
+                beste = (d, sessie, pts)
+        if beste:
+            return beste[1], op_gps(beste[2])                                                      # 2
+    if zelfde_dag:
+        return zelfde_dag[0][0], None                                                              # 3
     return None, None
+
+
+def rit_label(repo, sessie):
+    for rit in lees_json(repo / 'archief' / 'ritten.json', []):
+        if sessie in rit.get('sessies', []):
+            d = datetime.fromtimestamp(rit['start'] / 1000)
+            return f"je rit van {['ma','di','wo','do','vr','za','zo'][d.weekday()]} {d.day} {['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'][d.month - 1]}"
+    return 'je rit van vandaag'
 
 
 def hoogte_van(lat, lng):
@@ -897,7 +935,9 @@ def verwerk_foto(inst, topic, m):
 
     with slot:
         git(repo, 'pull', '--rebase', '--autostash', controleer=False)
-        sessie, punt = zoek_plek(repo, ms, verzonden) if bron == 'opname' or not reis_bij(repo, exif_info(img)['tijd']) else (None, None)
+        info = exif_info(img)
+        sessie, punt = (zoek_plek(repo, ms, verzonden, gps=info['gps'], met_tijd=bron == 'opname')
+                        if bron == 'opname' or not reis_bij(repo, info['tijd']) else (None, None))
         if not sessie:                                   # oude foto? dan misschien bij een reis
             antwoord, waarom = reisfoto_via_ntfy(inst, repo, data, tekst, naam, m)
             if antwoord:
@@ -922,7 +962,7 @@ def verwerk_foto(inst, topic, m):
         foto = {
             'bestand': f"fotos/sessies/{sessie}/{stam}.jpg", 'klein': f"fotos/sessies/{sessie}/{stam}-klein.jpg",
             'b': b, 'h': h, 'tijd': datetime.fromtimestamp(ms / 1000).strftime('%Y-%m-%dT%H:%M'),
-            'ms': ms, 'km': round((punt.get('distance') or 0) / 1000, 2) if punt else None,
+            'ms': ms, 'km': round(punt['distance'] / 1000, 2) if punt and punt.get('distance') is not None else None,
             'lat': None if zonder_plek else round(lat, 5), 'lng': None if zonder_plek else round(lng, 5),
             'hoogte': None if zonder_plek else hoogte_van(lat, lng), 'tekst': onderschrift,
         }
@@ -935,8 +975,10 @@ def verwerk_foto(inst, topic, m):
         status = lees_json(STATUS, {})
         status['laatste_foto'] = {'lijst': str(lijst_pad.relative_to(repo)), 'bestand': foto['bestand'], 'klein': foto['klein']}
         schrijf_json(STATUS, status)
-    plek = ('bij je rit van vandaag, zonder plek op de kaart (na de rit gemaakt)' if not punt
-            else 'zonder plek (privacyzone)' if prive else f"bij km {str(foto['km']).replace('.', ',')}")
+    welke = rit_label(repo, sessie)
+    plek = (f"bij {welke}, zonder plek op de kaart" if not punt
+            else f"bij {welke}, zonder plek (privacyzone)" if prive
+            else f"bij {welke}, km {str(foto['km']).replace('.', ',')}" if foto['km'] is not None else f"bij {welke}")
     antwoord = f"Foto geplaatst {plek}" + (f": \u201c{onderschrift[:40]}\u201d" if onderschrift else '') + '.'
     log(antwoord + f" ({bron}stijd)")
     ntfy_stuur(inst, topic, antwoord)
