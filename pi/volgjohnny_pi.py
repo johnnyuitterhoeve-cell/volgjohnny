@@ -89,8 +89,8 @@ def veilige_bestandsnaam(naam):
 # Online komt alleen een cirkel van 500 m waarvan het middelpunt willekeurig tot 200 m naast je huis ligt:
 # je huis ligt dus altijd minstens 300 m binnen de rand, en is niet uit de cirkel af te leiden.
 # (Tot 2 dec 2026: 800 m / 300 m; Johnny wilde hem iets kleiner.)
-STRAAL = 500
-VERSCHUIF = 200
+STRAAL = 200
+VERSCHUIF = 60
 
 
 def afstand_m(a, b):
