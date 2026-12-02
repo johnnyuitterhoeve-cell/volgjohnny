@@ -70,6 +70,8 @@ async function stuurNaar(env, sub) {
     headers: { 'TTL': '3600', 'Urgency': 'high', 'Content-Length': '0', 'Authorization': await vapidKop(env, sub.endpoint) }
   });
   if (r.status === 404 || r.status === 410) await env.VJ.delete(await sleutelVan(sub.endpoint));   // toestel afgemeld
+  // laatste antwoord per pushdienst bewaren (zonder adres), te zien bij /status
+  await env.VJ.put('antwoord:' + new URL(sub.endpoint).host, JSON.stringify({ status: r.status, tekst: (await r.text()).slice(0, 300), tijd: new Date().toISOString() }));
   return r.status;
 }
 
@@ -132,7 +134,14 @@ export default {
         const nieuwste = test && (!l || test.tijd > l.tijd) ? test : l;
         return json(req, nieuwste || { titel: 'Volg Johnny', tekst: 'Tik om de live kaart te openen.', url: SITE + '/' });
       }
-      if (pad === '/status') return json(req, { aangemeld: (await alleAanmeldingen(env)).length, laatsteRit: await env.VJ.get('laatsteRit') });
+      if (pad === '/status') {
+        const subs = await alleAanmeldingen(env);
+        const diensten = {};
+        for (const s of subs) { const h = new URL(s.endpoint).host; diensten[h] = (diensten[h] || 0) + 1; }
+        const antwoorden = {};
+        for (const h of Object.keys(diensten)) antwoorden[h] = await env.VJ.get('antwoord:' + h, 'json');
+        return json(req, { aangemeld: subs.length, diensten, antwoorden, laatsteRit: await env.VJ.get('laatsteRit') });
+      }
       if (req.method !== 'POST') return json(req, { fout: 'onbekend adres' }, 404);
       const body = await req.json();
       if (!body || typeof body.endpoint !== 'string' || !/^https:\/\//.test(body.endpoint) || body.endpoint.length > 1000) return json(req, { fout: 'ongeldig' }, 400);
