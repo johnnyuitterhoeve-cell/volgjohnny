@@ -12,7 +12,7 @@
   var RIT_MS = 30000;      // script: welke rit loopt er + hele route
   var LIVE_MS = 5000;      // Bryton rechtstreeks: nieuwste positie
   var RESERVE_MS = 10000;  // script, als rechtstreeks niet lukt
-  var STOP_MINUTEN = 10;   // langer geen nieuwe positie = rit afgelopen (hervat hij, dan gaat het vanzelf verder)
+  var STOP_MINUTEN = 5;    // langer geen nieuwe positie = rit afgelopen. De Bryton stuurt ook tijdens een pauze elke 5 sec, en meldt "opslaan" zelf niet (getest 2 dec 2026); hervat hij, dan gaat het vanzelf verder
   var ZEELAND = [51.5, 3.85];
 
   var el = function (id) { return document.getElementById(id); };
