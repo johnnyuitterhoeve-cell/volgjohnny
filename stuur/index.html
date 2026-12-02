@@ -57,6 +57,11 @@
   .routes { display: grid; gap: 8px; margin-top: 10px; }
   .routeknop { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; text-align: left; font: 600 16px var(--tekst); color: var(--zee); background: var(--slik); border: 2px solid transparent; border-radius: 12px; padding: 12px 14px; cursor: pointer; }
   .routeknop small { font-weight: 500; color: var(--grijs); font-size: 13px; white-space: nowrap; }
+  .rondje { padding: 12px 0; border-top: 1px solid #E3E9E6; }
+  .rondje:first-child { border-top: 0; padding-top: 0; }
+  .rondje strong { display: block; font: 700 20px/1.2 var(--kop); }
+  .rondje .rij { margin-top: 10px; }
+  .rondje .veld { margin-top: 10px; }
   .routeknop[aria-pressed="true"] { border-color: var(--zee); background: var(--wit); }
   .routeknop:disabled { opacity: .55; cursor: default; }
   .dagen { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; margin: 4px 0 6px; }
@@ -124,6 +129,11 @@
       <div class="routes" id="route-lijst"></div>
       <p class="klein" id="route-antwoord" style="margin: 10px 0 0;" hidden></p>
     </div>
+    <div class="kaartje" id="rondjes-vak" hidden style="margin-top: 14px;">
+      <h2>Geleerde rondjes</h2>
+      <p>Deze rondjes reed je vaker. Geef er een naam aan en bewaar ze: dan worden het vaste routes en herkent de site ze vanzelf op die dagen.</p>
+      <div id="rondjes-lijst"></div>
+    </div>
     <div class="kaartje" id="zonder-vak" hidden style="margin-top: 14px;">
       <h2>Nog zonder plek op de kaart</h2>
       <p>Bij deze reisfoto's zat geen GPS. Tik op een foto en daarna op de route, waar je hem maakte.</p>
@@ -148,6 +158,6 @@
   </div>
 </div>
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" defer></script>
-<script src="stuur.js?v=7"></script>
+<script src="stuur.js?v=8"></script>
 </body>
 </html>

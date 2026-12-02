@@ -73,7 +73,7 @@
       if (r.ok) {
         if (!bewaarSleutel(s)) { fout($('sleutel-fout'), 'Deze browser kan niets bewaren (privévenster?). Open de app gewoon.'); return; }
         toonSleutel(false);
-        laadZonder(); laadRoutes();
+        laadZonder(); laadRoutes(); laadRondjes();
       } else if (r.status === 404) {
         fout($('sleutel-fout'), 'De sleutel kan niet bij de inbox. Heb je bij "Repository access" de inbox gekozen?');
       } else {
@@ -404,6 +404,58 @@
     });
   }
 
+  // ---------------------------------------------------------------- geleerde rondjes: bewaren of weggooien
+  var DAGKORT = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
+  function laadRondjes() {
+    fetch('../geleerd/kandidaten.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; })
+      .then(function (lijst) {
+        var open = (lijst || []).filter(function (k) { return k.status === 'nieuw'; });
+        var vak = $('rondjes-vak'), plek = $('rondjes-lijst');
+        plek.textContent = '';
+        vak.hidden = !open.length;
+        open.forEach(function (k) {
+          var blok = document.createElement('div'); blok.className = 'rondje';
+          var kop = document.createElement('strong'); kop.textContent = 'Rondje ' + k.nr;
+          var info = document.createElement('p');
+          info.textContent = k.keer + '× gereden · ' + String(k.km).replace('.', ',') + ' km · ' +
+            (k.dagen || []).map(function (d) { return DAGKORT[d]; }).join('/') + ' rond ' + k.tijd + ' · ';
+          var link = document.createElement('a'); link.href = '../rit.html?id=' + encodeURIComponent(k.voorbeeld); link.textContent = 'bekijk de rit';
+          info.appendChild(link);
+          var naam = document.createElement('input');
+          naam.className = 'veld'; naam.type = 'text'; naam.maxLength = 60; naam.placeholder = 'Naam, bijvoorbeeld Woon-werk';
+          naam.setAttribute('aria-label', 'Naam voor rondje ' + k.nr);
+          var rij = document.createElement('div'); rij.className = 'rij';
+          var bewaar = document.createElement('button'); bewaar.type = 'button'; bewaar.className = 'knop'; bewaar.textContent = 'Bewaren';
+          var weg = document.createElement('button'); weg.type = 'button'; weg.className = 'knop knop--licht'; weg.textContent = 'Niet nodig';
+          var antw = document.createElement('p'); antw.className = 'klein'; antw.hidden = true; antw.style.margin = '10px 0 0';
+          rij.appendChild(bewaar); rij.appendChild(weg);
+          [kop, info, naam, rij, antw].forEach(function (x) { blok.appendChild(x); });
+          plek.appendChild(blok);
+          function stuur(tekst) {
+            bewaar.disabled = weg.disabled = naam.disabled = true;
+            antw.hidden = false; antw.textContent = 'Versturen…';
+            var id = nieuwId();
+            zet('inbox/' + id + '.json', tekstBase64(JSON.stringify({ tekst: tekst, verzonden: Date.now() })), 'rondje ' + id).then(function () {
+              antw.textContent = 'Verstuurd. Even wachten op de Pi…';
+              wachtOpAntwoord(id, function (a) {
+                antw.textContent = a ? a.tekst : 'Verstuurd. De Pi regelt het zodra hij het bericht ophaalt.';
+                if (!a || !a.ok) bewaar.disabled = weg.disabled = naam.disabled = false;
+              });
+            }).catch(function (e) {
+              bewaar.disabled = weg.disabled = naam.disabled = false;
+              antw.textContent = e.message || 'Geen verbinding.';
+            });
+          }
+          bewaar.addEventListener('click', function () {
+            var n = naam.value.trim();
+            if (!n) { naam.focus(); antw.hidden = false; antw.textContent = 'Vul eerst een naam in.'; return; }
+            stuur('bewaar rondje ' + k.nr + ' ' + n);
+          });
+          weg.addEventListener('click', function () { stuur('weg rondje ' + k.nr); });
+        });
+      });
+  }
+
   // ---------------------------------------------------------------- reisfoto's zonder plek: zelf aantikken
   var gedaan = {};                                   // deze sessie al een plek gegeven
   function laadZonder() {
@@ -535,6 +587,6 @@
     navigator.serviceWorker.register('../sw.js').catch(function () {});
   }
   toonSleutel(!leesSleutel());
-  if (leesSleutel()) { laadZonder(); laadRoutes(); laadClub(); }
+  if (leesSleutel()) { laadZonder(); laadRoutes(); laadClub(); laadRondjes(); }
   haalGedeeld().then(werkBij);
 })();

@@ -601,8 +601,8 @@ def volg_geleerd(inst, repo):
             continue
         ntfy_stuur(inst, inst['route_topic'],
                    f"Nieuw geleerd {rondje_regel(k)}.\n"
-                   f"Bewaren als vaste route: stuur \"bewaar rondje {k['nr']} <naam>\".\n"
-                   f"Niet nodig: stuur \"weg rondje {k['nr']}\".\n"
+                   f"Bewaren of weggooien: in de app op je stuurpagina (volgjohnny.nl/stuur/), "
+                   f"of stuur \"bewaar rondje {k['nr']} <naam>\" / \"weg rondje {k['nr']}\".\n"
                    f"Bekijk de rit: https://volgjohnny.nl/rit.html?id={k.get('voorbeeld', '')}")
         gemeld.add(k['id'])
         log(f"geleerd rondje {k['nr']} gemeld")
