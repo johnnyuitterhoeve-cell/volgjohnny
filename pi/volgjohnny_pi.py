@@ -1690,6 +1690,26 @@ def bewaak_inbox(inst):
 
 
 # ---------------------------------------------------------------- start
+def wek_archief(inst):
+    """GitHub start de geplande archieftaak vaak pas na uren. Zolang er een rit loopt (en tot een uur
+    na het laatste punt) tikt de Pi elke 10 minuten .wekker/archief aan; die push start de taak meteen."""
+    repo = Path(os.path.expanduser(inst['repo']))
+    while True:
+        try:
+            r = haal_json(SCRIPT_URL, timeout=60)
+            nu = r.get('nu') or {}
+            if r.get('actief') and nu.get('timestamp') and time.time() * 1000 - nu['timestamp'] < 70 * 60000:
+                with slot:
+                    git(repo, 'pull', '--rebase', '--autostash', controleer=False)
+                    pad = repo / '.wekker' / 'archief'
+                    pad.parent.mkdir(exist_ok=True)
+                    pad.write_text(datetime.now().strftime('%Y-%m-%d %H:%M') + '\n')
+                    bewaar_en_push(repo, ['.wekker'], 'Wekker: archief bijwerken')
+        except Exception as e:
+            log(f"wekker archief: {e}")
+        time.sleep(600)
+
+
 def main():
     inst = lees_json(INSTELLINGEN, None)
     if not inst or not inst.get('route_topic') or 'VUL-IN' in inst.get('route_topic', ''):
@@ -1705,7 +1725,8 @@ def main():
         log(f"privacyzone lukt niet: {e}")
     draden = [threading.Thread(target=luister, args=(inst, inst['route_topic'], verwerk_route, 'route_sinds'), daemon=True),
               threading.Thread(target=bewaak_map, args=(inst,), daemon=True),
-              threading.Thread(target=bewaak_fotomap, args=(inst,), daemon=True)]
+              threading.Thread(target=bewaak_fotomap, args=(inst,), daemon=True),
+              threading.Thread(target=wek_archief, args=(inst,), daemon=True)]
     zet_uitleg()
     if inst.get('foto_topic') and 'VUL-IN' not in inst['foto_topic']:
         draden.append(threading.Thread(target=luister, args=(inst, inst['foto_topic'], verwerk_foto, 'foto_sinds'), daemon=True))

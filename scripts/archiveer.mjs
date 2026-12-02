@@ -333,7 +333,7 @@ async function main() {
   const bestand = `${RIT_MAP}/${rit.id}.json`;
   const detail = await leesJson(bestand, { id: rit.id, segmenten: {} });
   detail.segmenten[sessie] = prive(hist.map(p => [+p.location.lat.toFixed(5), +p.location.lng.toFixed(5)]));
-  const maxNu = Math.max(...hist.map(p => p.speed || 0));
+  const maxNu = Math.max(0, ...hist.map(p => p.speed).filter(v => v > 0 && v < 150));   // 6553,5 = 'geen meting'
   // pauzes van deze sessie opnieuw bepalen; plaatsnamen van eerder hergebruiken
   const oud = (detail.pauzes || []).filter(p => p.sessie === sessie);
   const nieuw = pauzesUit(hist, sessie);
@@ -353,7 +353,7 @@ async function main() {
     rijtijd: laatste.ridetime || 0,          // seconden in beweging
     duur: laatste.triptime || 0,             // seconden totaal
     pauzes: detail.pauzes.length,
-    max: Math.round(Math.max(rit.max || 0, maxNu) * 10) / 10,
+    max: Math.round(Math.max(rit.max > 0 && rit.max < 150 ? rit.max : 0, maxNu) * 10) / 10,
     vorm: vormPad(segmenten)
   });
   Object.assign(detail, {

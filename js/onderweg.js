@@ -338,7 +338,7 @@
         kandidaten.forEach(function (k) { k.stand = null; });
       }
       bemonster(punten);
-      snelheid = nu ? nu.speed || 0 : 0;
+      snelheid = nu && nu.speed > 0 && nu.speed < 150 ? nu.speed : 0;   // 6553,5 = Bryton 'geen meting'
       bepaalKoers(punten);
       var p = punten[punten.length - 1];
       if (!windPlek || Date.now() - windOm > 10 * 60e3 || afstand(windPlek[0], windPlek[1], p[0], p[1]) > 5000) haalWind(p[0], p[1]);

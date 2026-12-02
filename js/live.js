@@ -339,7 +339,8 @@
     }
     el('afstand').textContent = komma(nu.distance / 1000);
     el('rijtijd').textContent = tijd(nu.ridetime || 0);
-    if (modus !== 'pauze') el('snelheid').textContent = Math.round(nu.speed || 0);
+    // Bij stilstand geeft de Bryton 6553,5 (= 65535/10, 'geen meting'); alles boven 150 km/u telt als 0
+    if (modus !== 'pauze') el('snelheid').textContent = Math.round(nu.speed > 0 && nu.speed < 150 ? nu.speed : 0);
     el('gemiddeld').textContent = nu.ridetime > 0 ? komma((nu.distance / 1000) / (nu.ridetime / 3600)) : '–';
     el('bijgewerkt').textContent = 'Laatste positie om ' +
       new Date(nu.timestamp).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
