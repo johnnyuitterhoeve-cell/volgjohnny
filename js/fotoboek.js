@@ -85,7 +85,7 @@ window.VJFotoboek = (function () {
         strip.appendChild(b);
       });
       var titel = vak.querySelector('[data-aantal]');
-      if (titel) titel.textContent = fotos.length === 1 ? '1 foto onderweg' : fotos.length + " foto's onderweg";
+      if (titel) titel.textContent = "Foto's onderweg";
     }
     return {
       laad: function (sessies) {
