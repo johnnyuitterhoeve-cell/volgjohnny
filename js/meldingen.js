@@ -21,6 +21,14 @@
     var p = '='.repeat((4 - s.length % 4) % 4), r = atob((s + p).replace(/-/g, '+').replace(/_/g, '/'));
     return Uint8Array.from(r, function (c) { return c.charCodeAt(0); });
   }
+  // Op Johnny's eigen telefoon (inbox-sleutel van de stuurpagina staat erop): dit toestel ook als 'van Johnny' aanmelden,
+  // zodat berichtjes die alleen voor hem zijn (zoals een nieuw geleerd rondje) hier binnenkomen.
+  function eigenaar(sub) {
+    var s = ''; try { s = localStorage.getItem('vj-inbox-sleutel') || ''; } catch (e) {}
+    if (!s || !sub) return Promise.resolve();
+    return fetch(WORKER + '/eigenaar', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + s },
+      body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(function () {});
+  }
   function post(pad, data) {
     return fetch(WORKER + pad, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) })
       .then(function (a) { if (!a.ok) throw new Error('worker ' + a.status); return a.json(); });
@@ -41,7 +49,7 @@
   navigator.serviceWorker.ready.then(function (reg) {
     return reg.pushManager.getSubscription().then(function (sub) {
       if (sub && Notification.permission === 'granted') {
-        post('/aanmelden', sub.toJSON()).catch(function () {});      // voor de zekerheid opnieuw doorgeven
+        post('/aanmelden', sub.toJSON()).then(function () { return eigenaar(sub); }).catch(function () {});      // voor de zekerheid opnieuw doorgeven
         toon('aan', 'Meldingen staan aan. Je krijgt een seintje zodra Johnny vertrekt.');
       } else if (Notification.permission === 'denied') {
         toon('uit', 'Meldingen zijn geblokkeerd voor deze site. Zet ze aan in de instellingen van je browser of app en probeer opnieuw.');
@@ -60,7 +68,7 @@
     }).then(function (r) {
       return r[0].pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64(r[1].publicKey) });
     }).then(function (sub) {
-      return post('/aanmelden', sub.toJSON()).then(function () { return post('/test', { endpoint: sub.endpoint }); });
+      return post('/aanmelden', sub.toJSON()).then(function () { return eigenaar(sub); }).then(function () { return post('/test', { endpoint: sub.endpoint }); });
     }).then(function () {
       toon('aan', 'Meldingen staan aan. Je krijgt zo een proefmelding, en straks een seintje zodra Johnny vertrekt.');
     }).catch(function (e) {
