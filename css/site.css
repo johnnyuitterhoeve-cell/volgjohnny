@@ -371,7 +371,8 @@ a { color: inherit; }
   .weer-chip { top: 16px; right: 16px; flex-direction: row; align-items: center; gap: 10px; padding: 7px 14px; border-radius: 999px; font-size: 21px; }
   .weer-chip .weer__icoon { width: 22px; height: 22px; }
   .weer-chip #wind-tekst { display: none; }
-  .held .leaflet-top.leaflet-right { display: none; }
+  .held .leaflet-top.leaflet-right { top: auto; bottom: calc(var(--hud-h) + 70px); }   /* + en - rechtsonder, boven 'Toon Johnny' */
+  .held .leaflet-control-zoom a { width: 40px; height: 40px; line-height: 40px; font-size: 22px; }
   .held .leaflet-bottom { bottom: calc(var(--hud-h) + 6px); }
   .held .centreer { right: 16px; bottom: calc(var(--hud-h) + 14px); }
   .hud { left: 0; right: 0; bottom: 0; border-radius: 24px 24px 0 0; padding: 4px 18px calc(16px + env(safe-area-inset-bottom)); background: var(--zee); }

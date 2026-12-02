@@ -211,8 +211,9 @@
   }
   // thuis = de rit eindigde in de privacyzone: dan nooit 'rust uit'/'slaapt' (dat zou het dorp verraden)
   function toonLaatstePlek(pos, ms, thuis) {
-    if (!pos || VJPrivacy.binnen(pos)) {                   // in de privacyzone: geen plek tonen
+    if (!pos || VJPrivacy.binnen(pos) || thuis) {          // in de privacyzone of thuis geëindigd: geen plek tonen
       if (kaart.hasLayer(laatstMarker)) kaart.removeLayer(laatstMarker);
+      if (thuis) kaart.setView(ZEELAND, 10);                // overzicht, niet inzoomen op het dorp
       zet('rust', 'Johnny rijdt nu niet.', 'Laatst gezien ' + wanneer(ms) + '.');
       return;
     }
