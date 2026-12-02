@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/site.css?v=52">
+<link rel="stylesheet" href="css/site.css?v=53">
 </head>
 <body class="tabs" data-tab="live">
 
@@ -33,7 +33,7 @@
     <a href="#live" data-tab="live" aria-current="page">Live</a>
     <a href="#ritten" data-tab="ritten">Ritten</a>
     <a href="#reizen" data-tab="reizen">Reizen</a>
-    <a href="#telefoon" data-tab="telefoon">Op je telefoon</a>
+    <a href="#telefoon" data-tab="telefoon">Meldingen ontvangen?</a>
   </nav>
 </header>
 
@@ -126,21 +126,23 @@
   </section>
 
   <section id="telefoon" class="telefoon binnen" data-paneel="telefoon">
-    <h2>Volg Johnny vanaf je telefoon</h2>
-    <p class="inleiding">Zet de site als app op je beginscherm. Eén tik en je ziet waar hij rijdt.</p>
+    <h2>Meldingen ontvangen?</h2>
+    <p class="inleiding">Krijg een seintje op je telefoon zodra Johnny vertrekt. Eén tik op de melding en je ziet hem live. Het werkt in twee stappen.</p>
+    <h3 class="telefoon__stap">Stap 1: installeer de app</h3>
     <div class="stappen">
       <div>
         <h3>iPhone</h3>
-        <p>Open volgjohnny.nl in Safari, tik op het deel-icoon en kies <strong>Zet op beginscherm</strong>.</p>
+        <p>Open volgjohnny.nl in Safari, tik op het deel-icoon en kies <strong>Zet op beginscherm</strong>. Open daarna de app vanaf je beginscherm: alleen dan kan een iPhone meldingen ontvangen.</p>
       </div>
       <div>
         <h3>Android</h3>
-        <p>Open volgjohnny.nl in Chrome, tik op het menu ⋮ en kies <strong>App installeren</strong>.</p>
+        <p>Open volgjohnny.nl in Chrome, tik op het menu ⋮ en kies <strong>App installeren</strong>. Open daarna de app.</p>
       </div>
     </div>
     <div class="meldingen" id="meldingen">
-      <h3>Seintje als Johnny vertrekt</h3>
-      <p id="meld-uitleg">Krijg een seintje op je telefoon zodra Johnny vertrekt.</p>
+      <h3>Stap 2: zet meldingen aan</h3>
+      <p>Tik in de app op <strong>Meldingen aanzetten</strong> en kies <strong>Toestaan</strong>. Je krijgt meteen een proefmelding, zodat je weet dat het werkt.</p>
+      <p id="meld-uitleg"></p>
       <div class="meldingen__knoppen">
         <button type="button" class="knop knop--oranje" id="meld-knop">Meldingen aanzetten</button>
         <button type="button" class="knop" id="meld-proef" hidden>Stuur een proefmelding</button>
@@ -166,7 +168,7 @@
 <script src="js/ritten.js?v=32"></script>
 <script src="js/laatsterit.js?v=34"></script>
 <script src="js/reizen.js?v=31"></script>
-<script src="js/meldingen.js?v=2"></script>
+<script src="js/meldingen.js?v=3"></script>
 <script src="js/tabs.js?v=31"></script>
 <script>
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});

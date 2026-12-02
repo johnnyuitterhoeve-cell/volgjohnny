@@ -46,7 +46,7 @@
       } else if (Notification.permission === 'denied') {
         toon('uit', 'Meldingen zijn geblokkeerd voor deze site. Zet ze aan in de instellingen van je browser of app en probeer opnieuw.');
       } else {
-        toon('uit', 'Krijg een seintje op je telefoon zodra Johnny vertrekt. Eén tik op de melding en je ziet hem live.');
+        toon('uit', '');
       }
     });
   });
