@@ -37,7 +37,8 @@
   "routesVoor": 1796192736182,
   "sessieStart": {
    "5-163695-CVL93H": 1796190279621
-  }
+  },
+  "geleerdVoor": 1796192736182
  },
  {
   "id": "2026-11-28-1242",
@@ -54,6 +55,7 @@
   "op": 8,
   "profielVoor": 1795868939372,
   "routes": [],
-  "routesVoor": 1795868939372
+  "routesVoor": 1795868939372,
+  "geleerdVoor": 1795868939372
  }
 ]
