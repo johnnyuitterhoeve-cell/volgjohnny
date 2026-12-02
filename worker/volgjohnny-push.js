@@ -91,12 +91,13 @@ async function kijkOfJohnnyVertrekt(env) {
   const r = await a.json();
   const m = /[?&]id=([\w-]+)/.exec(r.link || '');
   if (!r.actief || !m) return 'geen rit';
-  const sessie = m[1];
+  const nu = r.nu || {};
+  const begon = (nu.timestamp || 0) - ((nu.triptime || nu.ridetime || 0) * 1000);
+  // Bryton gebruikt één Live Track-link soms de hele dag: rit = link + begintijd (op 10 min afgerond)
+  const sessie = m[1] + '@' + Math.round(begon / 600000);
   const vorige = await env.VJ.get('laatsteRit');
   if (sessie === vorige) return 'al gemeld';
   await env.VJ.put('laatsteRit', sessie);
-  const nu = r.nu || {};
-  const begon = (nu.timestamp || 0) - ((nu.triptime || nu.ridetime || 0) * 1000);
   if (!vorige || Date.now() - begon > VERS_MIN * 60000) return 'oude rit, niet gemeld';   // eerste keer of te laat
   const tijd = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' }).format(new Date(begon || Date.now()));
   await env.VJ.put('laatste', JSON.stringify({ titel: 'Johnny is vertrokken 🚴', tekst: `Sinds ${tijd} onderweg. Tik om hem live te volgen.`, url: SITE + '/', tijd: Date.now() }));

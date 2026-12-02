@@ -21,7 +21,7 @@
         document.getElementById('laatste-rit-cijfers').textContent = delen.join(' · ');
         document.getElementById('laatste-rit-link').href = 'rit.html?id=' + encodeURIComponent(r.id);
         vak.hidden = false;
-        if (geladen !== r.id) { geladen = r.id; return fotoboek.laad(r.sessies || []); }
+        if (geladen !== r.id) { geladen = r.id; return fotoboek.laad(r.sessies || [], r.start, r.eind); }
       })
       .catch(function () {});
   }

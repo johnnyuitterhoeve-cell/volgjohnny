@@ -124,7 +124,7 @@
       });
       if (groep.getLayers().length) kaart.fitBounds(groep.getBounds(), { padding: [36, 36] });
       if (r.profiel && r.profiel.punten && r.profiel.punten.length > 1) toonProfiel(r.profiel);
-      VJFotoboek.maak(kaart, el('fotovak')).laad(r.sessies || Object.keys(r.segmenten));
+      VJFotoboek.maak(kaart, el('fotovak')).laad(r.sessies || Object.keys(r.segmenten), r.start, r.eind);
       toonPauzes(r.pauzes || []);
     })
     .catch(function () { fout('Kies een rit uit het overzicht.'); });

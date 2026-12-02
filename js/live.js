@@ -90,6 +90,7 @@
 
   function noteerRijtijd(p) {               // houdt bij wanneer Johnny voor het laatst echt reed
     if (!p || p.ridetime == null) return;
+    if (p.ridetime + 120 < rijtijdTot) { rijtijdTot = -1; bewogen = null; }   // nieuwe rit op dezelfde Live Track-link
     if (p.ridetime > rijtijdTot) { rijtijdTot = p.ridetime; bewogen = p.timestamp; }
     else if (p.ridetime === rijtijdTot && p.timestamp < bewogen) bewogen = p.timestamp;   // geschiedenis komt later binnen
   }
@@ -384,9 +385,12 @@
     return haalJson(SCRIPT_URL).then(function (r) {
       if (!r || !r.actief || !r.nu) { toonGeenRit(); return; }
       var nieuw = ritUitLink(r.link);
-      if (!rit || !nieuw || nieuw.id !== rit.id) { eersteKeer = true; laatsteNu = null; punten = []; bewogen = null; rijtijdTot = -1; pauzePlek = null; }
+      var opnieuw = r.punten && r.punten.length && punten.length &&                        // zelfde link, nieuwe rit:
+        (r.punten[0][0] !== punten[0][0] || r.punten[0][1] !== punten[0][1]);            // de historie begint opnieuw
+      if (opnieuw) { punten = []; modus = ''; verbergLaatstePlek(); }
+      if (opnieuw || !rit || !nieuw || nieuw.id !== rit.id) { eersteKeer = true; laatsteNu = null; punten = []; bewogen = null; rijtijdTot = -1; pauzePlek = null; }
       rit = nieuw;
-      if (rit && (Date.now() - r.nu.timestamp) <= STOP_MINUTEN * 60000) fotoboek.laad([rit.id]);   // alleen zolang hij rijdt
+      if (rit && (Date.now() - r.nu.timestamp) <= STOP_MINUTEN * 60000) fotoboek.laad([rit.id], r.nu.timestamp - (r.nu.triptime || 0) * 1000);   // alleen zolang hij rijdt, alleen deze rit
       if ((Date.now() - r.nu.timestamp) <= STOP_MINUTEN * 60000) verbergLaatstePlek();
       if (r.punten && r.punten.length >= punten.length) punten = r.punten.slice();
       toonNu(r.nu);

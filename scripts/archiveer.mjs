@@ -144,7 +144,8 @@ async function profielenBijwerken() {
   let veranderd = false;
   for (const rit of index.slice(0, 20)) {
     if (Date.now() - rit.eind < 15 * 60000 || rit.profielVoor === rit.eind) continue;
-    const bestand = `${RIT_MAP}/${rit.id}.json`;
+    rit.sessieStart = { ...(rit.sessieStart || {}), [sessie]: hist[0].timestamp };
+  const bestand = `${RIT_MAP}/${rit.id}.json`;
     const detail = await leesJson(bestand, null);
     if (!detail) continue;
     try {
@@ -315,7 +316,16 @@ async function main() {
   await mkdir(RIT_MAP, { recursive: true });
   const index = await leesJson(INDEX, []);
 
-  let rit = index.find(x => x.sessies.includes(sessie));
+  // Bryton gebruikt één Live Track-link soms de hele dag: een tweede rit krijgt dezelfde sessie, maar de
+  // historie begint opnieuw (eerste punt later). Rit = sessie + begintijd van die historie.
+  const startVan = (x, s) => (x.sessieStart && x.sessieStart[s]) || x.start;
+  const metSessie = index.filter(x => x.sessies.includes(sessie));
+  let rit = metSessie.find(x => Math.abs(startVan(x, sessie) - hist[0].timestamp) < 10 * 60000);
+  if (!rit && metSessie.length) {
+    rit = { id: ritNaam(hist[0].timestamp), start: hist[0].timestamp, sessies: [sessie] };
+    index.unshift(rit);
+    console.log(`Nieuwe rit ${rit.id} (zelfde Live Track-link als ${metSessie[0].id})`);
+  }
   if (!rit) {
     const eerste = hist[0];
     const hervat = index.length && ((eerste.ridetime || 0) > 60 || (eerste.distance || 0) > 100);

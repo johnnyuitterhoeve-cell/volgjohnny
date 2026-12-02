@@ -88,7 +88,7 @@ window.VJFotoboek = (function () {
       if (titel) titel.textContent = "Foto's onderweg";
     }
     return {
-      laad: function (sessies) {
+      laad: function (sessies, van, tot) {   // van/tot (ms): alleen foto's van die rit
         sessies = (sessies || []).filter(function (s) { return /^[\w-]+$/.test(s); });
         if (!sessies.length) { fotos = []; teken(); return Promise.resolve(); }
         return Promise.all(sessies.map(function (s) {
@@ -97,6 +97,11 @@ window.VJFotoboek = (function () {
             .catch(function () { return { fotos: [] }; });
         })).then(function (lijsten) {
           var nieuw = [].concat.apply([], lijsten.map(function (j) { return j.fotos || []; }))
+            .filter(function (f) {
+              if (!van || !f.ms) return true;
+              if (f.ms >= van - 30 * 60000 && f.ms <= (tot || Infinity) + 30 * 60000) return true;
+              return f.lat == null && tot && f.ms > tot && new Date(f.ms).toDateString() === new Date(tot).toDateString();   // later die dag, zonder plek
+            })
             .sort(function (a, b) { return (a.ms || 0) - (b.ms || 0); });
           var s = JSON.stringify(nieuw.map(function (f) { return f.bestand + (f.tekst || ''); }));
           if (s === sleutel) return;               // niets veranderd: niet opnieuw tekenen
