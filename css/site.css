@@ -446,8 +446,8 @@ a { color: inherit; }
   .tabs .menu--pil { display: flex; width: 100%; justify-content: space-between; }
   .tabs .menu--pil a { flex: 1 1 auto; text-align: center; padding: 8px 6px; font-size: 15px; white-space: nowrap; }
   .tabs .held { height: 100svh; }
-  .tabs .zweef-kop { top: 70px; }
-  .tabs .weer-chip { top: 118px; }
+  .tabs .zweef-kop { top: calc(70px + env(safe-area-inset-top)); }   /* onder het menu, ook als de app de statusbalk overlapt */
+  .tabs .weer-chip { top: calc(118px + env(safe-area-inset-top)); }
   .tabs .ritten, .tabs .telefoon { padding-top: 84px; }
   .tabs .held ~ .ritten { padding-top: 84px; }
 }
