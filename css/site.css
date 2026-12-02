@@ -345,10 +345,14 @@ a { color: inherit; }
 .hud__veld dd.blauw { color: #8DB4E8; }
 .hud:not([data-route]) .hud__veld--route { display: none; }
 .hud__route { margin-top: 12px; }
-.hud .miniprofiel { height: 46px; margin-top: 0; }
+.hud .miniprofiel { height: 64px; margin-top: 16px; cursor: pointer; }
+.hud .miniprofiel[data-soort="klim"] .miniprofiel__vlak { fill: none; }
+.hud .miniprofiel[data-soort="klim"] .miniprofiel__vlak--gereden { fill: rgba(18,59,70,.45); }
+.miniprofiel__venster { position: absolute; left: 0; top: -17px; font-size: 12px; color: #A9C3C8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; pointer-events: none; }
 .hud .miniprofiel__vlak { fill: rgba(141,180,232,.22); stroke: #8DB4E8; }
 .hud .miniprofiel__vlak--gereden { fill: rgba(240,86,29,.35); stroke: var(--route); }
-.hud .miniprofiel__hoog, .hud .miniprofiel__laag, .hud .miniprofiel__lengte { display: none; }
+.hud .miniprofiel__laag, .hud .miniprofiel__lengte { display: none; }
+.hud .miniprofiel__hoog { left: auto; right: 0; top: -17px; color: #A9C3C8; }
 .hud .miniprofiel__stip { width: 14px; height: 14px; margin: 0 0 -7px -7px; border-color: var(--zee); }
 .hud__regel { margin: 8px 0 0; font-size: 13px; color: #A9C3C8; }
 .hud__regel a { color: var(--wit); font-weight: 600; }
@@ -378,7 +382,11 @@ a { color: inherit; }
   .hud__veld dd { font-size: 30px; }
   .hud__veld--groot dd { font-size: 38px; line-height: 1; }
   .hud__veld--groot dd small { margin-left: 2px; }
-  .hud:not([data-open]) .hud__veld--extra, .hud:not([data-open]) .hud__route { display: none; }
+  .hud:not([data-open]) .hud__veld--extra { display: none; }
+  .hud:not([data-open]) .hud__regel { display: none; }       /* dichtgeklapt: alleen de strook met het profiel */
+  .hud .hud__route { margin-top: 22px; }
+  .hud:not([data-open]) .miniprofiel { height: 44px; }
+  .hud[data-open] .miniprofiel { height: 96px; }
   .hud[data-route]:not([data-open]):not([data-pauze]) .hud__veld--snelheid { display: none; }
   .hud[data-pauze]:not([data-open]) .hud__veld--route { display: none; }
   .hud:not([data-open]) .hud__voet { display: none; }

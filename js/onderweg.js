@@ -192,8 +192,9 @@
     if (gekozen !== k || !kaart.hasLayer(blauw)) {
       var ll = k.la.map(function (x, i) { return [x, k.ln[i]]; });
       blauwRand.setLatLngs(ll).addTo(kaart); blauw.setLatLngs(ll).addTo(kaart);
-      tekenProfiel(k);
     }
+    laatsteNuR = nu;
+    tekenProfiel(k);                                     // venster schuift mee met Johnny
     var st = k.stand, nogM = Math.max(0, k.lengte - (st.km || 0));
     var a = el('oproute-titel');
     a.textContent = k.titel + (k.dagen > 1 ? ' · dag ' + (k.dag + 1) : '');
@@ -203,7 +204,7 @@
     var gem = nu && nu.ridetime > 600 ? (nu.distance / 1000) / (nu.ridetime / 3600) : 22;
     gem = Math.min(Math.max(gem, 12), 40);
     el('oproute-aankomst').textContent = nogM < 200 ? 'nu' : uurFmt.format(new Date(Date.now() + nogM / 1000 / gem * 3600e3));
-    var deel = k.lengte ? Math.min(1, (st.km || 0) / k.lengte) : 0;
+    var deel = Math.min(1, Math.max(0, ((st.km || 0) - k.va) / Math.max(1, k.vb - k.va)));
     el('oproute-gereden').style.clipPath = 'inset(0 ' + (100 - deel * 100).toFixed(2) + '% 0 0)';
     var stip = el('oproute-stip');
     stip.style.left = (deel * 100) + '%';
@@ -229,23 +230,75 @@
     vak.hidden = false;
   }
 
-  function tekenProfiel(k) {
-    var min = Infinity, max = -Infinity;
-    k.el.forEach(function (h) { if (h < min) min = h; if (h > max) max = h; });
-    if (max - min < 40) { var mid = (max + min) / 2; min = mid - 20; max = mid + 20; }
-    k.min = min; k.max = max;
-    var W = 1000, H = 100, d = 'M0,' + H;
-    var stap = Math.max(1, Math.floor(k.el.length / 500));
-    for (var i = 0; i < k.el.length; i += stap) {
-      d += ' L' + (k.km[i] / k.lengte * W).toFixed(1) + ',' + (H - 8 - (k.el[i] - min) / (max - min) * 76).toFixed(1);
+  // Profiel in de balk: ingezoomd op wat er komt (5 km terug, 30 km vooruit), op een klim alleen die klim
+  // (gekleurd naar helling); tik = hele etappe. Etappes tot 35 km altijd heel.
+  var heleEtappe = false, laatsteNuR = null;
+  var KLEUR = ['#9DBF7E', '#F2B84B', '#F0561D', '#A8320E'];   // < 3, 3-6, 6-9, >= 9 %
+  function bepaalVenster(k) {
+    var cur = k.stand && k.stand.km || 0, L = k.lengte;
+    if (heleEtappe || L <= 35000) return { a: 0, b: L, soort: 'heel' };
+    var kmNu = cur / 1000 + k.km0;
+    for (var i = 0; i < k.klimmen.length; i++) {
+      var c = k.klimmen[i];
+      if (c.startKm <= kmNu && kmNu < c.topKm) {
+        return { a: Math.max(0, (c.startKm - k.km0) * 1000 - 300), b: Math.min(L, (c.topKm - k.km0) * 1000 + 300), soort: 'klim', klim: c };
+      }
     }
-    d += ' L' + W + ',' + (H - 8 - (k.el[k.el.length - 1] - min) / (max - min) * 76).toFixed(1) + ' L' + W + ',' + H + ' Z';
+    var a = Math.max(0, cur - 5000), b = Math.min(L, a + 35000);
+    return { a: Math.max(0, b - 35000), b: b, soort: 'vooruit' };
+  }
+  function tekenProfiel(k) {
+    var v = bepaalVenster(k), a = v.a, b = Math.max(v.b, v.a + 1);
+    var idx = [];
+    for (var i = 0; i < k.el.length; i++) {
+      if (k.km[i] >= a && k.km[i] <= b) { if (!idx.length && i > 0) idx.push(i - 1); idx.push(i); }
+      else if (k.km[i] > b) { idx.push(i); break; }
+    }
+    if (idx.length < 2) idx = [0, k.el.length - 1];
+    var min = Infinity, max = -Infinity;
+    idx.forEach(function (i) { if (k.el[i] < min) min = k.el[i]; if (k.el[i] > max) max = k.el[i]; });
+    var span = v.soort === 'klim' ? 30 : 40;
+    if (max - min < span) { var mid = (max + min) / 2; min = mid - span / 2; max = mid + span / 2; }
+    k.min = min; k.max = max; k.va = a; k.vb = b;
+    var W = 1000, H = 100;
+    var X = function (m) { return Math.min(W, Math.max(0, (m - a) / (b - a) * W)); };
+    var Y = function (h) { return H - 8 - (h - min) / (max - min) * 76; };
+    var stap = Math.max(1, Math.floor(idx.length / 400)), d = 'M' + X(k.km[idx[0]]).toFixed(1) + ',' + H;
+    for (var j = 0; j < idx.length; j += stap) d += ' L' + X(k.km[idx[j]]).toFixed(1) + ',' + Y(k.el[idx[j]]).toFixed(1);
+    var laatste = idx[idx.length - 1];
+    d += ' L' + X(k.km[laatste]).toFixed(1) + ',' + Y(k.el[laatste]).toFixed(1) + ' L' + X(k.km[laatste]).toFixed(1) + ',' + H + ' Z';
     el('oproute-vlak').setAttribute('d', d);
     el('oproute-vlak-gereden').setAttribute('d', d);
+    // op een klim: vlakjes van ±250 m in de kleur van de helling
+    var g = '';
+    if (v.soort === 'klim') {
+      var begin = idx[0];
+      for (var q = 1; q < idx.length; q++) {
+        var i0 = begin, i1 = idx[q];
+        if (k.km[i1] - k.km[i0] < 250 && q < idx.length - 1) continue;
+        var pct = (k.el[i1] - k.el[i0]) / Math.max(1, k.km[i1] - k.km[i0]) * 100;
+        var kl = KLEUR[pct < 3 ? 0 : pct < 6 ? 1 : pct < 9 ? 2 : 3];
+        g += '<path d="M' + X(k.km[i0]).toFixed(1) + ',' + H + ' L' + X(k.km[i0]).toFixed(1) + ',' + Y(k.el[i0]).toFixed(1) +
+          ' L' + X(k.km[i1]).toFixed(1) + ',' + Y(k.el[i1]).toFixed(1) + ' L' + X(k.km[i1]).toFixed(1) + ',' + H + ' Z" fill="' + kl + '"/>';
+        begin = i1;
+      }
+    }
+    el('oproute-hellingen').innerHTML = g;
+    el('oproute').querySelector('.miniprofiel').dataset.soort = v.soort;
+    var label = v.soort === 'heel' ? (k.lengte > 35000 ? 'Hele etappe · tik om in te zoomen' : 'Hele etappe')
+      : v.soort === 'klim' ? (v.klim.top && v.klim.top.naam ? v.klim.top.naam : 'Klim') + ' · nog ' +
+        komma(Math.max(0, v.klim.topKm - ((k.stand.km || 0) / 1000 + k.km0))) + ' km · gem. ' + komma(v.klim.gem) + '%'
+      : 'Komende ' + Math.round((b - Math.max(a, k.stand.km || 0)) / 1000) + ' km · tik voor de hele etappe';
+    el('oproute-venster').textContent = label;
     el('oproute-hoog').textContent = duizend(max) + ' m';
     el('oproute-laag').textContent = duizend(min) + ' m';
     el('oproute-lengte').textContent = komma(k.lengte / 1000, k.lengte >= 100000 ? 0 : 1) + ' km';
   }
+
+  el('oproute').querySelector('.miniprofiel').addEventListener('click', function () {
+    heleEtappe = !heleEtappe;
+    if (gekozen) toonRoute(gekozen, laatsteNuR);
+  });
 
   /* ---------------------------------------------------------------- wind */
   var wind = null, windOm = 0, windPlek = null, windBezig = false;
