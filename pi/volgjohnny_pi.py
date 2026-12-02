@@ -86,7 +86,7 @@ def veilige_bestandsnaam(naam):
 
 # ---------------------------------------------------------------- privacyzone rond huis
 # Je huis staat alleen in ~/volgjohnny-instellingen.json ("huis": "51.12345, 3.12345").
-# Online komt alleen een cirkel van 500 m waarvan het middelpunt willekeurig tot 200 m naast je huis ligt:
+# Online komt alleen een cirkel van 200 m waarvan het middelpunt willekeurig tot 60 m naast je huis ligt:
 # je huis ligt dus altijd minstens 140 m binnen de rand, en is niet uit de cirkel af te leiden.
 # (Tot 2 dec 2026: 800 m / 300 m; daarna 500/200; Johnny wilde: vanaf het begin van zijn straat.)
 STRAAL = 200
