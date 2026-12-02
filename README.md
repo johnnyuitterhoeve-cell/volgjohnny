@@ -138,3 +138,10 @@ De dienst `pi/volgjohnny_pi.py` draait op de Pi (systemd `volgjohnny.service`) e
 - Wind via Open-Meteo (elke 10 min of na 5 km): Beaufort, richting, temperatuur en tegen-/mee-/zijwind op basis van de rijrichting van de laatste 300 m.
 - Installeren/bijwerken op de Pi: `bash ~/volgjohnny/pi/installeer.sh`. Instellingen (geheim, niet in de repo): `~/volgjohnny-instellingen.json`. Logboek: `~/volgjohnny-data/volgjohnny.log`.
 - De Pi pusht met een eigen deploy key (`~/.ssh/volgjohnny_deploy`, host-alias `github-volgjohnny` in `~/.ssh/config`).
+
+## Meldingen bij vertrek (Cloudflare Worker)
+- Code: `worker/volgjohnny-push.js`, draait als Worker `volgjohnny-push` op `https://volgjohnny-push.johnnyuitterhoeve.workers.dev` (gratis Cloudflare-account van Johnny).
+- KV-namespace `volgjohnny-push`, gekoppeld als binding `VJ`; Cron Trigger elke minuut.
+- Elke minuut vraagt hij het Google-script; nieuwe rit (link + begintijd, > 15 min verschil = nieuw) die ≤ 20 min geleden begon → melding naar alle aangemelde toestellen.
+- `/status` toont hoeveel toestellen zijn aangemeld. Knop staat in "Op je telefoon" (`js/meldingen.js`), meldingen tonen via `sw.js`.
+- Code bijwerken: in het Cloudflare-dashboard → Workers → volgjohnny-push → Edit code, of opnieuw laten neerzetten door Claude.
