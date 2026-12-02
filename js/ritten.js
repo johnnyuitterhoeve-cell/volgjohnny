@@ -24,9 +24,10 @@
     var delen = ['Vertrek ' + tijdFmt.format(start), tijd(r.rijtijd) + ' rijtijd'];
     if (gem) delen.push(gem);
     if (r.sessies && r.sessies.length > 1) delen.push('in ' + r.sessies.length + ' delen gereden');
-    return '<li><a class="rit" href="rit.html?id=' + encodeURIComponent(r.id) + '">' +
+    return '<li><a class="rit' + (r.club ? ' rit--tca' : '') + '" href="rit.html?id=' + encodeURIComponent(r.id) + '">' +
       '<svg class="rit__vorm" viewBox="0 0 100 100" aria-hidden="true"><path d="' + tekst(r.vorm || '') + '"/></svg>' +
-      '<span><span class="rit__datum">' + tekst(datum) + (nieuw ? '<span class="rit__label">Nu bezig</span>' : '') + '</span>' +
+      '<span><span class="rit__datum">' + tekst(datum) + (nieuw ? '<span class="rit__label">Nu bezig</span>' : '') +
+        (r.club ? '<span class="rit__label rit__label--tca">Met TCA</span>' : '') + '</span>' +
       '<span class="rit__meer">' + tekst(delen.join(', ')) + '</span></span>' +
       '<span class="rit__km">' + komma(r.afstand / 1000) + '<small>km</small></span>' +
       '</a></li>';

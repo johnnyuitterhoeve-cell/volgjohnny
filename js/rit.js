@@ -100,6 +100,13 @@
       var delen = (r.sessies || []).length;
       el('ondertitel').textContent = 'Vertrokken om ' + tijdFmt.format(start) +
         (delen > 1 ? ', gereden in ' + delen + ' delen' : '') + '.';
+      if (r.club) {                                           // gereden met de club (TCA-knop stond aan)
+        var tca = document.createElement('span');
+        tca.className = 'rit__label rit__label--tca';
+        tca.textContent = 'Met TCA';
+        el('ondertitel').appendChild(document.createTextNode(' '));
+        el('ondertitel').appendChild(tca);
+      }
       (r.routes || []).forEach(function (g) {             // geplande route(s) die met deze rit gereden zijn
         var link = document.createElement('a');
         link.href = 'route.html?r=' + encodeURIComponent(g.naam);
@@ -120,7 +127,7 @@
         var pts = VJPrivacy.stukken(r.segmenten[s]);   // zonder het stuk rond huis
         if (!pts.length) return;
         L.polyline(pts, { color: '#FFFFFF', weight: 9, opacity: .9 }).addTo(groep);
-        L.polyline(pts, { color: '#F0561D', weight: 5 }).addTo(groep);
+        L.polyline(pts, { color: r.club ? '#2f27d3' : '#F0561D', weight: 5 }).addTo(groep);
       });
       if (groep.getLayers().length) kaart.fitBounds(groep.getBounds(), { padding: [36, 36] });
       if (r.profiel && r.profiel.punten && r.profiel.punten.length > 1) toonProfiel(r.profiel);

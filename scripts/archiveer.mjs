@@ -345,6 +345,11 @@ async function main() {
   const detail = await leesJson(bestand, { id: rit.id, segmenten: {} });
   detail.segmenten[sessie] = prive(hist.map(p => [+p.location.lat.toFixed(5), +p.location.lng.toFixed(5)]));
   const eind = hist[hist.length - 1];
+  // met de club (TCA)? club.json van de knop op de stuurpagina, alleen als die over de dag van deze rit gaat
+  const club = await leesJson('club.json', null);
+  const ritDag = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam' }).format(new Date(rit.start));
+  if (club && club.datum === ritDag) rit.club = !!club.club;
+  if (rit.club) detail.club = true; else delete detail.club;
   detail.eindThuis = !!(eind && binnenZone([eind.location.lat, eind.location.lng]));   // live.js: thuis = nooit 'rust uit in …'
   const maxNu = Math.max(0, ...hist.map(p => p.speed).filter(v => v > 0 && v < 150));   // 6553,5 = 'geen meting'
   // pauzes van deze sessie opnieuw bepalen; plaatsnamen van eerder hergebruiken

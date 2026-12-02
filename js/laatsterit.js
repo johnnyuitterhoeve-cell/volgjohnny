@@ -18,6 +18,7 @@
         document.getElementById('laatste-rit-datum').textContent = datum.charAt(0).toUpperCase() + datum.slice(1);
         var delen = [komma(r.afstand / 1000) + ' km', tijd(r.rijtijd) + ' rijtijd'];
         if (r.rijtijd > 0) delen.push(komma((r.afstand / 1000) / (r.rijtijd / 3600)) + ' km/u gem.');
+        if (r.club) delen.push('met TCA');
         document.getElementById('laatste-rit-cijfers').textContent = delen.join(' · ');
         document.getElementById('laatste-rit-link').href = 'rit.html?id=' + encodeURIComponent(r.id);
         vak.hidden = false;
