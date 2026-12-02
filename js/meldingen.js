@@ -26,7 +26,8 @@
       .then(function (a) { if (!a.ok) throw new Error('worker ' + a.status); return a.json(); });
   }
 
-  if (!kan || WORKER.indexOf('WORKER-ADRES') >= 0) {
+  if (WORKER.indexOf('WORKER-ADRES') >= 0) { document.getElementById('meldingen').hidden = true; return; }   // nog niet geplaatst
+  if (!kan) {
     toon('kan-niet', ios && !opBeginscherm
       ? 'Op een iPhone werkt dit alleen vanuit de app: zet volgjohnny.nl eerst op je beginscherm (zie hierboven), open hem daar en kom hier terug.'
       : 'Dit toestel of deze browser kan (nog) geen meldingen ontvangen.');

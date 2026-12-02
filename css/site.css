@@ -528,3 +528,4 @@ a { color: inherit; }
 .knop--oranje { background: var(--route); border-color: var(--route); color: var(--wit); }
 .knop--oranje:hover { background: #D94A15; border-color: #D94A15; }
 .knop--stil { border-color: transparent; background: none; text-decoration: underline; padding-left: 6px; padding-right: 6px; }
+.meldingen[hidden] { display: none; }
