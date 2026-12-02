@@ -2,7 +2,7 @@
 (function () {
   var vak = document.getElementById('laatste-rit'), held = document.getElementById('live');
   if (!vak || !held || !window.VJKaart || !window.VJFotoboek) return;
-  var fotoboek = VJFotoboek.maak(VJKaart, document.getElementById('laatste-rit-fotos'));
+  var fotoboek = VJFotoboek.maak(null, document.getElementById('laatste-rit-fotos'));   // rit klaar: geen rondjes op de live kaart (wel op de ritpagina)
   var datumFmt = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Amsterdam' });
   function komma(x) { return x.toFixed(1).replace('.', ','); }
   function tijd(sec) { var u = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60); return u + ':' + (m < 10 ? '0' : '') + m; }

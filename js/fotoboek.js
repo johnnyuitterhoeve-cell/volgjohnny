@@ -66,12 +66,12 @@ window.VJFotoboek = (function () {
   function maak(kaart, vak) {
     var lagen = [], fotos = [], sleutel = '';
     function teken() {
-      lagen.forEach(function (l) { kaart.removeLayer(l); }); lagen = [];
+      lagen.forEach(function (l) { kaart.removeLayer(l); }); lagen = [];   // kaart = null: alleen de strip, geen rondjes
       var strip = vak.querySelector('.fotostrip');
       strip.innerHTML = '';
       vak.hidden = !fotos.length;
       fotos.forEach(function (f, i) {
-        if (f.lat != null && !(window.VJPrivacy && VJPrivacy.binnen([f.lat, f.lng]))) {
+        if (kaart && f.lat != null && !(window.VJPrivacy && VJPrivacy.binnen([f.lat, f.lng]))) {
           lagen.push(L.marker([f.lat, f.lng], {
             icon: L.divIcon({ className: '', html: '<img class="kaartfoto" src="' + f.klein + '" alt="">', iconSize: [34, 34], iconAnchor: [17, 17] }),
             title: f.tekst || meta(f), zIndexOffset: 500

@@ -310,6 +310,7 @@
     var pos = [laatsteNu.location.lat, laatsteNu.location.lng];
     if (isSlaap(eind, pos)) { modus = 'klaar'; toonSlaap(eind, pos, laatsteNu.distance / 1000); return; }
     modus = 'klaar';
+    fotoboek.laad([]);                                   // foto's horen nu bij de rit (ritpagina), niet op de live kaart
     ['afstand', 'rijtijd', 'snelheid', 'gemiddeld'].forEach(function (id) { el(id).textContent = '–'; });
     lijn.setLatLngs([]); schaduw.setLatLngs([]);
     if (kaart.hasLayer(stip)) kaart.removeLayer(stip);
@@ -385,7 +386,7 @@
       var nieuw = ritUitLink(r.link);
       if (!rit || !nieuw || nieuw.id !== rit.id) { eersteKeer = true; laatsteNu = null; punten = []; bewogen = null; rijtijdTot = -1; pauzePlek = null; }
       rit = nieuw;
-      if (rit) fotoboek.laad([rit.id]);
+      if (rit && (Date.now() - r.nu.timestamp) <= STOP_MINUTEN * 60000) fotoboek.laad([rit.id]);   // alleen zolang hij rijdt
       if ((Date.now() - r.nu.timestamp) <= STOP_MINUTEN * 60000) verbergLaatstePlek();
       if (r.punten && r.punten.length >= punten.length) punten = r.punten.slice();
       toonNu(r.nu);
