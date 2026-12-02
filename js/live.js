@@ -71,6 +71,10 @@
 
   var schaduw = L.polyline([], { color: '#FFFFFF', weight: 9, opacity: .9 }).addTo(kaart);
   var lijn = L.polyline([], { color: '#F0561D', weight: 5, opacity: 1 }).addTo(kaart);
+  document.addEventListener('vjclub', function (e) {                       // TCA-knop aan/uit: kleur en tekst bijwerken
+    lijn.setStyle({ color: e.detail ? VJClub.kleur : '#F0561D' });
+    if (laatsteZet) zet.apply(null, laatsteZet);
+  });
   var stip = L.marker(ZEELAND, {
     icon: L.divIcon({ className: '', html: '<div class="positie"></div>', iconSize: [22, 22], iconAnchor: [11, 11] }),
     keyboard: false, title: 'Johnny'
@@ -242,7 +246,10 @@
       .catch(function () {});
   }
 
+  var laatsteZet = null;
   function zet(staat, kop, regel) {
+    laatsteZet = [staat, kop, regel];
+    if (window.VJClub && (staat === 'live' || staat === 'stil')) kop = VJClub.naam(kop);   // met de club: "TCA is onderweg."
     status.dataset.staat = staat;
     el('live').dataset.staat = staat;
     el('status-tekst').textContent = regel;

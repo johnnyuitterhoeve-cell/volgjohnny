@@ -84,6 +84,15 @@ async function alleAanmeldingen(env) {
   return uit;
 }
 
+// ---------------------------------------------------------------- rijdt Johnny vandaag met de club?
+async function metDeClub() {
+  try {
+    const c = await (await fetch(SITE + '/club.json?t=' + Date.now(), { cf: { cacheTtl: 0 } })).json();
+    const vandaag = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam' }).format(new Date());
+    return !!(c && c.club && c.datum === vandaag);
+  } catch (e) { return false; }
+}
+
 // ---------------------------------------------------------------- elke minuut: nieuwe rit?
 async function kijkOfJohnnyVertrekt(env) {
   const a = await fetch(SCRIPT_URL, { redirect: 'follow', headers: { 'User-Agent': 'volgjohnny-push' } });
@@ -102,8 +111,9 @@ async function kijkOfJohnnyVertrekt(env) {
   }
   await env.VJ.put('laatsteRit', sessie);
   if (!vorige || Date.now() - begon > VERS_MIN * 60000) return 'oude rit, niet gemeld';   // eerste keer of te laat
+  const wie = await metDeClub() ? 'TCA' : 'Johnny';   // knop "Ik rijd met de club (TCA)" staat vandaag aan
   const tijd = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' }).format(new Date(begon || Date.now()));
-  await env.VJ.put('laatste', JSON.stringify({ titel: 'Johnny is vertrokken 🚴', tekst: `Sinds ${tijd} onderweg. Tik om hem live te volgen.`, url: SITE + '/', tijd: Date.now() }));
+  await env.VJ.put('laatste', JSON.stringify({ titel: `${wie} is vertrokken 🚴`, tekst: `Sinds ${tijd} onderweg. Tik om ${wie === 'TCA' ? 'de club' : 'hem'} live te volgen.`, url: SITE + '/', tijd: Date.now() }));
   const subs = await alleAanmeldingen(env);
   const uitslag = await Promise.allSettled(subs.map(s => stuurNaar(env, s)));
   return `gemeld aan ${subs.length} (${uitslag.filter(u => u.status === 'fulfilled' && u.value < 300).length} gelukt)`;

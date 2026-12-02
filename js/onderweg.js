@@ -35,6 +35,7 @@
   kaart.getPane('gepland').style.zIndex = 390;           // onder het oranje gereden spoor
   var blauwRand = L.polyline([], { pane: 'gepland', color: '#fff', weight: 9, opacity: .8, interactive: false });
   var blauw = L.polyline([], { pane: 'gepland', color: GEPLAND, weight: 5, opacity: .75, interactive: false });
+  document.addEventListener('vjclub', function (e) { blauw.setStyle({ color: e.detail ? '#8C9BB0' : GEPLAND }); });   // met TCA is live al blauw: route grijs
 
   /* ---------------------------------------------------------------- kandidaten laden */
   var kandidaten = [], geladenOm = 0, actief = null, laden = null;
