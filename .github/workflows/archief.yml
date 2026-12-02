@@ -4,6 +4,10 @@ on:
   schedule:
     - cron: '*/10 * * * *'   # elke 10 minuten (GitHub kan wat later starten)
   workflow_dispatch:          # handmatig starten kan ook
+    inputs:
+      sessie:
+        description: 'Bryton-sessie die je wilt (her)archiveren, bijv. 5-163695-CVL93H (leeg = de huidige rit)'
+        required: false
   push:                       # de Pi tikt .wekker/archief aan tijdens en na een rit (GitHub stelt
     paths: ['.wekker/**']     # geplande taken vaak uren uit)
 
@@ -24,6 +28,8 @@ jobs:
           node-version: 20
       - name: Rit ophalen en opslaan
         run: node scripts/archiveer.mjs
+        env:
+          SESSIE: ${{ github.event.inputs.sessie }}
       - name: Wijzigingen bewaren
         run: |
           git config user.name "volgjohnny-archief"

@@ -295,7 +295,8 @@ async function privacyOverAlles() {
 
 async function main() {
   await privacyOverAlles();
-  const r = await haalJson(SCRIPT_URL);
+  // SESSIE=<code> (handmatig starten) archiveert die Bryton-sessie, ook als het script hem niet meer geeft
+  const r = process.env.SESSIE ? { actief: true, id: process.env.SESSIE } : await haalJson(SCRIPT_URL);
   if (!r.actief) { console.log('Geen (recente) rit.'); return; }
   const sessie = r.id || (/[?&]id=([\w-]+)/.exec(r.link || '') || [])[1];
   if (!sessie) { console.log('Geen rit-code.'); return; }
