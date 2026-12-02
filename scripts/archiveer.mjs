@@ -144,8 +144,7 @@ async function profielenBijwerken() {
   let veranderd = false;
   for (const rit of index.slice(0, 20)) {
     if (Date.now() - rit.eind < 15 * 60000 || rit.profielVoor === rit.eind) continue;
-    rit.sessieStart = { ...(rit.sessieStart || {}), [sessie]: hist[0].timestamp };
-  const bestand = `${RIT_MAP}/${rit.id}.json`;
+    const bestand = `${RIT_MAP}/${rit.id}.json`;
     const detail = await leesJson(bestand, null);
     if (!detail) continue;
     try {
@@ -341,6 +340,7 @@ async function main() {
     }
   }
 
+  rit.sessieStart = { ...(rit.sessieStart || {}), [sessie]: hist[0].timestamp };
   const bestand = `${RIT_MAP}/${rit.id}.json`;
   const detail = await leesJson(bestand, { id: rit.id, segmenten: {} });
   detail.segmenten[sessie] = prive(hist.map(p => [+p.location.lat.toFixed(5), +p.location.lng.toFixed(5)]));
