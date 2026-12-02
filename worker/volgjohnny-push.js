@@ -18,6 +18,10 @@
 //  POST /test         ← { endpoint }                → stuurt alleen naar dat ene toestel een proefmelding
 //  GET  /laatste      → { titel, tekst, url, tijd }  (de app toont dit bij een melding)
 //  GET  /status       → { aangemeld, laatsteRit }
+//  POST /eigenaar     ← { endpoint } + Authorization: Bearer <inbox-sleutel>  → dit toestel krijgt ook Johnny's eigen meldingen
+//  POST /voor-johnny  ← { titel, tekst, url } + Authorization: Bearer <inbox-sleutel>  → alleen naar Johnny's toestellen (Pi)
+//  Bewijs dat het Johnny is: de sleutel moet bij de PRIVÉ inbox-repository kunnen (GitHub controleert dat);
+//  de worker bewaart de sleutel zelf niet, alleen een vingerafdruk een dag lang.
 
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzcBnyV376SO_-_Hg8-GMpIrOOg2_t5mL4VVxR1YcaxaGQETP3gK6xpf7CbVyvtMF0M/exec?format=json';
 const SITE = 'https://volgjohnny.nl';
@@ -33,7 +37,7 @@ function cors(req) {
   return {
     'Access-Control-Allow-Origin': TOEGESTAAN.includes(o) ? o : SITE,
     'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
-    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Allow-Headers': 'Content-Type, Authorization',
     'Vary': 'Origin'
   };
 }
@@ -64,7 +68,8 @@ async function sleutelVan(endpoint) {
   return 'sub:' + b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(endpoint))).slice(0, 32);
 }
 
-async function stuurNaar(env, sub) {
+async function stuurNaar(env, sub, bericht) {
+  if (bericht) await env.VJ.put('bericht:' + (await sleutelVan(sub.endpoint)).slice(4), JSON.stringify({ ...bericht, tijd: Date.now() }), { expirationTtl: 3600 });
   const r = await fetch(sub.endpoint, {
     method: 'POST',
     headers: { 'TTL': '3600', 'Urgency': 'high', 'Content-Length': '0', 'Authorization': await vapidKop(env, sub.endpoint) }
@@ -84,6 +89,23 @@ async function alleAanmeldingen(env) {
     cursor = l.list_complete ? null : l.cursor;
   } while (cursor);
   return uit;
+}
+
+// ---------------------------------------------------------------- is dit Johnny? (sleutel van de privé inbox)
+const INBOX = 'johnnyuitterhoeve-cell/volgjohnny-inbox';
+async function isJohnny(env, req) {
+  const m = /^Bearer\s+(\S{20,})$/.exec(req.headers.get('Authorization') || '');
+  if (!m) return false;
+  const vinger = 'johnny:' + b64u(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(m[1]))).slice(0, 32);
+  if (await env.VJ.get(vinger)) return true;
+  const a = await fetch('https://api.github.com/repos/' + INBOX, {
+    headers: { 'Authorization': 'Bearer ' + m[1], 'Accept': 'application/vnd.github+json', 'User-Agent': 'volgjohnny-push' }
+  });
+  if (!a.ok) return false;
+  const repo = await a.json();
+  if (!repo.private || String(repo.full_name).toLowerCase() !== INBOX) return false;
+  await env.VJ.put(vinger, '1', { expirationTtl: 86400 });
+  return true;
 }
 
 // ---------------------------------------------------------------- rijdt Johnny vandaag met de club?
@@ -128,10 +150,11 @@ export default {
     const pad = new URL(req.url).pathname;
     try {
       if (pad === '/sleutel') return json(req, { publicKey: (await sleutels(env)).publiek });
-      if (pad === '/laatste') {
-        const test = await env.VJ.get('test-laatste', 'json');
+      if (pad === '/laatste') {                  // ?sub=<endpoint>: eigen bericht van dit toestel (proef / voor Johnny) telt mee
         const l = await env.VJ.get('laatste', 'json');
-        const nieuwste = test && (!l || test.tijd > l.tijd) ? test : l;
+        const sub = new URL(req.url).searchParams.get('sub');
+        const eigen = sub ? await env.VJ.get('bericht:' + (await sleutelVan(sub)).slice(4), 'json') : null;
+        const nieuwste = eigen && (!l || eigen.tijd > l.tijd) ? eigen : l;
         return json(req, nieuwste || { titel: 'Volg Johnny', tekst: 'Tik om de live kaart te openen.', url: SITE + '/' });
       }
       if (pad === '/status') {
@@ -140,21 +163,37 @@ export default {
         for (const s of subs) { const h = new URL(s.endpoint).host; diensten[h] = (diensten[h] || 0) + 1; }
         const antwoorden = {};
         for (const h of Object.keys(diensten)) antwoorden[h] = await env.VJ.get('antwoord:' + h, 'json');
-        return json(req, { aangemeld: subs.length, diensten, antwoorden, laatsteRit: await env.VJ.get('laatsteRit') });
+        return json(req, { aangemeld: subs.length, eigen: subs.filter(s => s.eigenaar).length, diensten, antwoorden, laatsteRit: await env.VJ.get('laatsteRit') });
       }
       if (req.method !== 'POST') return json(req, { fout: 'onbekend adres' }, 404);
       const body = await req.json();
+      if (pad === '/voor-johnny') {
+        if (!(await isJohnny(env, req))) return json(req, { fout: 'geen toegang' }, 403);
+        const bericht = { titel: String(body.titel || 'Volg Johnny').slice(0, 80), tekst: String(body.tekst || '').slice(0, 300),
+                          url: /^https:\/\/(www\.)?volgjohnny\.nl\//.test(body.url || '') ? body.url : SITE + '/stuur/' };
+        const eigen = (await alleAanmeldingen(env)).filter(s => s.eigenaar);
+        const uit = await Promise.allSettled(eigen.map(s => stuurNaar(env, s, bericht)));
+        return json(req, { ok: true, toestellen: eigen.length, gelukt: uit.filter(u => u.status === 'fulfilled' && u.value < 300).length });
+      }
       if (!body || typeof body.endpoint !== 'string' || !/^https:\/\//.test(body.endpoint) || body.endpoint.length > 1000) return json(req, { fout: 'ongeldig' }, 400);
       if (pad === '/aanmelden') {
-        await env.VJ.put(await sleutelVan(body.endpoint), JSON.stringify({ endpoint: body.endpoint, sinds: Date.now() }));
+        const was = await env.VJ.get(await sleutelVan(body.endpoint), 'json');
+        await env.VJ.put(await sleutelVan(body.endpoint), JSON.stringify({ endpoint: body.endpoint, sinds: Date.now(), ...(was && was.eigenaar ? { eigenaar: true } : {}) }));
         return json(req, { ok: true });
       }
       if (pad === '/afmelden') { await env.VJ.delete(await sleutelVan(body.endpoint)); return json(req, { ok: true }); }
       if (pad === '/test') {
         const s = await env.VJ.get(await sleutelVan(body.endpoint), 'json');
         if (!s) return json(req, { fout: 'niet aangemeld' }, 404);
-        await env.VJ.put('test-laatste', JSON.stringify({ titel: 'Meldingen staan aan ✅', tekst: 'Zo krijg je straks een seintje als Johnny vertrekt.', url: SITE + '/', tijd: Date.now() }), { expirationTtl: 300 });
-        return json(req, { ok: true, status: await stuurNaar(env, s) });
+        const proef = s.eigenaar
+          ? { titel: 'Jouw meldingen staan aan ✅', tekst: 'Hier krijg je ook berichtjes die alleen voor jou zijn.', url: SITE + '/stuur/' }
+          : { titel: 'Meldingen staan aan ✅', tekst: 'Zo krijg je straks een seintje als Johnny vertrekt.', url: SITE + '/' };
+        return json(req, { ok: true, status: await stuurNaar(env, s, proef) });
+      }
+      if (pad === '/eigenaar') {
+        if (!(await isJohnny(env, req))) return json(req, { fout: 'geen toegang' }, 403);
+        await env.VJ.put(await sleutelVan(body.endpoint), JSON.stringify({ endpoint: body.endpoint, sinds: Date.now(), eigenaar: true }));
+        return json(req, { ok: true });
       }
       return json(req, { fout: 'onbekend adres' }, 404);
     } catch (e) {

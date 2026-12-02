@@ -579,7 +579,7 @@ def volg_gereden(inst, repo):
 # ---------------------------------------------------------------- geleerde rondjes
 # Het archief zet in geleerd/kandidaten.json ritten die je ≥ 3 keer reed (zie scripts/archiveer.mjs).
 # Een nieuw rondje verschijnt op de stuurpagina in de app (kaartje 'Geleerde rondjes', naam geven + Bewaren).
-# Geen ntfy-bericht meer (Johnny: dubbelop). De tekstjes werken nog als reserve:
+# Johnny krijgt een melding in de app (alleen op zijn eigen telefoon, zie johnny_melding). Tekstjes als reserve:
 #   "bewaar rondje 1 Woon-werk"  → GPX in de map Vast als "Woon-werk (maandag, woensdag).gpx" (= vaste route op die dagen)
 #   "weg rondje 1"               → niet meer voorstellen
 #   "rondjes"                    → lijstje van de voorstellen
@@ -592,21 +592,42 @@ def rondje_regel(k):
     return f"rondje {k['nr']}: {k.get('keer', len(k['ritten']))}× gereden, {str(k.get('km', '?')).replace('.', ',')} km, {dagen} rond {k.get('tijd', '?')}"
 
 
+WORKER = 'https://volgjohnny-push.johnnyuitterhoeve.workers.dev'
+
+
+def johnny_melding(inst, titel, tekst, url='https://volgjohnny.nl/stuur/'):
+    """Melding in de Volg Johnny-app op Johnny's eigen telefoon(s), niet bij volgers.
+    Bewijs: de inbox-sleutel (de worker vraagt GitHub of die bij de privé inbox kan). True als er een toestel was."""
+    if not inst.get('inbox_token'):
+        return False
+    verzoek = urllib.request.Request(WORKER + '/voor-johnny', method='POST',
+                                     data=json.dumps({'titel': titel, 'tekst': tekst, 'url': url}).encode(),
+                                     headers={'Content-Type': 'application/json', 'User-Agent': UA,
+                                              'Authorization': f"Bearer {inst['inbox_token']}"})
+    try:
+        with urllib.request.urlopen(verzoek, timeout=30) as a:
+            uit = json.load(a)
+        return uit.get('toestellen', 0) > 0
+    except Exception as e:
+        log(f"melding voor Johnny lukte niet: {e}")
+        return False
+
+
 def volg_geleerd(inst, repo):
-    """Meldt nieuwe geleerde rondjes (één keer). Binnen `slot`; de pull deed volg_gereden al."""
+    """Meldt een nieuw geleerd rondje één keer in de app op Johnny's telefoon. Binnen `slot`; de pull deed volg_gereden al."""
     kand = lees_json(repo / 'geleerd' / 'kandidaten.json', [])
     status = lees_json(STATUS, {})
     gemeld = set(status.get('geleerd_gemeld', []))
     for k in kand:
         if k.get('status') != 'nieuw' or k['id'] in gemeld:
             continue
-        ntfy_stuur(inst, inst['route_topic'],
-                   f"Nieuw geleerd {rondje_regel(k)}.\n"
-                   f"Bewaren of weggooien: in de app op je stuurpagina (volgjohnny.nl/stuur/), "
-                   f"of stuur \"bewaar rondje {k['nr']} <naam>\" / \"weg rondje {k['nr']}\".\n"
-                   f"Bekijk de rit: https://volgjohnny.nl/rit.html?id={k.get('voorbeeld', '')}")
+        dagen = '/'.join(KORT[d] for d in k.get('dagen', []))
+        if not johnny_melding(inst, 'Nieuw rondje geleerd 🚴',
+                              f"{k.get('keer', len(k['ritten']))}× gereden, {str(k.get('km', '?')).replace('.', ',')} km, {dagen}. "
+                              "Tik om het een naam te geven."):
+            continue                                 # nog geen telefoon aangemeld of geen verbinding: later opnieuw
         gemeld.add(k['id'])
-        log(f"geleerd rondje {k['nr']} gemeld")
+        log(f"geleerd rondje {k['nr']} gemeld in de app")
     status['geleerd_gemeld'] = sorted(gemeld)
     schrijf_json(STATUS, status)
 
@@ -666,6 +687,7 @@ def bewaak_map(inst):
                 laatst_gekeken = time.time()             # elke 5 min: zijn er routes gereden?
                 with slot:
                     volg_gereden(inst, repo)
+                    volg_geleerd(inst, repo)
                 vorige = None
             if GEPLAND.is_dir() and GEREDEN.is_dir():
                 VAST.mkdir(exist_ok=True)

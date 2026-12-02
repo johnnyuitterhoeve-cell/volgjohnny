@@ -34,7 +34,10 @@ self.addEventListener('fetch', function (e) {
 // De melding komt zonder inhoud binnen; de tekst halen we op bij de worker.
 var WORKER = 'https://volgjohnny-push.johnnyuitterhoeve.workers.dev';
 self.addEventListener('push', function (e) {
-  e.waitUntil(fetch(WORKER + '/laatste', { cache: 'no-store' })
+  e.waitUntil(self.registration.pushManager.getSubscription()
+    .then(function (sub) {                         // eigen bericht van dit toestel (proef, of alleen voor Johnny)
+      return fetch(WORKER + '/laatste' + (sub ? '?sub=' + encodeURIComponent(sub.endpoint) : ''), { cache: 'no-store' });
+    })
     .then(function (a) { return a.json(); })
     .catch(function () { return { titel: 'Johnny is vertrokken 🚴', tekst: 'Tik om hem live te volgen.', url: '/' }; })
     .then(function (m) {
