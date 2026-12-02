@@ -578,7 +578,8 @@ def volg_gereden(inst, repo):
 
 # ---------------------------------------------------------------- geleerde rondjes
 # Het archief zet in geleerd/kandidaten.json ritten die je ≥ 3 keer reed (zie scripts/archiveer.mjs).
-# De Pi meldt een nieuw rondje één keer via het route-topic; jij antwoordt met
+# Een nieuw rondje verschijnt op de stuurpagina in de app (kaartje 'Geleerde rondjes', naam geven + Bewaren).
+# Geen ntfy-bericht meer (Johnny: dubbelop). De tekstjes werken nog als reserve:
 #   "bewaar rondje 1 Woon-werk"  → GPX in de map Vast als "Woon-werk (maandag, woensdag).gpx" (= vaste route op die dagen)
 #   "weg rondje 1"               → niet meer voorstellen
 #   "rondjes"                    → lijstje van de voorstellen
@@ -665,7 +666,6 @@ def bewaak_map(inst):
                 laatst_gekeken = time.time()             # elke 5 min: zijn er routes gereden?
                 with slot:
                     volg_gereden(inst, repo)
-                    volg_geleerd(inst, repo)
                 vorige = None
             if GEPLAND.is_dir() and GEREDEN.is_dir():
                 VAST.mkdir(exist_ok=True)

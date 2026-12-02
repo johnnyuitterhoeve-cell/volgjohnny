@@ -44,12 +44,11 @@ Map Vast
     "Clubrondje (zaterdag).gpx" of "(za)" of "(za, zo)".
 
 Geleerde rondjes
-  - Rijd je 3 keer (of vaker) grotendeels hetzelfde rondje, dan krijg je een
-    berichtje: "Nieuw geleerd rondje 1: 3x gereden, 24 km, ma/wo rond 07:30".
-  - Bewaren: in de app op je stuurpagina (kaartje "Geleerde rondjes": naam
-    invullen, Bewaren), of stuur "bewaar rondje 1 Woon-werk". Dan komt hij in de map Vast als
+  - Rijd je 3 keer (of vaker) grotendeels hetzelfde rondje, dan verschijnt het
+    in de app op je stuurpagina, kaartje "Geleerde rondjes".
+  - Bewaren: naam invullen en op Bewaren tikken. Dan komt hij in de map Vast als
     "Woon-werk (maandag, woensdag).gpx" en herkent de site hem op die dagen.
-  - Niet nodig: stuur "weg rondje 1". Lijstje van voorstellen: stuur "rondjes".
+  - Niet nodig: tik op "Niet nodig".
   - Ritten die al bij een geplande of vaste route horen, tellen niet mee.
 
 Onderweg, via de telefoon
