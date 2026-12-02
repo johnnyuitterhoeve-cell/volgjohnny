@@ -73,7 +73,7 @@
       if (r.ok) {
         if (!bewaarSleutel(s)) { fout($('sleutel-fout'), 'Deze browser kan niets bewaren (privévenster?). Open de app gewoon.'); return; }
         toonSleutel(false);
-        laadZonder(); laadRoutes(); laadRondjes(); laadEigen();
+        laadZonder(); laadRoutes(); laadRondjes();
       } else if (r.status === 404) {
         fout($('sleutel-fout'), 'De sleutel kan niet bij de inbox. Heb je bij "Repository access" de inbox gekozen?');
       } else {
@@ -404,64 +404,6 @@
     });
   }
 
-  // ---------------------------------------------------------------- meldingen alleen voor Johnny (via de Cloudflare-worker)
-  // De worker controleert met de inbox-sleutel dat jij het bent en onthoudt dit toestel als 'van Johnny'.
-  var WORKER = 'https://volgjohnny-push.johnnyuitterhoeve.workers.dev';
-  var EIGEN = 'vj-eigen-meldingen';
-  function b64naarBytes(t) {
-    var p = '='.repeat((4 - t.length % 4) % 4), r = atob((t + p).replace(/-/g, '+').replace(/_/g, '/'));
-    return Uint8Array.from(r, function (c) { return c.charCodeAt(0); });
-  }
-  function worker(pad, data, metSleutel) {
-    var kop = { 'Content-Type': 'application/json' };
-    if (metSleutel) kop.Authorization = 'Bearer ' + leesSleutel();
-    return fetch(WORKER + pad, { method: 'POST', headers: kop, body: JSON.stringify(data) })
-      .then(function (a) { return a.json().then(function (j) { if (!a.ok) throw new Error(a.status === 403 ? 'De worker herkent je sleutel niet.' : (j.fout || 'fout ' + a.status)); return j; }); });
-  }
-  function eigenStaat(aan, regel) {
-    $('eigen-aan').hidden = aan;
-    $('eigen-proef').hidden = !aan;
-    var a = $('eigen-antwoord'); a.hidden = !regel; a.textContent = regel || '';
-    if (aan) $('eigen-uitleg').textContent = 'Staat aan op deze telefoon. Je krijgt hier een melding als er iets voor jou klaarstaat, zoals een nieuw geleerd rondje.';
-  }
-  function laadEigen() {
-    if (!('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window)) {
-      $('eigen-aan').hidden = true; eigenStaat(false, 'Deze telefoon of browser kan geen meldingen ontvangen. Open de stuurpagina in de Volg Johnny-app.');
-      return;
-    }
-    var bekend = ''; try { bekend = localStorage.getItem(EIGEN) || ''; } catch (e) {}
-    navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
-      if (sub && bekend === sub.endpoint && Notification.permission === 'granted') eigenStaat(true);
-    }).catch(function () {});
-  }
-  $('eigen-aan').addEventListener('click', function () {
-    var knop = this; knop.disabled = true; eigenStaat(false, 'Even aanmelden…');
-    Notification.requestPermission().then(function (p) {
-      if (p !== 'granted') throw new Error('Je telefoon staat geen meldingen toe voor deze app. Zet ze aan in de instellingen en probeer opnieuw.');
-      return Promise.all([navigator.serviceWorker.ready, fetch(WORKER + '/sleutel').then(function (a) { return a.json(); })]);
-    }).then(function (r) {
-      return r[0].pushManager.getSubscription().then(function (sub) {
-        return sub || r[0].pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64naarBytes(r[1].publicKey) });
-      });
-    }).then(function (sub) {
-      var data = sub.toJSON();
-      return worker('/aanmelden', data).then(function () { return worker('/eigenaar', { endpoint: data.endpoint }, true); })
-        .then(function () { try { localStorage.setItem(EIGEN, data.endpoint); } catch (e) {} return worker('/test', { endpoint: data.endpoint }); });
-    }).then(function () {
-      knop.disabled = false; eigenStaat(true, 'Gelukt. Er komt nu een proefmelding binnen.');
-    }).catch(function (e) {
-      knop.disabled = false; eigenStaat(false, e.message || 'Aanmelden lukte niet.');
-    });
-  });
-  $('eigen-proef').addEventListener('click', function () {
-    var knop = this; knop.disabled = true;
-    navigator.serviceWorker.ready.then(function (reg) { return reg.pushManager.getSubscription(); }).then(function (sub) {
-      if (!sub) throw new Error('Deze telefoon is niet meer aangemeld. Zet het opnieuw aan.');
-      return worker('/test', { endpoint: sub.endpoint });
-    }).then(function () { knop.disabled = false; eigenStaat(true, 'Proefmelding verstuurd.'); })
-      .catch(function (e) { knop.disabled = false; try { localStorage.removeItem(EIGEN); } catch (x) {} eigenStaat(false, e.message); });
-  });
-
   // ---------------------------------------------------------------- geleerde rondjes: bewaren of weggooien
   var DAGKORT = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
   function laadRondjes() {
@@ -645,6 +587,6 @@
     navigator.serviceWorker.register('../sw.js').catch(function () {});
   }
   toonSleutel(!leesSleutel());
-  if (leesSleutel()) { laadZonder(); laadRoutes(); laadClub(); laadRondjes(); laadEigen(); }
+  if (leesSleutel()) { laadZonder(); laadRoutes(); laadClub(); laadRondjes(); }
   haalGedeeld().then(werkBij);
 })();

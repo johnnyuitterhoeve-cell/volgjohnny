@@ -45,8 +45,8 @@ Map Vast
 
 Geleerde rondjes
   - Rijd je 3 keer (of vaker) grotendeels hetzelfde rondje, dan verschijnt het
-    in de app op je stuurpagina, kaartje "Geleerde rondjes". Staat "Meldingen
-    voor mij" (bovenaan de stuurpagina) aan, dan krijg je er ook een melding van.
+    in de app op je stuurpagina, kaartje "Geleerde rondjes". Heb je in de app
+    meldingen aan ("Meldingen ontvangen?"), dan krijg je er ook een melding van.
   - Bewaren: naam invullen en op Bewaren tikken. Dan komt hij in de map Vast als
     "Woon-werk (maandag, woensdag).gpx" en herkent de site hem op die dagen.
   - Niet nodig: tik op "Niet nodig".
