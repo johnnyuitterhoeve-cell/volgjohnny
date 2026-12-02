@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/site.css?v=48">
+<link rel="stylesheet" href="css/site.css?v=49">
 </head>
 <body class="tabs" data-tab="live">
 
@@ -137,6 +137,15 @@
         <p>Open volgjohnny.nl in Chrome, tik op het menu ⋮ en kies <strong>App installeren</strong>.</p>
       </div>
     </div>
+    <div class="meldingen" id="meldingen">
+      <h3>Seintje als Johnny vertrekt</h3>
+      <p id="meld-uitleg">Krijg een seintje op je telefoon zodra Johnny vertrekt.</p>
+      <div class="meldingen__knoppen">
+        <button type="button" class="knop knop--oranje" id="meld-knop">Meldingen aanzetten</button>
+        <button type="button" class="knop" id="meld-proef" hidden>Stuur een proefmelding</button>
+        <button type="button" class="knop knop--stil" id="meld-uit" hidden>Meldingen uitzetten</button>
+      </div>
+    </div>
   </section>
 </main>
 
@@ -155,6 +164,7 @@
 <script src="js/ritten.js?v=31"></script>
 <script src="js/laatsterit.js?v=31"></script>
 <script src="js/reizen.js?v=31"></script>
+<script src="js/meldingen.js?v=1"></script>
 <script src="js/tabs.js?v=31"></script>
 <script>
   if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});

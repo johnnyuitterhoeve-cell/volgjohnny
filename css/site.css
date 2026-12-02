@@ -514,3 +514,17 @@ a { color: inherit; }
 .lichtbak--bewerk .lichtbak__pijl { display: none; }
 .stuurknop { position: fixed; right: 16px; top: calc(72px + env(safe-area-inset-top)); z-index: 900; width: 48px; height: 48px; border-radius: 50%; background: var(--route); color: var(--wit); display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px rgba(18,59,70,.3); }
 .bewerk__knop--weg { background: rgba(255,255,255,.08); color: #F7B08E; }
+
+/* ---------- Seintje als Johnny vertrekt ---------- */
+.meldingen { margin-top: 28px; padding: 20px 22px; background: var(--wit); border-radius: 18px; border-left: 6px solid var(--route); }
+.meldingen h3 { margin: 0; }
+.meldingen p { margin: 6px 0 0; max-width: 60ch; }
+.meldingen__knoppen { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 14px; }
+.knop { font: 600 16px var(--tekst); min-height: 44px; padding: 10px 18px; border-radius: 999px; border: 2px solid var(--zee); background: var(--wit); color: var(--zee); cursor: pointer; }
+.knop:hover { background: var(--slik); }
+.knop:focus-visible { outline: 3px solid var(--route); outline-offset: 2px; }
+.knop[hidden] { display: none; }
+.knop:disabled { opacity: .6; cursor: wait; }
+.knop--oranje { background: var(--route); border-color: var(--route); color: var(--wit); }
+.knop--oranje:hover { background: #D94A15; border-color: #D94A15; }
+.knop--stil { border-color: transparent; background: none; text-decoration: underline; padding-left: 6px; padding-right: 6px; }

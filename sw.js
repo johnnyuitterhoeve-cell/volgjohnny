@@ -29,3 +29,28 @@ self.addEventListener('fetch', function (e) {
     return Response.redirect(new URL('?gedeeld=1', basis).href, 303);
   })());
 });
+
+// ---- Seintje als Johnny vertrekt (zie js/meldingen.js en worker/volgjohnny-push.js)
+// De melding komt zonder inhoud binnen; de tekst halen we op bij de worker.
+var WORKER = 'https://volgjohnny-push.WORKER-ADRES.workers.dev';
+self.addEventListener('push', function (e) {
+  e.waitUntil(fetch(WORKER + '/laatste', { cache: 'no-store' })
+    .then(function (a) { return a.json(); })
+    .catch(function () { return { titel: 'Johnny is vertrokken 🚴', tekst: 'Tik om hem live te volgen.', url: '/' }; })
+    .then(function (m) {
+      return self.registration.showNotification(m.titel || 'Volg Johnny', {
+        body: m.tekst || '', icon: 'icoon-192.png', badge: 'icoon-192.png', tag: 'volgjohnny', renotify: true,
+        data: { url: m.url || '/' }
+      });
+    }));
+});
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  var doel = new URL((e.notification.data && e.notification.data.url) || '/', self.registration.scope).href;
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (vensters) {
+    for (var i = 0; i < vensters.length; i++) {
+      if (vensters[i].url.indexOf(self.registration.scope) === 0 && 'focus' in vensters[i]) { vensters[i].navigate(doel); return vensters[i].focus(); }
+    }
+    return self.clients.openWindow(doel);
+  }));
+});
