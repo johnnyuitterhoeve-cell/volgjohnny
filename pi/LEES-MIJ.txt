@@ -6,7 +6,7 @@ Deze map hoort bij volgjohnny.nl. Wat je hier neerzet, komt vanzelf op de site
 weggegooide bestanden nog even in de verborgen map .prullenbak.
 Je krijgt na elke actie een berichtje in de ntfy-app.
 
-Stand: 1 december 2026.
+Stand: 2 december 2026.
 
 In het kort
   - Alles doe je nu via de Volg Johnny-app op je telefoon (de oranje
@@ -71,12 +71,16 @@ Ik ga fietsen (bovenaan in de app)
     gaat die mee.
   - "Ik rijd met de club (TCA)": zet hem aan als je met de club rijdt. Ben je
     dan live, dan staat er bovenaan op tcarendskerke.nl een balk "TCA is
-    live" met een link naar je kaart. Geldt alleen vandaag; morgen staat hij
-    vanzelf weer uit. (Via ntfy kan ook: "club aan" / "club uit".)
+    live" met een link naar je kaart. Ook volgjohnny.nl zelf wordt clubblauw:
+    "Volg TCA", "TCA is onderweg", en volgers krijgen "TCA is vertrokken".
+    In het archief krijgt de rit het label "Met TCA". Zet hem vóór vertrek
+    aan. Geldt alleen vandaag; morgen staat hij vanzelf weer uit.
+    (Via ntfy kan ook: "club aan" / "club uit".)
   - Een GPX delen naar Volg Johnny = online, net als in de map.
   - (De oude ntfy-tekstjes, zoals "rijd clubrondje", werken ook nog.)
 
-Privacy: rond je huis knipt de Pi alles weg (privacyzone).
+Privacy: rond je huis knipt de Pi alles weg (privacyzone van 200 m, vanaf het
+begin van je straat). Eindigt een rit thuis, dan toont de kaart heel Zeeland.
 
 
 2. FOTO'S
@@ -130,8 +134,21 @@ Goed om te weten
   - Alles op volgjohnny.nl is openbaar: let op wie er op je foto's staat.
 
 
-3. MELDINGEN (ntfy)
--------------------
+3. MELDINGEN
+------------
+In de Volg Johnny-app (voor volgers en voor jou)
+  - Op volgjohnny.nl staat bovenin "Meldingen ontvangen?". Wie de app heeft
+    en daar meldingen aanzet, krijgt een seintje zodra je vertrekt ("Johnny
+    is vertrokken", of "TCA is vertrokken" als de clubknop aan staat).
+    Ook je tweede rit van de dag krijgt een eigen seintje.
+  - iPhone: alleen als de site op het beginscherm staat (iOS 16.4 of nieuwer).
+  - Jouw telefoon herkent de app als "van Johnny" (door de sleutel van de
+    stuurpagina). Daar komen ook berichtjes die alleen voor jou zijn, zoals
+    een nieuw geleerd rondje. Volgers krijgen die niet.
+  - Dit draait bij Cloudflare (gratis account, programmaatje
+    "volgjohnny-push"). Niets aan te doen; het kijkt elke minuut of je rijdt.
+
+ntfy-app
   - De ntfy-app is er nu vooral voor berichtjes van de Pi: "Foto geplaatst
     bij km 23,4", "Route staat online", "Route verhuisd naar Gereden", of
     dat er iets misging.
