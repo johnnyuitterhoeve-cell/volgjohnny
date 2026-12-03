@@ -527,7 +527,7 @@
       route = r;
       el('kop-tekst').textContent = r.titel;
       document.title = r.titel + ' — Volg Johnny';
-      el('ondertitel').textContent = r.voorbeeld ? 'Dit is een voorbeeldroute.' : r.reis ? 'Zo heeft Johnny het gereden.' : '';
+      el('ondertitel').textContent = r.voorbeeld ? 'Dit is een voorbeeldroute.' : r.reis ? (r.bezig ? 'Zo heeft Johnny het tot nu toe gereden. Elke avond komt er een dag bij.' : 'Zo heeft Johnny het gereden.') : '';
       if (r.gereden && r.gereden_op) {                    // gezet door het archief-script
         var m = /^(\d{4})-(\d{2})-(\d{2})/.exec(r.gereden_op);
         var op = m ? new Intl.DateTimeFormat('nl-NL', { day: 'numeric', month: 'long' }).format(new Date(+m[1], m[2] - 1, +m[3])) : '';

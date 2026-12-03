@@ -73,7 +73,7 @@
       if (r.ok) {
         if (!bewaarSleutel(s)) { fout($('sleutel-fout'), 'Deze browser kan niets bewaren (privévenster?). Open de app gewoon.'); return; }
         toonSleutel(false);
-        laadZonder(); laadRoutes(); laadRondjes();
+        laadZonder(); laadRoutes(); laadRondjes(); laadReizen();
       } else if (r.status === 404) {
         fout($('sleutel-fout'), 'De sleutel kan niet bij de inbox. Heb je bij "Repository access" de inbox gekozen?');
       } else {
@@ -404,6 +404,49 @@
     });
   }
 
+  // ---------------------------------------------------------------- automatische reizen een naam geven
+  function laadReizen() {
+    fetch('../reizen/reizen.json', { cache: 'no-store' }).then(function (r) { return r.ok ? r.json() : []; }).catch(function () { return []; })
+      .then(function (lijst) {
+        var eigen = (lijst || []).filter(function (r) { return r.automatisch; });
+        var vak = $('reizen-vak'), plek = $('reizen-lijst');
+        plek.textContent = '';
+        vak.hidden = !eigen.length;
+        eigen.forEach(function (r) {
+          var blok = document.createElement('div'); blok.className = 'rondje';
+          var info = document.createElement('p');
+          info.textContent = r.ondertitel + ' · ' + r.dagen + ' dagen · ' + Math.round(r.km) + ' km · ';
+          var link = document.createElement('a'); link.href = '../route.html?reis=' + encodeURIComponent(r.naam); link.textContent = 'bekijk de reis';
+          info.appendChild(link);
+          var naam = document.createElement('input');
+          naam.className = 'veld'; naam.type = 'text'; naam.maxLength = 80; naam.value = r.titel;
+          naam.setAttribute('aria-label', 'Naam van de reis van ' + r.ondertitel);
+          var rij = document.createElement('div'); rij.className = 'rij';
+          var knop = document.createElement('button'); knop.type = 'button'; knop.className = 'knop'; knop.textContent = 'Naam opslaan';
+          var antw = document.createElement('p'); antw.className = 'klein'; antw.hidden = true; antw.style.margin = '10px 0 0';
+          rij.appendChild(knop);
+          [naam, info, rij, antw].forEach(function (x) { blok.appendChild(x); });
+          plek.appendChild(blok);
+          knop.addEventListener('click', function () {
+            var n = naam.value.trim();
+            if (!n) { naam.focus(); antw.hidden = false; antw.textContent = 'Vul eerst een naam in.'; return; }
+            if (n === r.titel) { antw.hidden = false; antw.textContent = 'Zo heet hij al.'; return; }
+            knop.disabled = naam.disabled = true;
+            antw.hidden = false; antw.textContent = 'Versturen…';
+            var id = nieuwId();
+            zet('inbox/' + id + '.json', tekstBase64(JSON.stringify({ tekst: 'hernoem reis ' + r.naam + ' ' + n, verzonden: Date.now() })), 'reisnaam ' + id).then(function () {
+              antw.textContent = 'Verstuurd. Even wachten op de Pi…';
+              wachtOpAntwoord(id, function (a) {
+                antw.textContent = a ? a.tekst : 'Verstuurd. De Pi regelt het zodra hij het bericht ophaalt.';
+                knop.disabled = naam.disabled = false;
+                if (a && a.ok) r.titel = n;
+              });
+            }).catch(function (e) { knop.disabled = naam.disabled = false; antw.textContent = e.message || 'Geen verbinding.'; });
+          });
+        });
+      });
+  }
+
   // ---------------------------------------------------------------- geleerde rondjes: bewaren of weggooien
   var DAGKORT = ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'];
   function laadRondjes() {
@@ -587,6 +630,6 @@
     navigator.serviceWorker.register('../sw.js').catch(function () {});
   }
   toonSleutel(!leesSleutel());
-  if (leesSleutel()) { laadZonder(); laadRoutes(); laadClub(); laadRondjes(); }
+  if (leesSleutel()) { laadZonder(); laadRoutes(); laadClub(); laadRondjes(); laadReizen(); }
   haalGedeeld().then(werkBij);
 })();

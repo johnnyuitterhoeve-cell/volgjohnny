@@ -100,6 +100,13 @@
       var delen = (r.sessies || []).length;
       el('ondertitel').textContent = 'Vertrokken om ' + tijdFmt.format(start) +
         (delen > 1 ? ', gereden in ' + delen + ' delen' : '') + '.';
+      if (r.reis) {                                           // deel van een reis over meerdere dagen
+        var reis = document.createElement('a');
+        reis.href = 'route.html?reis=' + encodeURIComponent(r.reis);
+        reis.textContent = 'Bekijk de reis' + (r.reisTitel ? ': ' + r.reisTitel : '');
+        el('ondertitel').appendChild(document.createTextNode(' '));
+        el('ondertitel').appendChild(reis);
+      }
       if (r.club) {                                           // gereden met de club (TCA-knop stond aan)
         var tca = document.createElement('span');
         tca.className = 'rit__label rit__label--tca';

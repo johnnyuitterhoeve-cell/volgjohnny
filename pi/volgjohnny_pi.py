@@ -677,6 +677,41 @@ def rondje_opdracht(inst, repo, topic, tekst):
     return True
 
 
+def reis_opdracht(inst, repo, topic, tekst):
+    """'hernoem reis <naam> <nieuwe titel>' (van de stuurpagina). True als het deze opdracht was."""
+    m = re.fullmatch(r'(?i)hernoem\s+reis\s+([\w-]+)\s+(.+)', tekst.strip())
+    if not m:
+        return False
+    naam, titel = m.group(1), m.group(2).strip()[:80]
+    with slot:
+        git(repo, 'pull', '--rebase', '--autostash', controleer=False)
+        pad = repo / 'reizen' / f'{naam}.json'
+        reis = lees_json(pad, None)
+        if not reis:
+            antwoord = f"De reis {naam} bestaat niet (meer)."
+        else:
+            reis.update(titel=titel, titelZelf=True)
+            pad.write_text(json.dumps(reis, ensure_ascii=False, separators=(',', ':')) + '\n', encoding='utf-8')   # compact, zoals het archief
+            lijst = lees_json(repo / 'reizen' / 'reizen.json', [])
+            for r in lijst:
+                if r.get('naam') == naam:
+                    r['titel'] = titel
+            schrijf_json(repo / 'reizen' / 'reizen.json', lijst)
+            paden = ['reizen']
+            for rit in reis.get('ritten', []):
+                rp = repo / 'archief' / 'ritten' / f'{rit}.json'
+                det = lees_json(rp, None)
+                if det is not None:
+                    det['reisTitel'] = titel
+                    schrijf_json(rp, det)
+                    paden.append(f'archief/ritten/{rit}.json')
+            bewaar_en_push(repo, paden, f"Reis {naam} heet nu {titel}")
+            antwoord = f"De reis heet nu '{titel}'."
+    log(antwoord)
+    ntfy_stuur(inst, topic, antwoord)
+    return True
+
+
 def bewaak_map(inst):
     """Kijkt elke 10 s in de gedeelde map; handelt pas als er 10 s niets meer verandert (kopiëren klaar)."""
     repo = Path(os.path.expanduser(inst['repo']))
@@ -726,7 +761,7 @@ def verwerk_route(inst, topic, m):
         actief = lees_json(actief_pad, {'modus': 'auto'})
         status = lees_json(STATUS, {})
         tot_vanavond = ' (tot het eind van de dag).'
-        if rondje_opdracht(inst, repo, topic, tekst):
+        if rondje_opdracht(inst, repo, topic, tekst) or reis_opdracht(inst, repo, topic, tekst):
             return
         rijd = re.fullmatch(r'rijd\s+(.+?)(?:\s+dag\s*(\d+))?', commando)
         if commando in ('club aan', 'club uit', 'met de club', 'tca aan', 'tca uit'):
@@ -1255,7 +1290,8 @@ def reis_bij(repo, tijd):
             continue
         start = datetime.fromisoformat(r['start'])
         n = (dag - start).days
-        if -1 <= n <= r['dagen']:
+        lengte = (datetime.fromisoformat(r['einde']) - start).days + 1 if r.get('einde') else r['dagen']   # automatische reis: rustdagen tellen mee
+        if -1 <= n <= lengte:
             return r
     return None
 
@@ -1266,6 +1302,9 @@ def plek_op_reis(repo, reis, tijd, gps):
     if not data:
         return None
     dagnr = (datetime.fromisoformat(tijd[:10]) - datetime.fromisoformat(reis['start'])).days + 1
+    datums = [d.get('datum') for d in data['dagen']]
+    if tijd[:10] in datums:                      # automatische reis: dag op datum (rustdagen overgeslagen)
+        dagnr = datums.index(tijd[:10]) + 1
     beste = {}
     for i, d in enumerate(data['dagen'], start=1):
         for p in d['punten'][::2] + d['punten'][-1:]:
@@ -1676,7 +1715,7 @@ def luister_telegram(inst):
                     m = telegram_naar_ntfy(inst, msg)
                     if msg.get('photo') and not msg.get('document'):
                         m['comprimeerd'] = True
-                    route_tekst = not m.get('attachment') and re.match(r'(?i)^(rijd\s|geen route|route uit|uit$|dag\s*\d|automatisch|club |met de club|tca |bewaar rondje|weg rondje|verwijder rondje|rondjes$)', tekst)
+                    route_tekst = not m.get('attachment') and re.match(r'(?i)^(rijd\s|geen route|route uit|uit$|dag\s*\d|automatisch|club |met de club|tca |bewaar rondje|weg rondje|verwijder rondje|rondjes$|hernoem reis )', tekst)
                     if route_tekst or str((m.get('attachment') or {}).get('name', '')).lower().endswith('.gpx'):
                         verwerk_route(inst, f"telegram:{chat}", m)     # GPX naar de bot = route, net als het route-topic
                     else:
@@ -1800,7 +1839,7 @@ def verwerk_inbox(inst):
                                    " Over een paar minuten staat hij op de kaart.")
                     except ValueError as e:
                         ntfy_stuur(inst, f"app:{stam}", f"Plek niet opgeslagen: {e}.", tags='warning')
-                elif naam.endswith('.gpx') or (not bestand and re.match(r'(?i)^(rijd\s|geen route|route uit|dag\s*\d|automatisch|club |met de club|tca |bewaar rondje|weg rondje|verwijder rondje|rondjes$)', m['message'])):
+                elif naam.endswith('.gpx') or (not bestand and re.match(r'(?i)^(rijd\s|geen route|route uit|dag\s*\d|automatisch|club |met de club|tca |bewaar rondje|weg rondje|verwijder rondje|rondjes$|hernoem reis )', m['message'])):
                     verwerk_route(inst, f"app:{stam}", m)
                 elif bestand or m['message']:
                     verwerk_foto(inst, f"app:{stam}", m)

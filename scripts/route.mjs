@@ -9,6 +9,7 @@
 
 import { readFile, writeFile, readdir, stat } from 'node:fs/promises';
 import path from 'node:path';
+import { pathToFileURL } from 'node:url';
 
 const MAP = 'routes';
 const STAP_M = 60;                 // punten uitdunnen tot ±60 m
@@ -19,7 +20,7 @@ const KLIM_AFDALING_STOP = 30;     // m dalen = einde klim (kleine dipjes horen 
 const AFZENDER = 'volgjohnny.nl route-script (https://github.com/johnnyuitterhoeve-cell/volgjohnny)';
 const wacht = ms => new Promise(r => setTimeout(r, ms));
 
-function afstand(a, b) {
+export function afstand(a, b) {
   const R = 6371000, t = Math.PI / 180;
   const dLat = (b[0] - a[0]) * t, dLng = (b[1] - a[1]) * t;
   const x = Math.sin(dLat / 2) ** 2 + Math.cos(a[0] * t) * Math.cos(b[0] * t) * Math.sin(dLng / 2) ** 2;
@@ -79,7 +80,7 @@ async function brouter(via) {
 }
 
 // Ontbrekende hoogtes aanvullen via Open-Meteo (gratis, max 100 punten per verzoek)
-async function vulHoogte(pts) {
+export async function vulHoogte(pts) {
   const leeg = pts.filter(p => p[2] == null).length;
   if (leeg > pts.length * 0.3) pts.forEach(p => { p[2] = null; });   // één bron voor het hele profiel: geen rare hobbels
   const missend = pts.map((p, i) => (p[2] == null ? i : -1)).filter(i => i >= 0);
@@ -100,12 +101,12 @@ async function vulHoogte(pts) {
   }
 }
 
-function lengteVan(pts) {
+export function lengteVan(pts) {
   let lengte = 0;
   for (let i = 1; i < pts.length; i++) lengte += afstand(pts[i - 1], pts[i]);
   return lengte;
 }
-function dunUit(pts, tripLengte) {
+export function dunUit(pts, tripLengte) {
   // lange trips grover: hooguit ±12.000 punten voor de hele trip, zodat het op een telefoon soepel blijft
   // Elk overgebleven punt krijgt de afstand over de volledige route mee (4e waarde, in meters),
   // zodat haarspeldbochten niet worden afgesneden in de kilometers.
@@ -121,7 +122,7 @@ function dunUit(pts, tripLengte) {
 }
 
 // Hoogte glad strijken (GPS/hoogtekaart ruis), over ±300 m
-function glad(hoogtes, km) {
+export function glad(hoogtes, km) {
   return hoogtes.map((_, i) => {
     let s = 0, n = 0;
     for (let j = i; j >= 0 && km[i] - km[j] <= 0.15; j--) { s += hoogtes[j]; n++; }
@@ -130,7 +131,7 @@ function glad(hoogtes, km) {
   });
 }
 
-function vindKlimmen(punten) {
+export function vindKlimmen(punten) {
   const km = punten.map(p => p[3]);
   const h = glad(punten.map(p => p[2]), km);
   const klimmen = [];
@@ -179,7 +180,7 @@ async function overpass(query) {
 // Namen bij de toppen, in groepjes van 10 per vraag aan OpenStreetMap:
 // eerst een pas of bergtop vlakbij, anders het dorp/de plaats waar de klim eindigt.
 let osmStuk = 0; // na herhaalde mislukkingen niet blijven proberen (de website vult dan zelf aan)
-async function noemToppen(toppen) {
+export async function noemToppen(toppen) {
   const uit = toppen.map(() => null);
   for (let i = 0; i < toppen.length; i += 10) {
     if (osmStuk >= 2) break;
@@ -282,24 +283,27 @@ function gereden(opzet, aantal) {
 // node route.mjs            → alle routes opnieuw
 // node route.mjs a b        → alleen routes a en b
 // node route.mjs --push a   → alleen a (bij een push; zonder namen alleen het overzicht bijwerken)
-const args = process.argv.slice(2);
-const opPush = args[0] === '--push';
-const namen = opPush ? args.slice(1) : args;
-const alle = [];
-for (const f of await readdir(MAP)) if ((await stat(path.join(MAP, f))).isDirectory()) alle.push(f);
-for (const n of (namen.length || opPush ? namen.filter(n => alle.includes(n)) : alle)) {
-  console.log(`Route ${n}…`);
-  try { await maakRoute(n); }
-  catch (e) { console.error(`::error::${n}: ${e.message}`); process.exitCode = 1; }   // andere routes en het overzicht gaan door
-}
+// (alleen als dit script zelf gestart wordt; archiveer.mjs gebruikt alleen de functies hierboven)
+if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
+  const args = process.argv.slice(2);
+  const opPush = args[0] === '--push';
+  const namen = opPush ? args.slice(1) : args;
+  const alle = [];
+  for (const f of await readdir(MAP)) if ((await stat(path.join(MAP, f))).isDirectory()) alle.push(f);
+  for (const n of (namen.length || opPush ? namen.filter(n => alle.includes(n)) : alle)) {
+    console.log(`Route ${n}…`);
+    try { await maakRoute(n); }
+    catch (e) { console.error(`::error::${n}: ${e.message}`); process.exitCode = 1; }   // andere routes en het overzicht gaan door
+  }
 
-// Overzicht van alle routes
-const lijst = [];
-for (const n of alle) {
-  try {
-    const r = JSON.parse(await readFile(path.join(MAP, `${n}.json`), 'utf8'));
-    lijst.push({ naam: n, titel: r.titel, km: r.km, op: r.op, dagen: r.dagen.length, voorbeeld: r.voorbeeld, gereden: !!r.gereden,
-      vast: !!r.vast, weekdagen: r.weekdagen || null, gereden_pct: r.gereden_pct || null, gereden_op: r.gereden_op || null, datum: (/^\d{4}-\d{2}-\d{2}/.exec(n) || [null])[0] });
-  } catch {}
+  // Overzicht van alle routes
+  const lijst = [];
+  for (const n of alle) {
+    try {
+      const r = JSON.parse(await readFile(path.join(MAP, `${n}.json`), 'utf8'));
+      lijst.push({ naam: n, titel: r.titel, km: r.km, op: r.op, dagen: r.dagen.length, voorbeeld: r.voorbeeld, gereden: !!r.gereden,
+        vast: !!r.vast, weekdagen: r.weekdagen || null, gereden_pct: r.gereden_pct || null, gereden_op: r.gereden_op || null, datum: (/^\d{4}-\d{2}-\d{2}/.exec(n) || [null])[0] });
+    } catch {}
+  }
+  await writeFile(path.join(MAP, 'routes.json'), JSON.stringify(lijst, null, 1) + '\n');
 }
-await writeFile(path.join(MAP, 'routes.json'), JSON.stringify(lijst, null, 1) + '\n');

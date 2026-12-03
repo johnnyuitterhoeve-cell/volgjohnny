@@ -6,7 +6,7 @@ Deze map hoort bij volgjohnny.nl. Wat je hier neerzet, komt vanzelf op de site
 weggegooide bestanden nog even in de verborgen map .prullenbak.
 Je krijgt na elke actie een berichtje in de ntfy-app.
 
-Stand: 2 december 2026.
+Stand: 3 december 2026.
 
 In het kort
   - Alles doe je nu via de Volg Johnny-app op je telefoon (de oranje
@@ -51,6 +51,17 @@ Geleerde rondjes
     "Woon-werk (maandag, woensdag).gpx" en herkent de site hem op die dagen.
   - Niet nodig: tik op "Niet nodig".
   - Ritten die al bij een geplande of vaste route horen, tellen niet mee.
+
+Reizen (meerdere dagen)
+  - Laat je de rit op de Bryton gewoon doorlopen (of sla je elke avond op en
+    rijd je de volgende dag verder vanaf je slaapplek), dan maakt de site er
+    vanzelf een reis van op het tabblad Reizen, in dagen geknipt op de
+    nachten, met plaatsnamen, hoogtemeters en klimmen. Elke ochtend komt de
+    dag van gisteren erbij.
+  - Een dag die thuis eindigt, sluit de reis af. Eén rustdag ertussen mag.
+  - Naam: van de geplande reis als de site die herkende, anders "Reis 15 -
+    20 augustus". Een eigen naam geef je in de app op je stuurpagina, kaartje
+    "Je reizen".
 
 Onderweg, via de telefoon
   - Op volgjohnny.nl staat bij jou rechtsboven een oranje camera-knop. Die

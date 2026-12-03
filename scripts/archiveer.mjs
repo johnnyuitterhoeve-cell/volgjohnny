@@ -11,6 +11,7 @@
 // - Dezelfde sessie die doorloopt (ook na een pauze) werkt gewoon dezelfde rit bij.
 
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { afstand as afstandM, dunUit, vulHoogte, glad, vindKlimmen, noemToppen } from './route.mjs';
 
 const SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzcBnyV376SO_-_Hg8-GMpIrOOg2_t5mL4VVxR1YcaxaGQETP3gK6xpf7CbVyvtMF0M/exec?format=json';
 const INDEX = 'archief/ritten.json';
@@ -241,6 +242,142 @@ async function routesBijwerken() {
   if (lijstAnders) await schrijfJson('routes/routes.json', lijst);
 }
 
+// ---------- Reizen uit doorlopende ritten ----------
+// Opeenvolgende dagen (uit detail.dagen van de ritten) die niet thuis eindigen en de volgende dag niet thuis
+// beginnen, vormen samen een reis (rustdag ertussen mag). Vanaf 2 dagen komt hij op het tabblad Reizen, in
+// hetzelfde formaat als een geplande route (reizen/<naam>.json), met plaatsnamen, hoogtemeters en klimmen.
+// Alleen afgelopen dagen (3 uur stil, of er is al een volgende dag) komen erin; elke dag wordt één keer
+// uitgerekend en daarna bewaard. Een zelf gegeven naam (titelZelf, via de stuurpagina) blijft staan.
+const NACHT_MS = 4 * 3600e3;
+const MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
+function dagVan(ms) { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam' }).format(new Date(ms)); }
+function dagenTussen(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 86400e3); }
+function datumTekst(a, b) {
+  const [ja, ma, da] = a.split('-').map(Number), [jb, mb, db] = b.split('-').map(Number);
+  if (a === b) return `${da} ${MAANDEN[ma - 1]} ${ja}`;
+  if (ja === jb && ma === mb) return `${da} – ${db} ${MAANDEN[mb - 1]} ${jb}`;
+  if (ja === jb) return `${da} ${MAANDEN[ma - 1]} – ${db} ${MAANDEN[mb - 1]} ${jb}`;
+  return `${da} ${MAANDEN[ma - 1]} ${ja} – ${db} ${MAANDEN[mb - 1]} ${jb}`;
+}
+async function plaatsVan(p) {
+  try {
+    await wacht(1100);                                               // Nominatim: max. 1 vraag per seconde
+    const a = await fetch(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=14&accept-language=nl&lat=${p[0]}&lon=${p[1]}`,
+      { headers: { 'user-agent': 'volgjohnny.nl archief (github.com/johnnyuitterhoeve-cell/volgjohnny)' } });
+    const ad = (await a.json()).address || {};
+    return ad.village || ad.town || ad.city || ad.hamlet || ad.municipality || ad.suburb || null;
+  } catch { return null; }
+}
+async function reizenBijwerken() {
+  const index = await leesJson(INDEX, []);
+  const lijst = await leesJson('reizen/reizen.json', []);
+  // alle dagstukken, oud → nieuw; stukken op dezelfde kalenderdag horen bij elkaar
+  const stukken = [];
+  for (const rit of [...index].reverse()) {
+    if (!rit.dagen) continue;                     // ritten van vóór deze functie
+    const d = await leesJson(`${RIT_MAP}/${rit.id}.json`, null);
+    for (const st of (d && d.dagen) || []) stukken.push({ ...st, rit: rit.id, routes: rit.routes || [], pts: (d.segmenten[st.sessie] || []).slice(st.van, st.tot + 1) });
+  }
+  const dagen = [];
+  for (const st of stukken) {
+    const dag = dagVan(st.start), vorige = dagen[dagen.length - 1];
+    if (vorige && vorige.dag === dag) { vorige.stukken.push(st); continue; }
+    dagen.push({ dag, stukken: [st] });
+  }
+  // ketens: vorige dag niet thuis geëindigd, deze dag niet thuis begonnen, hooguit 1 rustdag ertussen
+  const ketens = [];
+  let keten = [];
+  for (const d of dagen) {
+    const v = keten[keten.length - 1];
+    const sluitAan = v && !v.stukken[v.stukken.length - 1].thuisEind && !d.stukken[0].thuisBegin && dagenTussen(v.dag, d.dag) <= 2;
+    if (!sluitAan) { if (keten.length >= 2) ketens.push(keten); keten = []; }
+    keten.push(d);
+  }
+  if (keten.length >= 2) ketens.push(keten);
+  const automatisch = new Set(lijst.filter(r => r.automatisch).map(r => r.naam));
+  const nu = Date.now();
+  let anders = false;
+  for (const k of ketens) {
+    const naam = 'reis-' + k[0].dag;
+    const klaar = k.filter((d, i) => i < k.length - 1 || nu - d.stukken[d.stukken.length - 1].eind > 3 * 3600e3);
+    if (!klaar.length) continue;
+    const oud = await leesJson(`reizen/${naam}.json`, null);
+    if (oud && !oud.automatisch) continue;        // zelfde naam als een handgemaakte reis: niet aankomen
+    automatisch.delete(naam);
+    const sleutel = d => d.stukken.map(s => `${s.sessie}:${s.start}:${s.eind}`).join('|');
+    const bewaard = new Map(((oud && oud.dagen) || []).map(d => [d.sleutel, d]));
+    const eindDag = k[k.length - 1].dag, bezig = klaar.length < k.length;
+    if (oud && oud.dagen.length === klaar.length && klaar.every((d, i) => oud.dagen[i].sleutel === sleutel(d)) &&
+        oud.bezig === bezig && oud.ondertitel === datumTekst(k[0].dag, eindDag)) continue;   // niets nieuws
+    console.log(`Reis ${naam}: ${klaar.length} dag(en)`);
+    const uitDagen = [];
+    let totaalKm = 0;
+    for (const d of klaar) {
+      const sl = sleutel(d);
+      let dag = bewaard.get(sl);
+      if (dag) {                                    // al uitgerekend: alleen de km-teller over de hele reis bijwerken
+        const verschuif = totaalKm - dag.punten[0][3];
+        dag.punten = dag.punten.map(p => [p[0], p[1], p[2], +(p[3] + verschuif).toFixed(3)]);
+      } else {
+        const ruw = d.stukken.flatMap(s => s.pts).filter(Boolean);
+        if (ruw.length < 2) continue;
+        let lengte = 0; for (let i = 1; i < ruw.length; i++) lengte += afstandM(ruw[i - 1], ruw[i]);
+        const pts = dunUit(ruw.map(p => [p[0], p[1], null]), lengte);
+        await vulHoogte(pts);
+        const punten = pts.map(p => [p[0], p[1], Math.round(p[2]), +(totaalKm + p[3] / 1000).toFixed(3)]);
+        const g = glad(punten.map(p => p[2]), punten.map(p => p[3]));
+        let op = 0, af = 0;
+        for (let i = 1; i < g.length; i++) { const v = g[i] - g[i - 1]; if (v > 0) op += v; else af -= v; }
+        const klimmen = vindKlimmen(punten);
+        const namen = await noemToppen(klimmen.map(c => [punten[c.tot][0], punten[c.tot][1]]));
+        klimmen.forEach((c, i) => { c.top = namen[i] || null; });
+        const eerste = d.stukken[0], laatste = d.stukken[d.stukken.length - 1];
+        const van = eerste.thuisBegin ? 'Thuis' : await plaatsVan(ruw[0]);
+        const naar = laatste.thuisEind ? 'Thuis' : await plaatsVan(ruw[ruw.length - 1]);
+        const hoog = punten.map(p => p[2]);
+        dag = { sleutel: sl, datum: d.dag, titel: van && naar && van !== naar ? `${van} – ${naar}` : (naar || van || `Dag ${uitDagen.length + 1}`),
+          km: +(lengte / 1000).toFixed(1), op: Math.round(op), af: Math.round(af), hoogste: Math.max(...hoog), laagste: Math.min(...hoog),
+          punten, klimmen, ritten: [...new Set(d.stukken.map(s => s.rit))] };
+        console.log(`  dag ${uitDagen.length + 1} (${d.dag}): ${dag.titel}, ${dag.km} km, ${dag.op} hm`);
+      }
+      totaalKm += dag.km;
+      uitDagen.push(dag);
+    }
+    if (uitDagen.length < 1) continue;
+    // naam: zelf gegeven > geplande reis die het archief herkende > datum
+    const gepland = [];
+    for (const r of new Set(k.flatMap(d => d.stukken.flatMap(s => s.routes)))) {
+      const route = await leesJson(`routes/${r}.json`, null);
+      if (route && route.dagen && route.dagen.length > 1) gepland.push(route.titel);
+    }
+    const titel = oud && oud.titelZelf ? oud.titel : gepland[0] || `Reis ${datumTekst(k[0].dag, eindDag).replace(/ \d{4}$/, '')}`;
+    const reis = { naam, titel, ...(oud && oud.titelZelf ? { titelZelf: true } : {}), ondertitel: datumTekst(k[0].dag, eindDag),
+      gemaakt: new Date().toISOString(), automatisch: true, reis: true, slaapplekken_verborgen: false, start: k[0].dag,
+      bezig, ritten: [...new Set(k.flatMap(d => d.stukken.map(s => s.rit)))],
+      km: +totaalKm.toFixed(1), op: uitDagen.reduce((x, d) => x + d.op, 0), dagen: uitDagen };
+    await mkdir('reizen', { recursive: true });
+    await writeFile(`reizen/${naam}.json`, JSON.stringify(reis) + '\n');
+    const regel = { naam, titel: reis.titel, ondertitel: reis.ondertitel, km: reis.km, op: reis.op, dagen: uitDagen.length,
+      vorm: vormPad(uitDagen.map(d => d.punten.map(p => [p[0], p[1]]))), start: reis.start, einde: uitDagen[uitDagen.length - 1].datum, automatisch: true };
+    const i = lijst.findIndex(r => r.naam === naam);
+    if (i >= 0) lijst[i] = regel; else lijst.push(regel);
+    for (const id of reis.ritten) {
+      const r = index.find(x => x.id === id); if (r) r.reis = naam;
+      const det = await leesJson(`${RIT_MAP}/${id}.json`, null);
+      if (det && det.reis !== naam) { det.reis = naam; det.reisTitel = reis.titel; await schrijfJson(`${RIT_MAP}/${id}.json`, det); }
+      else if (det && det.reisTitel !== reis.titel) { det.reisTitel = reis.titel; await schrijfJson(`${RIT_MAP}/${id}.json`, det); }
+    }
+    anders = true;
+  }
+  // automatische reizen die niet meer bestaan (bijv. rit verwijderd): uit het overzicht
+  for (const weg of automatisch) { const i = lijst.findIndex(r => r.naam === weg); if (i >= 0) { lijst.splice(i, 1); anders = true; } }
+  if (anders) {
+    lijst.sort((a, b) => String(b.start).localeCompare(String(a.start)));
+    await schrijfJson('reizen/reizen.json', lijst);
+    await schrijfJson(INDEX, index);
+  }
+}
+
 // ---------- Geleerde rondjes ----------
 // Ritten die je vaker rijdt (≥ 3 keer grotendeels dezelfde wegen: elk ≥ 80% binnen 300 m van de ander, afstand
 // hooguit 25% anders) worden een voorstel in geleerd/kandidaten.json, met een GPX van de meest gereden variant.
@@ -429,7 +566,30 @@ async function main() {
   rit.sessieStart = { ...(rit.sessieStart || {}), [sessie]: hist[0].timestamp };
   const bestand = `${RIT_MAP}/${rit.id}.json`;
   const detail = await leesJson(bestand, { id: rit.id, segmenten: {} });
-  detail.segmenten[sessie] = prive(hist.map(p => [+p.location.lat.toFixed(5), +p.location.lng.toFixed(5)]));
+  // Doorlopende rit over meerdere dagen: knip op de nachten (≥ 4 uur geen punten, of ≥ 6 uur stil).
+  // Elke dag wordt een stuk in het segment (gescheiden door null), en detail.dagen zegt welk stuk welke dag is.
+  const lange = pauzesUit(hist, sessie).filter(p => p.min >= 360).map(p => p.tot);
+  const seg = [], dagen = [];
+  let begin = 0;
+  for (let i = 1; i <= hist.length; i++) {
+    const knip = i === hist.length || hist[i].timestamp - hist[i - 1].timestamp >= NACHT_MS ||
+      lange.some(t => hist[i - 1].timestamp < t && hist[i].timestamp >= t);
+    if (!knip) continue;
+    const stuk = hist.slice(begin, i);
+    const pts = prive(stuk.map(p => [+p.location.lat.toFixed(5), +p.location.lng.toFixed(5)]));
+    begin = i;
+    if (!pts.length) continue;
+    if (seg.length) seg.push(null);
+    const van = seg.length;
+    for (const q of pts) seg.push(q);
+    const plek = p => [p.location.lat, p.location.lng];
+    dagen.push({ sessie, van, tot: seg.length - 1, start: stuk[0].timestamp, eind: stuk[stuk.length - 1].timestamp,
+      thuisBegin: binnenZone(plek(stuk[0])), thuisEind: binnenZone(plek(stuk[stuk.length - 1])),
+      km: Math.round(((stuk[stuk.length - 1].distance || 0) - (stuk[0].distance || 0)) / 100) / 10 });
+  }
+  detail.segmenten[sessie] = seg;
+  detail.dagen = (detail.dagen || []).filter(d => d.sessie !== sessie).concat(dagen).sort((a, b) => a.start - b.start);
+  rit.dagen = detail.dagen.length;
   const eind = hist[hist.length - 1];
   // met de club (TCA)? club.json van de knop op de stuurpagina, alleen als die over de dag van deze rit gaat
   const club = await leesJson('club.json', null);
@@ -475,4 +635,5 @@ main()
   .then(profielenBijwerken)
   .then(routesBijwerken)
   .then(rondjesLeren)
+  .then(reizenBijwerken)
   .catch(e => { console.error(e); process.exit(1); });
