@@ -52,6 +52,12 @@ Geleerde rondjes
   - Niet nodig: tik op "Niet nodig".
   - Ritten die al bij een geplande of vaste route horen, tellen niet mee.
 
+Wanneer komt Johnny hier langs?
+  - Rijd je een herkende route (vast rondje, geplande route of "Route vandaag"),
+    dan kunnen volgers op de blauwe lijn tikken. Ze zien dan hoe laat je daar
+    ongeveer langskomt: met je gemiddelde snelheid tot nu toe, plus een uur
+    per 1000 hoogtemeters. Pauzes, wind en weer tellen niet mee.
+
 Titel van een rit
   - Herkent de site je rit als een van je routes (vast rondje, geplande of
     geleerde route), dan krijgt de rit vanzelf die naam.

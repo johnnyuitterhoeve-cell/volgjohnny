@@ -583,3 +583,12 @@ html.tca .knop--oranje:hover { background: #241db0; border-color: #241db0; }
 .deel-live { pointer-events: auto; margin-top: 12px; font: 600 14px var(--tekst); color: var(--zee); background: rgba(255,255,255,.92);
   border: 0; border-radius: 999px; padding: 9px 14px; box-shadow: 0 1px 6px rgba(18,59,70,.25); cursor: pointer; }
 .deel-live[hidden] { display: none; }
+
+/* "Wanneer komt hij hier langs?" */
+.hud__tip { margin: 6px 0 0; font-size: 12px; color: #A9C3C8; display: none; }
+.hud[data-route] .hud__tip { display: block; }
+@media (max-width: 760px) { .hud:not([data-open]) .hud__tip { display: none; } }
+.eta .leaflet-popup-content-wrapper { border-radius: 12px; }
+.eta .leaflet-popup-content { margin: 12px 16px; font: 15px/1.4 var(--tekst); color: var(--zee); }
+.eta strong { font: 700 22px/1.1 var(--kop); }
+.eta small { color: var(--grijs); font-size: 12px; }

@@ -176,3 +176,6 @@ De dienst `pi/volgjohnny_pi.py` draait op de Pi (systemd `volgjohnny.service`) e
 
 ## Delen op Instagram
 - `js/deel.js` (rit.html en tijdens de rit op de live kaart, alleen met inbox-sleutel; live: "Nu live", km/rijtijd/gemiddeld tot nu toe, titel = herkende route): canvas 1080×1920 met routevorm (Mercator, VJPrivacy.stukken), titel/datum, km/hm/rijtijd, volgjohnny.nl; achtergrond = foto's van de rit (wisselen) of effen zee-blauw; clubrit in TCA-blauw. Delen via `navigator.share({files})`, anders downloaden.
+
+## Wanneer komt hij hier langs?
+- `js/onderweg.js` → `toonEta()`: onzichtbare brede lijn (`tikLijn`, 30 px) over de herkende route; tik → dichtstbijzijnde routepunt, resterende m = km[idx] − stand.km, tijd = afstand / gemiddelde (12–40 km/u, uit nu.distance/ridetime) + klimmeters/1000 uur. Al voorbij / nu ongeveer hier / "Rond 10:42 (morgen)". Tip in de HUD alleen als er een route is.

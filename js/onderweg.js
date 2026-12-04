@@ -35,6 +35,10 @@
   kaart.getPane('gepland').style.zIndex = 390;           // onder het oranje gereden spoor
   var blauwRand = L.polyline([], { pane: 'gepland', color: '#fff', weight: 9, opacity: .8, interactive: false });
   var blauw = L.polyline([], { pane: 'gepland', color: GEPLAND, weight: 5, opacity: .75, interactive: false });
+  // "Wanneer komt hij hier langs?": een brede onzichtbare lijn over de route om op te tikken (ook op een telefoon)
+  var tikLijn = L.polyline([], { pane: 'gepland', color: '#000', weight: 30, opacity: 0, interactive: true, bubblingMouseEvents: false });
+  var etaPopup = L.popup({ className: 'eta', closeButton: true, autoPan: true, offset: [0, -4] });
+  tikLijn.on('click', function (e) { toonEta(e.latlng); });
   document.addEventListener('vjclub', function (e) { blauw.setStyle({ color: e.detail ? '#8C9BB0' : GEPLAND }); });   // met TCA is live al blauw: route grijs
 
   /* ---------------------------------------------------------------- kandidaten laden */
@@ -187,12 +191,12 @@
     if (k) el('hud').setAttribute('data-route', ''); else el('hud').removeAttribute('data-route');
     if (!k) {
       vak.hidden = true;
-      if (kaart.hasLayer(blauw)) { kaart.removeLayer(blauw); kaart.removeLayer(blauwRand); }
+      if (kaart.hasLayer(blauw)) { kaart.removeLayer(blauw); kaart.removeLayer(blauwRand); kaart.removeLayer(tikLijn); kaart.closePopup(etaPopup); }
       return;
     }
     if (gekozen !== k || !kaart.hasLayer(blauw)) {
       var ll = k.la.map(function (x, i) { return [x, k.ln[i]]; });
-      blauwRand.setLatLngs(ll).addTo(kaart); blauw.setLatLngs(ll).addTo(kaart);
+      blauwRand.setLatLngs(ll).addTo(kaart); blauw.setLatLngs(ll).addTo(kaart); tikLijn.setLatLngs(ll).addTo(kaart);
     }
     laatsteNuR = nu;
     tekenProfiel(k);                                     // venster schuift mee met Johnny
@@ -377,6 +381,36 @@
     var x = Math.cos(a[0] * Math.PI / 180) * Math.sin(b[0] * Math.PI / 180) -
             Math.sin(a[0] * Math.PI / 180) * Math.cos(b[0] * Math.PI / 180) * Math.cos((b[1] - a[1]) * Math.PI / 180);
     koers = (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+  }
+
+  /* ---------------------------------------------------------------- wanneer komt hij hier langs? */
+  // Rekent met Johnny's gemiddelde snelheid tot nu toe (12–40 km/u) plus een uur per 1000 hoogtemeters die nog
+  // komen; pauzes tellen niet mee. Alleen binnen de route van vandaag (bij een reis: de etappe van vandaag).
+  function toonEta(ll) {
+    var k = gekozen, nu = laatsteNuR;
+    if (!k || !k.stand || k.stand.km == null) return;
+    var f = 111320 * k.cos, beste = -1, bd = Infinity;
+    for (var i = 0; i < k.la.length; i++) {
+      var dx = (k.ln[i] - ll.lng) * f, dy = (k.la[i] - ll.lat) * 111320, d = dx * dx + dy * dy;
+      if (d < bd) { bd = d; beste = i; }
+    }
+    if (beste < 0) return;
+    var plek = [k.la[beste], k.ln[beste]], st = k.stand, tekst;
+    var nog = k.km[beste] - st.km;
+    if (nog < -150) tekst = '<strong>Hier is Johnny al langs geweest.</strong>';
+    else if (nog < 300) tekst = '<strong>Johnny is hier nu ongeveer.</strong>';
+    else {
+      var gem = nu && nu.ridetime > 600 ? (nu.distance / 1000) / (nu.ridetime / 3600) : 22;
+      gem = Math.min(Math.max(gem, 12), 40);
+      var klim = Math.max(0, k.stijg[beste] - k.stijg[st.idx || 0]);
+      var uren = nog / 1000 / gem + klim / 1000;
+      var om = new Date(Date.now() + uren * 3600e3);
+      var morgen = om.toDateString() !== new Date().toDateString();
+      tekst = '<strong>Rond ' + uurFmt.format(om) + (morgen ? ' (morgen)' : '') + '</strong><br>' +
+        'Nog ' + komma(nog / 1000) + ' km' + (klim >= 20 ? ' en ' + duizend(klim) + ' m klimmen' : '') + ', met ' +
+        komma(gem) + ' km/u.<br><small>Ongeveer: zonder pauzes, en het weer en de wind tellen niet mee.</small>';
+    }
+    etaPopup.setLatLng(plek).setContent(tekst).openOn(kaart);
   }
 
   /* ---------------------------------------------------------------- koppeling met live.js */
