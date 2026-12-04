@@ -1,5 +1,5 @@
 /* Volg Johnny — seintje als Johnny vertrekt (Web Push via de Cloudflare-worker, zie worker/volgjohnny-push.js).
- * Knop in "Op je telefoon": aanzetten vraagt toestemming, meldt dit toestel aan en stuurt meteen een proefmelding.
+ * Knop in "Meldingen ontvangen?": aanzetten vraagt toestemming, meldt dit toestel aan en stuurt meteen een proefmelding.
  * iPhone: werkt alleen vanuit de app op het beginscherm (iOS 16.4+). */
 (function () {
   var WORKER = 'https://volgjohnny-push.johnnyuitterhoeve.workers.dev';  

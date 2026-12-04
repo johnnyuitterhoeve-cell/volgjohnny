@@ -27,25 +27,31 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Route uitrekenen (hoogtes, klimmen, bergnamen)
+      - name: Route uitrekenen en opslaan
         env:
           VOOR: ${{ github.event.before }}
           NAAM: ${{ github.event.inputs.naam }}
         run: |
+          git config user.name "volgjohnny-route"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           if [ "${{ github.event_name }}" = "push" ]; then
             # alleen de routes die in deze push veranderd zijn (weggehaalde routes: alleen het overzicht)
             namen=$(git diff --name-only "$VOOR" HEAD -- routes 2>/dev/null | awk -F/ 'NF>2{print $2}' | sort -u | tr '\n' ' ')
-            echo "Veranderd: $namen"
-            node scripts/route.mjs --push $namen
           else
-            node scripts/route.mjs $NAAM
+            namen="$NAAM"
           fi
-      - name: Opslaan
-        run: |
-          git config user.name "volgjohnny-route"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add routes
-          if git diff --cached --quiet; then echo "Niets nieuws."; exit 0; fi
-          git commit -m "Route voorbereid"
-          git pull --rebase
-          git push
+          echo "Veranderd: $namen"
+          # Botst het opslaan met een push die intussen binnenkwam (bijv. twee routes vlak na elkaar weggehaald),
+          # dan opnieuw beginnen vanaf de nieuwste stand en opnieuw rekenen. Maximaal 4 keer.
+          for poging in 1 2 3 4; do
+            if [ "${{ github.event_name }}" = "push" ]; then node scripts/route.mjs --push $namen; else node scripts/route.mjs $namen; fi
+            git add routes
+            if git diff --cached --quiet; then echo "Niets nieuws."; exit 0; fi
+            git commit -q -m "Route voorbereid"
+            if git pull --rebase -q && git push -q; then exit 0; fi
+            echo "Botsing bij opslaan (poging $poging), opnieuw vanaf de nieuwste stand."
+            git rebase --abort 2>/dev/null || true
+            git fetch -q origin main && git reset -q --hard origin/main
+            sleep $((poging * 5))
+          done
+          exit 1
