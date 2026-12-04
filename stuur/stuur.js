@@ -95,10 +95,15 @@
     var el = document.createElement('div');
     el.className = 'item';
     var beeld;
+    var isVideo = /^video\//.test(type) || /\.(mp4|mov|m4v|3gp|webm|mkv)$/i.test(naam);
     if (/^image\//.test(type)) {
       beeld = document.createElement('img');
       beeld.src = URL.createObjectURL(bestand);
       beeld.alt = '';
+    } else if (isVideo) {
+      beeld = document.createElement('video');
+      beeld.src = URL.createObjectURL(bestand) + '#t=0.5';   // eerste beeldje als voorbeeld
+      beeld.muted = true; beeld.setAttribute('playsinline', ''); beeld.preload = 'metadata';
     } else {
       beeld = document.createElement('div');
       beeld.textContent = isGpx(naam) ? 'GPX' : 'BESTAND';
@@ -110,7 +115,7 @@
     naamEl.textContent = naam + ' · ' + grootte(bestand.size);
     var veld = document.createElement('textarea');
     veld.className = 'veld';
-    veld.placeholder = isGpx(naam) ? 'Geen tekst nodig' : 'Tekstje bij de foto (mag leeg)';
+    veld.placeholder = isGpx(naam) ? 'Geen tekst nodig' : isVideo ? 'Tekstje bij de video (mag leeg)' : 'Tekstje bij de foto (mag leeg)';
     veld.value = tekst || '';
     if (isGpx(naam)) veld.hidden = true;
     var weg = document.createElement('button');
@@ -121,6 +126,11 @@
     el.appendChild(beeld); el.appendChild(rechts);
     $('lijst').appendChild(el);
     var item = { bestand: bestand, naam: naam, type: type, veld: veld, statusEl: status, weg: weg, el: el, klaar: false };
+    if (isVideo && bestand.size > 40e6) {               // de Pi neemt tot 40 MB aan
+      item.klaar = true; veld.hidden = true;
+      status.hidden = false; status.className = 'item__status item__status--fout';
+      status.textContent = 'Te groot (' + grootte(bestand.size) + '). Video\'s kunnen tot 40 MB: film korter (± 20 sec.) of zet je camera op 720p.';
+    }
     weg.addEventListener('click', function () {
       items = items.filter(function (x) { return x !== item; });
       el.remove();
@@ -142,7 +152,7 @@
     v.disabled = bezig;
     v.textContent = bezig ? 'Bezig met versturen…' : (open === 1 ? 'Versturen' : open + ' versturen');
     $('kies-tip').hidden = items.length > 0;
-    document.querySelector('label[for="kies"]').textContent = items.length ? 'Nog meer kiezen' : "Foto's kiezen";
+    document.querySelector('label[for="kies"]').textContent = items.length ? 'Nog meer kiezen' : "Foto's of video's kiezen";
   }
 
   function zetStatus(item, soort, tekst) {

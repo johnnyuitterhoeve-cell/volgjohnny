@@ -255,7 +255,7 @@ a { color: inherit; }
 .fotovak h2 { margin-top: 8px; }
 .lichtbak__tekst { display: block; }
 .onderweg h2 { font-family: var(--kop); font-weight: 700; font-size: clamp(34px, 5vw, 52px); line-height: 1; margin: 34px 0 10px; }
-.fotostrip { display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 2px 2px 10px; -webkit-overflow-scrolling: touch; }
+.fotostrip { display: flex; align-items: flex-start; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 2px 2px 10px; -webkit-overflow-scrolling: touch; }
 .fotostrip__item { flex: 0 0 auto; width: 168px; scroll-snap-align: start; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; font: inherit; color: var(--zee); }
 .fotostrip__item img { width: 168px; height: 112px; object-fit: cover; border-radius: 12px; display: block; }
 .fotostrip__item span { display: block; font-size: 13px; color: var(--grijs); margin-top: 5px; }
@@ -552,3 +552,14 @@ html.tca .knop--oranje:hover { background: #241db0; border-color: #241db0; }
 .telefoon__stap { font-family: var(--kop); font-weight: 700; font-size: 28px; margin: 28px 0 12px; }
 .meldingen h3 { font-family: var(--kop); font-weight: 700; font-size: 28px; }
 #meld-uitleg:empty { display: none; }
+
+/* video's tussen de foto's */
+.fotostrip__item--video { position: relative; }
+.fotostrip__speel { position: absolute; left: 8px; top: 8px; padding: 3px 8px; border-radius: 999px; background: rgba(18,59,70,.82);
+  color: #fff; font: 600 12px/1.2 var(--tekst, inherit); font-style: normal; pointer-events: none; }
+.laatste-rit .fotostrip__speel { left: 5px; top: 5px; padding: 2px 6px; font-size: 11px; }
+.lichtbak video { max-width: 100%; max-height: calc(100vh - 150px); border-radius: 6px; background: #000; display: block; }
+.lichtbak video[hidden], .lichtbak img[hidden] { display: none; }
+.kaartfoto--video { position: relative; }
+.kaartfoto--video::after { content: '▶'; position: absolute; right: -4px; bottom: -4px; width: 16px; height: 16px; border-radius: 50%;
+  background: var(--zee, #123B46); color: #fff; font-size: 8px; line-height: 16px; text-align: center; border: 2px solid #fff; }

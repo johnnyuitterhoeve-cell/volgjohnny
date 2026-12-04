@@ -6,7 +6,7 @@ Deze map hoort bij volgjohnny.nl. Wat je hier neerzet, komt vanzelf op de site
 weggegooide bestanden nog even in de verborgen map .prullenbak.
 Je krijgt na elke actie een berichtje in de ntfy-app.
 
-Stand: 3 december 2026.
+Stand: 4 december 2026.
 
 In het kort
   - Alles doe je nu via de Volg Johnny-app op je telefoon (de oranje
@@ -51,6 +51,16 @@ Geleerde rondjes
     "Woon-werk (maandag, woensdag).gpx" en herkent de site hem op die dagen.
   - Niet nodig: tik op "Niet nodig".
   - Ritten die al bij een geplande of vaste route horen, tellen niet mee.
+
+Video's
+  - Korte video's gaan net als foto's: op je stuurpagina (Foto's of video's
+    kiezen), delen vanuit je Galerij naar Volg Johnny, ntfy of Telegram.
+  - Maximaal 40 MB versturen (ongeveer 20 seconden in hoge kwaliteit, langer
+    in 720p). Op de site komt hooguit de eerste minuut, kleiner gemaakt, met
+    geluid, zonder locatie- en toestelgegevens in het bestand.
+  - De video komt bij de rit (tijd en plek uit de video, anders je Bryton-
+    spoor), tussen de foto's onder "Foto's onderweg", met een afspeelknop.
+  - Video's bij een reis (achteraf) kan nog niet; alleen bij een rit.
 
 Reizen (meerdere dagen)
   - Laat je de rit op de Bryton gewoon doorlopen (of sla je elke avond op en

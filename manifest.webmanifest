@@ -37,6 +37,9 @@
           "name": "bestanden",
           "accept": [
             "image/*",
+            "video/*",
+            ".mp4",
+            ".mov",
             ".jpg",
             ".jpeg",
             ".gpx",

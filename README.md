@@ -156,3 +156,9 @@ De dienst `pi/volgjohnny_pi.py` draait op de Pi (systemd `volgjohnny.service`) e
 - `reizenBijwerken()`: dagen (stukken per kalenderdag) die op elkaar aansluiten (vorige dag niet thuis geëindigd, deze niet thuis begonnen, ≤ 1 rustdag) → bij ≥ 2 dagen `reizen/reis-<eerste dag>.json` (routeformaat, `automatisch: true`, `bezig`, `ritten`, per dag `sleutel`/`datum`) + regel in `reizen/reizen.json` (met `einde`). Alleen afgelopen dagen (3 uur stil of er is een volgende); elke dag wordt één keer uitgerekend (Open-Meteo, klimmen, Overpass-namen, Nominatim voor "A – B", thuis = "Thuis"). Titel: `titelZelf` > geplande reis uit `rit.routes` > "Reis 15 – 20 augustus".
 - Hernoemen: stuurpagina "Je reizen" → inbox `hernoem reis <naam> <titel>` → Pi `reis_opdracht`.
 - `scripts/route.mjs` exporteert zijn hoogte/klim-functies; het hoofdprogramma draait alleen als het script zelf gestart wordt.
+
+## Video's
+- Pi `verwerk_foto` herkent video (type `video/*` of .mp4/.mov/…), `maak_video()`: ffprobe (creation_time, location/ISO6709), ffmpeg → H.264 max 1280 px, max 60 s, CRF 28, AAC mono 96k, `-map_metadata -1`, faststart; voorplaatje uit seconde 1 → groot/klein JPG. Opslag `fotos/sessies/<sessie>/<stam>.mp4` naast de JPG's; in de lijst `video` + `duur`. Alleen bij ritten (nog niet bij reizen).
+- Ingangen: stuurpagina/inbox (max 40 MB), ntfy (max 60 MB download, ntfy.sh zelf max 15 MB), Telegram (max 20 MB), share target accepteert `video/*`.
+- Site: `js/fotoboek.js` toont ▶ + duur in de strip, op de kaart een ▶-badge, in de lichtbak een `<video>` met voorplaatje.
+- Installer zet ffmpeg op de Pi.

@@ -31,6 +31,12 @@ if ! python3 -c 'import PIL' 2>/dev/null; then
   sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil
 fi
 
+# ---- ffmpeg voor video's (kleiner maken, GPS en andere gegevens eruit)
+if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
+  echo ">> ffmpeg installeren (voor video's; dit kan een paar minuten duren)…"
+  sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+fi
+
 # ---- gedeelde map voor Windows: \\RASPBERRY\Volg Johnny (alleen thuisnetwerk)
 mkdir -p ~/VolgJohnny/Gepland ~/VolgJohnny/Gereden ~/VolgJohnny/Vast "$HOME/VolgJohnny/Foto's"
 if ! command -v smbd >/dev/null; then

@@ -1027,6 +1027,53 @@ def maak_versies(data):
     return uit[0][0], uit[1][0], uit[0][1][0], uit[0][1][1], img
 
 
+VIDEO_EXT = ('.mp4', '.mov', '.m4v', '.3gp', '.webm', '.mkv')
+VIDEO_MAX_S = 60                      # langere video's: alleen de eerste minuut
+VIDEO_MAAT = 1280                     # langste zijde (720p)
+
+
+def maak_video(data):
+    """Video kleiner maken voor de site (H.264, max. 1280 px, max. VIDEO_MAX_S s, zonder metadata = zonder GPS)
+    plus een voorplaatje. → {'mp4', 'groot', 'klein', 'b', 'h', 'duur', 'ms' (opname, UTC) of None, 'gps' of None}."""
+    import tempfile, subprocess
+    with tempfile.TemporaryDirectory() as tmp:
+        bron, uit, plaat = Path(tmp) / 'bron', Path(tmp) / 'uit.mp4', Path(tmp) / 'plaat.jpg'
+        bron.write_bytes(data)
+        info = json.loads(subprocess.run(['ffprobe', '-v', 'error', '-print_format', 'json', '-show_format', '-show_streams', str(bron)],
+                                         capture_output=True, text=True, timeout=60, check=True).stdout or '{}')
+        if not any(st.get('codec_type') == 'video' for st in info.get('streams', [])):
+            raise ValueError('geen video')
+        tags = {k.lower(): v for k, v in ((info.get('format') or {}).get('tags') or {}).items()}
+        for st in info.get('streams', []):
+            for k, v in (st.get('tags') or {}).items():
+                tags.setdefault(k.lower(), v)
+        duur = float((info.get('format') or {}).get('duration') or 0)
+        ms = None
+        t = tags.get('creation_time') or tags.get('com.apple.quicktime.creationdate')
+        if t:
+            try:
+                ms = int(datetime.fromisoformat(t.replace('Z', '+00:00')).timestamp() * 1000)
+            except ValueError:
+                pass
+        gps = None
+        plek = tags.get('location') or tags.get('com.apple.quicktime.location.iso6709') or tags.get('location-eng') or ''
+        g = re.match(r'([+-]\d+(?:\.\d+)?)([+-]\d+(?:\.\d+)?)', plek)
+        if g and not (float(g.group(1)) == 0 and float(g.group(2)) == 0):
+            gps = (float(g.group(1)), float(g.group(2)), None)
+        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', str(bron), '-t', str(VIDEO_MAX_S),
+                        '-map', '0:v:0', '-map', '0:a:0?',
+                        '-vf', f"scale=w='min({VIDEO_MAAT},iw)':h='min({VIDEO_MAAT},ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",
+                        '-c:v', 'libx264', '-preset', 'veryfast', '-crf', '28', '-pix_fmt', 'yuv420p', '-profile:v', 'main',
+                        '-c:a', 'aac', '-b:a', '96k', '-ac', '1',
+                        '-map_metadata', '-1', '-map_chapters', '-1', '-movflags', '+faststart', str(uit)],
+                       capture_output=True, timeout=900, check=True)
+        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-ss', str(min(1.0, duur / 2)), '-i', str(uit), '-frames:v', '1',
+                        '-q:v', '3', str(plaat)], capture_output=True, timeout=120, check=True)
+        groot, klein, b, h, _ = maak_versies(plaat.read_bytes())
+        return {'mp4': uit.read_bytes(), 'groot': groot, 'klein': klein, 'b': b, 'h': h,
+                'duur': round(min(duur, VIDEO_MAX_S)), 'ms': ms, 'gps': gps}
+
+
 def verwerk_foto(inst, topic, m):
     repo = Path(os.path.expanduser(inst['repo']))
     bijlage = m.get('attachment')
@@ -1048,36 +1095,54 @@ def verwerk_foto(inst, topic, m):
                         (FOTOS_MAP / rel).unlink(missing_ok=True)
                         status.get('reisfotos', {}).pop(rel, None)
                 lijst['fotos'] = [f for f in lijst['fotos'] if f['bestand'] != laatste['bestand']]
-                for b in (laatste['bestand'], laatste['klein']):
-                    (repo / b).unlink(missing_ok=True)
+                for b in (laatste['bestand'], laatste['klein'], laatste.get('video')):
+                    if b:
+                        (repo / b).unlink(missing_ok=True)
                 if lijst['fotos']:
                     schrijf_json(lijst_pad, lijst)
                 else:
                     lijst_pad.unlink(missing_ok=True)
                 bewaar_en_push(repo, ['fotos'], 'Foto weggehaald')
                 status.pop('laatste_foto', None); schrijf_json(STATUS, status)
-            ntfy_stuur(inst, topic, 'De laatste foto is weggehaald.')
+            ntfy_stuur(inst, topic, 'De laatste video is weggehaald.' if laatste.get('video') else 'De laatste foto is weggehaald.')
         else:
             log(f"onbekend foto-bericht genegeerd: {tekst[:60]}")
         return
 
     naam = bijlage.get('name') or 'foto.jpg'
-    if (bijlage.get('type') or '').startswith('video'):
-        ntfy_stuur(inst, topic, "Video's kan ik (nog) niet plaatsen, alleen foto's.", tags='warning'); return
-    data = bijlage.get('data') or download(bijlage['url'], max_bytes=30_000_000)
-    try:
-        groot, klein, b, h, img = maak_versies(data)
-    except Exception:
-        ntfy_stuur(inst, topic, f"'{naam}' kan ik niet openen als foto. Stuur een JPG (bij HEIC: zet je camera op 'meest compatibel').",
-                   tags='warning'); return
+    is_video = (bijlage.get('type') or '').startswith('video') or naam.lower().endswith(VIDEO_EXT)
+    data = bijlage.get('data') or download(bijlage['url'], max_bytes=60_000_000 if is_video else 30_000_000)
     verzonden = int((m.get('time') or time.time()) * 1000)
-    ms, bron = foto_tijd(img, verzonden)
+    video = None
+    if is_video:
+        try:
+            video = maak_video(data)
+        except Exception as e:
+            log(f"video {naam}: {e}")
+            ntfy_stuur(inst, topic, f"'{naam}' kan ik niet openen als video. Stuur een MP4 of MOV.", tags='warning'); return
+        groot, klein, b, h = video['groot'], video['klein'], video['b'], video['h']
+        if video['ms'] and abs(video['ms'] - verzonden) < 7 * 864e5:
+            ms, bron = video['ms'], 'opname'
+        else:
+            ms, bron = verzonden, 'verzonden'
+        info = {'gps': video['gps'], 'tijd': datetime.fromtimestamp(ms / 1000).strftime('%Y-%m-%dT%H:%M:%S') if bron == 'opname' else None}
+    else:
+        try:
+            groot, klein, b, h, img = maak_versies(data)
+        except Exception:
+            ntfy_stuur(inst, topic, f"'{naam}' kan ik niet openen als foto. Stuur een JPG (bij HEIC: zet je camera op 'meest compatibel').",
+                       tags='warning'); return
+        ms, bron = foto_tijd(img, verzonden)
+        info = exif_info(img)
+    soort = 'Video' if video else 'Foto'
 
     with slot:
         git(repo, 'pull', '--rebase', '--autostash', controleer=False)
-        info = exif_info(img)
         sessie, punt = (zoek_plek(repo, ms, verzonden, gps=info['gps'], met_tijd=bron == 'opname')
                         if bron == 'opname' or not reis_bij(repo, info['tijd']) else (None, None))
+        if not sessie and video:
+            ntfy_stuur(inst, topic, 'Ik vind geen rit bij deze video (video\'s kunnen alleen bij een rit, nog niet bij een reis). '
+                       'Niet geplaatst.', tags='warning'); return
         if not sessie:                                   # oude foto? dan misschien bij een reis
             antwoord, waarom = reisfoto_via_ntfy(inst, repo, data, tekst, naam, m)
             if antwoord:
@@ -1085,7 +1150,7 @@ def verwerk_foto(inst, topic, m):
             if m.get('comprimeerd'):
                 ntfy_stuur(inst, topic, 'Ik vind geen rit bij deze foto. Is het een oude foto? Stuur hem dan als bestand '
                            '(paperclip > Bestand), dan blijven datum en plek erin.', tags='warning'); return
-            if reis_bij(repo, exif_info(img)['tijd']):
+            if reis_bij(repo, info['tijd']):
                 ntfy_stuur(inst, topic, f"Niet geplaatst: {waarom}.", tags='warning'); return
             ntfy_stuur(inst, topic, 'Ik vind geen rit of reis bij deze foto. Niet geplaatst.', tags='warning'); return
         cirkel = lees_json(repo / 'privacy.json', None)
@@ -1098,6 +1163,8 @@ def verwerk_foto(inst, topic, m):
         stam = f"{nr:03d}-{datetime.fromtimestamp(ms / 1000):%H%M%S}"
         (map_pad / f"{stam}.jpg").write_bytes(groot)
         (map_pad / f"{stam}-klein.jpg").write_bytes(klein)
+        if video:
+            (map_pad / f"{stam}.mp4").write_bytes(video['mp4'])
         onderschrift = '' if STANDAARD_TEKST.match(tekst) or tekst == naam else tekst[:500]
         foto = {
             'bestand': f"fotos/sessies/{sessie}/{stam}.jpg", 'klein': f"fotos/sessies/{sessie}/{stam}-klein.jpg",
@@ -1106,20 +1173,24 @@ def verwerk_foto(inst, topic, m):
             'lat': None if zonder_plek else round(lat, 5), 'lng': None if zonder_plek else round(lng, 5),
             'hoogte': None if zonder_plek else hoogte_van(lat, lng), 'tekst': onderschrift,
         }
+        if video:
+            foto.update(video=f"fotos/sessies/{sessie}/{stam}.mp4", duur=video['duur'])
         lijst_pad = repo / 'fotos' / 'sessies' / f"{sessie}.json"
         lijst = lees_json(lijst_pad, {'sessie': sessie, 'fotos': []})
         lijst['fotos'].append(foto)
         lijst['fotos'].sort(key=lambda f: f.get('ms', 0))
         schrijf_json(lijst_pad, lijst)
-        bewaar_en_push(repo, ['fotos'], f"Foto onderweg: {sessie}/{stam}")
+        bewaar_en_push(repo, ['fotos'], f"{soort} onderweg: {sessie}/{stam}")
         status = lees_json(STATUS, {})
-        status['laatste_foto'] = {'lijst': str(lijst_pad.relative_to(repo)), 'bestand': foto['bestand'], 'klein': foto['klein']}
+        status['laatste_foto'] = {'lijst': str(lijst_pad.relative_to(repo)), 'bestand': foto['bestand'], 'klein': foto['klein'],
+                                  'video': foto.get('video')}
         schrijf_json(STATUS, status)
     welke = rit_label(repo, sessie)
     plek = (f"bij {welke}, zonder plek op de kaart" if not punt
             else f"bij {welke}, zonder plek (privacyzone)" if prive
             else f"bij {welke}, km {str(foto['km']).replace('.', ',')}" if foto['km'] is not None else f"bij {welke}")
-    antwoord = f"Foto geplaatst {plek}" + (f": \u201c{onderschrift[:40]}\u201d" if onderschrift else '') + '.'
+    antwoord = (f"Video ({foto['duur']} s) geplaatst {plek}" if video else f"Foto geplaatst {plek}") + \
+        (f": \u201c{onderschrift[:40]}\u201d" if onderschrift else '') + '.'
     log(antwoord + f" ({bron}stijd)")
     ntfy_stuur(inst, topic, antwoord)
 
@@ -1414,13 +1485,13 @@ def zet_reisfoto_plek(repo, reis_naam, bestand, lat, lng):
 def haal_foto_weg(repo, bestand):
     """Foto weghalen vanaf de site (binnen `slot`, na een pull). Pusht niet. Gooit ook het origineel in
     Foto's\\<reis> weg (naar de prullenbak), anders zet de map hem er weer op."""
-    for lijst_pad in sorted((repo / 'fotos').glob('*.json')):
+    for lijst_pad in sorted((repo / 'fotos').glob('*.json')) + sorted((repo / 'fotos' / 'sessies').glob('*.json')):
         lijst = lees_json(lijst_pad, None)
         foto = next((f for f in (lijst or {}).get('fotos', []) if f.get('bestand') == bestand), None)
         if not foto:
             continue
         lijst['fotos'] = [f for f in lijst['fotos'] if f is not foto]
-        for k in ('bestand', 'klein'):
+        for k in ('bestand', 'klein', 'video'):
             if foto.get(k):
                 (repo / foto[k]).unlink(missing_ok=True)
         if lijst['fotos']:
@@ -1449,7 +1520,7 @@ def haal_foto_weg(repo, bestand):
 
 def zet_fototekst(repo, bestand, tekst):
     """Nieuw onderschrift vanaf de site (binnen `slot`, na een pull). Pusht niet. Geeft de foto terug."""
-    for lijst_pad in sorted((repo / 'fotos').glob('*.json')):
+    for lijst_pad in sorted((repo / 'fotos').glob('*.json')) + sorted((repo / 'fotos' / 'sessies').glob('*.json')):
         lijst = lees_json(lijst_pad, None)
         foto = next((f for f in (lijst or {}).get('fotos', []) if f.get('bestand') == bestand), None)
         if foto:
@@ -1666,8 +1737,8 @@ def telegram_naar_ntfy(inst, msg):
         p = max(msg['photo'], key=lambda x: x.get('file_size') or x.get('width', 0))
         bestand = (p['file_id'], f"foto-{msg['message_id']}.jpg", 'image/jpeg', p.get('file_size') or 0)
     elif msg.get('video') or msg.get('video_note'):
-        m['attachment'] = {'name': 'video', 'url': '', 'type': 'video/mp4'}
-        return m
+        v = msg.get('video') or msg.get('video_note')
+        bestand = (v['file_id'], v.get('file_name') or f"video-{msg['message_id']}.mp4", v.get('mime_type') or 'video/mp4', v.get('file_size') or 0)
     if bestand:
         if bestand[3] > 20_000_000:
             raise ValueError('Dit bestand is groter dan 20 MB; dat kan Telegram niet doorgeven. Verklein hem eerst.')

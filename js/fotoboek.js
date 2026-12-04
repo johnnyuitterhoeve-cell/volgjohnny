@@ -7,8 +7,10 @@
 window.VJFotoboek = (function () {
   var uurFmt = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
   function komma(x) { return x.toFixed(1).replace('.', ','); }
+  function duur(f) { var s = Math.round(f.duur || 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
   function meta(f) {
     var d = [uurFmt.format(new Date(f.ms || Date.parse(f.tijd)))];
+    if (f.video) d.push('video ' + duur(f));
     if (f.km) d.push('km ' + komma(f.km));
     if (f.hoogte != null) d.push(f.hoogte + ' m');
     return d.join(' · ');
@@ -22,10 +24,11 @@ window.VJFotoboek = (function () {
     lb.className = 'lichtbak'; lb.setAttribute('aria-label', 'Foto');
     lb.innerHTML = '<button type="button" class="lichtbak__sluit" aria-label="Sluiten">✕</button>' +
       '<button type="button" class="lichtbak__pijl lichtbak__pijl--vorige" aria-label="Vorige foto">‹</button>' +
-      '<figure><img alt=""><figcaption><span class="lichtbak__meta"></span><span class="lichtbak__tekst"></span></figcaption></figure>' +
+      '<figure><img alt=""><video controls playsinline preload="metadata" hidden></video><figcaption><span class="lichtbak__meta"></span><span class="lichtbak__tekst"></span></figcaption></figure>' +
       '<button type="button" class="lichtbak__pijl lichtbak__pijl--volgende" aria-label="Volgende foto">›</button>';
     document.body.appendChild(lb);
     lb.querySelector('.lichtbak__sluit').addEventListener('click', function () { lb.close(); });
+    lb.addEventListener('close', function () { lb.querySelector('video').pause(); });
     lb.querySelector('.lichtbak__pijl--vorige').addEventListener('click', function () { open(nu - 1); });
     lb.querySelector('.lichtbak__pijl--volgende').addEventListener('click', function () { open(nu + 1); });
     lb.addEventListener('click', function (e) { if (e.target === lb) lb.close(); });
@@ -34,7 +37,7 @@ window.VJFotoboek = (function () {
       if (e.key === 'ArrowRight') open(nu + 1);
     });
     var start = null;
-    lb.addEventListener('pointerdown', function (e) { start = e.clientX; });
+    lb.addEventListener('pointerdown', function (e) { start = e.target.tagName === 'VIDEO' ? null : e.clientX; });   // niet vegen tijdens het spoelen
     lb.addEventListener('pointerup', function (e) {
       if (start == null) return;
       var dx = e.clientX - start; start = null;
@@ -46,8 +49,19 @@ window.VJFotoboek = (function () {
     var d = lichtbak();
     nu = (i + lijst.length) % lijst.length;
     var f = lijst[nu];
-    d.querySelector('img').src = f.bestand;
-    d.querySelector('img').alt = f.tekst || 'Foto onderweg';
+    var img = d.querySelector('img'), vid = d.querySelector('video');
+    vid.pause();
+    img.hidden = !!f.video; vid.hidden = !f.video;
+    if (f.video) {                                     // video: afspelen in de lichtbak, foto = voorplaatje
+      vid.poster = f.bestand;
+      if (vid.getAttribute('src') !== f.video) vid.src = f.video;
+      vid.setAttribute('aria-label', f.tekst || 'Video onderweg');
+      img.removeAttribute('src');
+    } else {
+      vid.removeAttribute('src'); vid.load();
+      img.src = f.bestand;
+      img.alt = f.tekst || 'Foto onderweg';
+    }
     d.querySelector('.lichtbak__meta').textContent = meta(f);
     d.querySelector('.lichtbak__tekst').textContent = f.tekst || '';
     if (window.VJBewerk) VJBewerk.zetIn(d.querySelector('figcaption'), f, function () {
@@ -73,13 +87,14 @@ window.VJFotoboek = (function () {
       fotos.forEach(function (f, i) {
         if (kaart && f.lat != null && !(window.VJPrivacy && VJPrivacy.binnen([f.lat, f.lng]))) {
           lagen.push(L.marker([f.lat, f.lng], {
-            icon: L.divIcon({ className: '', html: '<img class="kaartfoto" src="' + f.klein + '" alt="">', iconSize: [34, 34], iconAnchor: [17, 17] }),
+            icon: L.divIcon({ className: f.video ? 'kaartfoto--video' : '', html: '<img class="kaartfoto" src="' + f.klein + '" alt="">', iconSize: [34, 34], iconAnchor: [17, 17] }),
             title: f.tekst || meta(f), zIndexOffset: 500
           }).on('click', function () { lijst = fotos; open(i); }).addTo(kaart));
         }
         var b = document.createElement('button');
-        b.type = 'button'; b.className = 'fotostrip__item';
-        b.innerHTML = '<img src="' + f.klein + '" alt="" loading="lazy"><span></span>';
+        b.type = 'button'; b.className = 'fotostrip__item' + (f.video ? ' fotostrip__item--video' : '');
+        b.innerHTML = '<img src="' + f.klein + '" alt="" loading="lazy">' + (f.video ? '<i class="fotostrip__speel" aria-hidden="true">▶ ' + duur(f) + '</i>' : '') + '<span></span>';
+        if (f.video) b.setAttribute('aria-label', 'Video afspelen, ' + duur(f));
         b.querySelector('span').textContent = meta(f) + (f.tekst ? ' · ' + f.tekst : '');
         b.addEventListener('click', function () { lijst = fotos; open(i); });
         strip.appendChild(b);
