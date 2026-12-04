@@ -1518,6 +1518,28 @@ def haal_foto_weg(repo, bestand):
     raise ValueError('die foto staat niet (meer) op de site')
 
 
+def zet_rittitel(repo, rit_id, titel):
+    """Eigen titel van een rit (binnen `slot`, na een pull). Leeg = weer de datum. Pusht niet."""
+    if not isinstance(rit_id, str) or not re.fullmatch(r'[\w-]{4,40}', rit_id):
+        raise ValueError('onbekende rit')
+    titel = re.sub(r'\s+', ' ', str(titel or '')).strip()[:80]
+    index_pad = repo / 'archief' / 'ritten.json'
+    index = lees_json(index_pad, [])
+    rit = next((r for r in index if r.get('id') == rit_id), None)
+    detail_pad = repo / 'archief' / 'ritten' / f'{rit_id}.json'
+    detail = lees_json(detail_pad, None)
+    if not rit or detail is None:
+        raise ValueError('die rit staat niet (meer) in het archief')
+    for x in (rit, detail):
+        if titel:
+            x['titel'] = titel
+        else:
+            x.pop('titel', None)
+    schrijf_json(index_pad, index)
+    schrijf_json(detail_pad, detail)
+    return titel
+
+
 def zet_fototekst(repo, bestand, tekst):
     """Nieuw onderschrift vanaf de site (binnen `slot`, na een pull). Pusht niet. Geeft de foto terug."""
     for lijst_pad in sorted((repo / 'fotos').glob('*.json')) + sorted((repo / 'fotos' / 'sessies').glob('*.json')):
@@ -1899,6 +1921,16 @@ def verwerk_inbox(inst):
                         ntfy_stuur(inst, f"app:{stam}", 'Tekst opgeslagen.' if foto['tekst'] else 'Tekst weggehaald.')
                     except ValueError as e:
                         ntfy_stuur(inst, f"app:{stam}", f"Tekst niet opgeslagen: {e}.", tags='warning')
+                elif meta.get('actie') == 'rittitel':
+                    repo = Path(os.path.expanduser(inst['repo']))
+                    try:
+                        with slot:
+                            git(repo, 'pull', '--rebase', '--autostash', controleer=False)
+                            titel = zet_rittitel(repo, meta.get('rit'), meta.get('titel'))
+                            bewaar_en_push(repo, ['archief'], 'Titel van rit aangepast')
+                        ntfy_stuur(inst, f"app:{stam}", f"Titel opgeslagen: {titel}." if titel else 'Eigen titel weggehaald; de datum staat er weer.')
+                    except ValueError as e:
+                        ntfy_stuur(inst, f"app:{stam}", f"Titel niet opgeslagen: {e}.", tags='warning')
                 elif meta.get('actie') == 'plek':
                     repo = Path(os.path.expanduser(inst['repo']))
                     try:

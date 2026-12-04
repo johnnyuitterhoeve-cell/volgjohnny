@@ -11,6 +11,11 @@
     attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
   }).addTo(kaart);
 
+  function ritTitel(r) {                       // eigen titel, anders de herkende route (vast rondje, geplande route), anders null
+    if (r.titel) return r.titel;
+    var g = (r.routes || []).slice().sort(function (a, b) { return (b.pct || 0) - (a.pct || 0); })[0];
+    return g && g.titel ? g.titel + (g.dag ? ' (dag ' + g.dag + ')' : '') : null;
+  }
   var datumFmt = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Amsterdam' });
   var tijdFmt = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
   function tijd(sec) {
@@ -95,11 +100,17 @@
     .then(function (r) {
       var start = new Date(r.start);
       var datum = datumFmt.format(start);
-      el('kop-tekst').textContent = datum.charAt(0).toUpperCase() + datum.slice(1);
-      document.title = 'Rit van ' + datum + ' — Volg Johnny';
+      var Datum = datum.charAt(0).toUpperCase() + datum.slice(1);
       var delen = (r.sessies || []).length;
-      el('ondertitel').textContent = 'Vertrokken om ' + tijdFmt.format(start) +
-        (delen > 1 ? ', gereden in ' + delen + ' delen' : '') + '.';
+      function toonTitel() {                                  // eigen titel (aan te passen op Johnny's telefoon) of de datum
+        el('kop-tekst').textContent = ritTitel(r) || Datum;
+        document.title = (ritTitel(r) || 'Rit van ' + datum) + ' — Volg Johnny';
+        el('ondertitel').firstChild.textContent = (ritTitel(r) ? Datum + ', vertrokken om ' : 'Vertrokken om ') + tijdFmt.format(start) +
+          (delen > 1 ? ', gereden in ' + delen + ' delen' : '') + '.';
+      }
+      el('ondertitel').textContent = ' ';
+      toonTitel();
+      if (window.VJBewerk) VJBewerk.titelKnop(el('kop-tekst').parentNode, r, toonTitel);
       if (r.reis) {                                           // deel van een reis over meerdere dagen
         var reis = document.createElement('a');
         reis.href = 'route.html?reis=' + encodeURIComponent(r.reis);

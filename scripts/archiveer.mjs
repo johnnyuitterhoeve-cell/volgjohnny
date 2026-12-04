@@ -346,11 +346,8 @@ async function reizenBijwerken() {
     }
     if (uitDagen.length < 1) continue;
     // naam: zelf gegeven > geplande reis die het archief herkende > datum
-    const gepland = [];
-    for (const r of new Set(k.flatMap(d => d.stukken.flatMap(s => s.routes)))) {
-      const route = await leesJson(`routes/${r}.json`, null);
-      if (route && route.dagen && route.dagen.length > 1) gepland.push(route.titel);
-    }
+    // rit.routes = [{ naam, titel, dag (alleen bij meerdaagse routes), pct }] uit routesBijwerken
+    const gepland = [...new Set(k.flatMap(d => d.stukken.flatMap(s => s.routes)).filter(r => r && r.dag != null).map(r => r.titel))];
     const titel = oud && oud.titelZelf ? oud.titel : gepland[0] || `Reis ${datumTekst(k[0].dag, eindDag).replace(/ \d{4}$/, '')}`;
     const reis = { naam, titel, ...(oud && oud.titelZelf ? { titelZelf: true } : {}), ondertitel: datumTekst(k[0].dag, eindDag),
       gemaakt: new Date().toISOString(), automatisch: true, reis: true, slaapplekken_verborgen: false, start: k[0].dag,

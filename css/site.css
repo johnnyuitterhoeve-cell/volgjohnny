@@ -563,3 +563,10 @@ html.tca .knop--oranje:hover { background: #241db0; border-color: #241db0; }
 .kaartfoto--video { position: relative; }
 .kaartfoto--video::after { content: '▶'; position: absolute; right: -4px; bottom: -4px; width: 16px; height: 16px; border-radius: 50%;
   background: var(--zee, #123B46); color: #fff; font-size: 8px; line-height: 16px; text-align: center; border: 2px solid #fff; }
+
+/* titel van een rit aanpassen (rit.html, alleen op Johnny's telefoon) */
+.bewerk--licht { text-align: left; margin: 6px 0 4px; }
+.bewerk--licht .bewerk__knop { color: var(--zee); background: rgba(18,59,70,.08); }
+.bewerk--licht .bewerk__knop--vol { color: var(--wit); background: var(--route); }
+.bewerk--licht .bewerk__veld { margin: 0 0 8px; width: min(560px, 100%); border: 1px solid rgba(18,59,70,.25); }
+.bewerk--licht .bewerk__melding { color: var(--grijs); }

@@ -48,15 +48,26 @@ jobs:
           path: .ruw
           key: bryton-${{ github.run_id }}
       - name: Wijzigingen bewaren
+        env:
+          SESSIE: ${{ github.event.inputs.sessie }}
         run: |
           git config user.name "volgjohnny-archief"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add archief routes reizen
-          if [ -d geleerd ]; then git add geleerd; fi
-          if git diff --cached --quiet; then echo "Niets nieuws."; exit 0; fi
-          git commit -m "Rit gearchiveerd"
-          git pull --rebase
-          git push
+          # Botst het met iets dat intussen binnenkwam (bijv. de Pi die een ritnaam aanpast), dan opnieuw vanaf
+          # de nieuwste stand: de historie staat in .ruw, dus dat gaat snel. Maximaal 4 keer.
+          for poging in 1 2 3 4; do
+            git add archief routes reizen
+            if [ -d geleerd ]; then git add geleerd; fi
+            if git diff --cached --quiet; then echo "Niets nieuws."; exit 0; fi
+            git commit -q -m "Rit gearchiveerd"
+            if git pull --rebase -q && git push -q; then exit 0; fi
+            echo "Botsing bij opslaan (poging $poging), opnieuw vanaf de nieuwste stand."
+            git rebase --abort 2>/dev/null || true
+            git fetch -q origin main && git reset -q --hard origin/main
+            sleep $((poging * 5))
+            node scripts/archiveer.mjs
+          done
+          exit 1
       - name: Wekker (GitHub zet geplande taken uit na 60 dagen zonder wijzigingen)
         run: |
           laatst=$(git log -1 --format=%ct)

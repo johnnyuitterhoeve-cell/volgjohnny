@@ -123,5 +123,47 @@
     document.body.appendChild(a);
   }
 
-  window.VJBewerk = { zetIn: zetIn, actief: function () { return !!sleutel(); } };
+  // Titel van een rit aanpassen (rit.html). Knop "✎ Titel aanpassen" in `plek`; klaar(titel) na antwoord van de Pi.
+  function titelKnop(plek, rit, klaar) {
+    if (!sleutel() || !rit || !rit.id) return;
+    var vak = document.createElement('div');
+    vak.className = 'bewerk bewerk--licht';
+    plek.appendChild(vak);
+    function knopje() {
+      vak.innerHTML = '<button type="button" class="bewerk__knop">✎ Titel aanpassen</button>';
+      vak.firstChild.addEventListener('click', formulier);
+    }
+    function formulier() {
+      vak.innerHTML = '<input class="bewerk__veld" type="text" maxlength="80" placeholder="Bijv. Rondje Veere met wind tegen">' +
+        '<div class="bewerk__rij"><button type="button" class="bewerk__knop bewerk__knop--vol">Opslaan</button> ' +
+        '<button type="button" class="bewerk__knop">Annuleren</button></div><p class="bewerk__melding" hidden></p>';
+      var veld = vak.querySelector('input'), knoppen = vak.querySelectorAll('button'), melding = vak.querySelector('p');
+      veld.value = rit.titel || ''; veld.focus();
+      knoppen[1].addEventListener('click', knopje);
+      function opslaan() {
+        var titel = veld.value.trim(), nr = id();
+        knoppen[0].disabled = knoppen[1].disabled = veld.disabled = true;
+        melding.hidden = false; melding.textContent = 'Versturen…';
+        api('inbox/' + nr + '.json', 'PUT', {
+          message: 'rittitel ' + nr,
+          content: b64(JSON.stringify({ actie: 'rittitel', rit: rit.id, titel: titel, verzonden: Date.now() }))
+        }).then(function (r) {
+          if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'De sleutel werkt niet (meer).' : 'Opslaan lukte niet (fout ' + r.status + ').');
+          melding.textContent = 'Verstuurd. Even wachten op de Pi…';
+          wachtOpPi(nr, function (a) {
+            if (a && a.ok === false) { melding.textContent = a.tekst || 'Niet gelukt.'; knoppen[0].disabled = knoppen[1].disabled = veld.disabled = false; return; }
+            rit.titel = titel; klaar(titel); knopje();
+          });
+        }).catch(function (e) {
+          knoppen[0].disabled = knoppen[1].disabled = veld.disabled = false;
+          melding.textContent = /fetch|network/i.test(e.message) ? 'Geen verbinding.' : e.message;
+        });
+      }
+      knoppen[0].addEventListener('click', opslaan);
+      veld.addEventListener('keydown', function (e) { if (e.key === 'Enter') opslaan(); });
+    }
+    knopje();
+  }
+
+  window.VJBewerk = { zetIn: zetIn, titelKnop: titelKnop, actief: function () { return !!sleutel(); } };
 })();

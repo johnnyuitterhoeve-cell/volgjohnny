@@ -3,6 +3,11 @@
   var vak = document.getElementById('laatste-rit'), held = document.getElementById('live');
   if (!vak || !held || !window.VJKaart || !window.VJFotoboek) return;
   var fotoboek = VJFotoboek.maak(null, document.getElementById('laatste-rit-fotos'));   // rit klaar: geen rondjes op de live kaart (wel op de ritpagina)
+  function ritTitel(r) {                       // eigen titel, anders de herkende route (vast rondje, geplande route), anders null
+    if (r.titel) return r.titel;
+    var g = (r.routes || []).slice().sort(function (a, b) { return (b.pct || 0) - (a.pct || 0); })[0];
+    return g && g.titel ? g.titel + (g.dag ? ' (dag ' + g.dag + ')' : '') : null;
+  }
   var datumFmt = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Amsterdam' });
   function komma(x) { return x.toFixed(1).replace('.', ','); }
   function tijd(sec) { var u = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60); return u + ':' + (m < 10 ? '0' : '') + m; }
@@ -15,8 +20,9 @@
         var r = ritten[0];
         if (!r || !aan) return;
         var datum = datumFmt.format(new Date(r.start));
-        document.getElementById('laatste-rit-datum').textContent = datum.charAt(0).toUpperCase() + datum.slice(1);
-        var delen = [komma(r.afstand / 1000) + ' km', tijd(r.rijtijd) + ' rijtijd'];
+        datum = datum.charAt(0).toUpperCase() + datum.slice(1);
+        document.getElementById('laatste-rit-datum').textContent = ritTitel(r) || datum;
+        var delen = (ritTitel(r) ? [datum] : []).concat([komma(r.afstand / 1000) + ' km', tijd(r.rijtijd) + ' rijtijd']);
         if (r.rijtijd > 0) delen.push(komma((r.afstand / 1000) / (r.rijtijd / 3600)) + ' km/u gem.');
         if (r.club) delen.push('met TCA');
         document.getElementById('laatste-rit-cijfers').textContent = delen.join(' · ');
