@@ -29,7 +29,7 @@
   var weekdag = function () { return ['zo', 'ma', 'di', 'wo', 'do', 'vr', 'za'].indexOf(new Intl.DateTimeFormat('nl-NL', { weekday: 'short', timeZone: 'Europe/Amsterdam' }).format(new Date()).slice(0, 2)); };
   var komma = function (x, n) { return x.toFixed(n == null ? 1 : n).replace('.', ','); };
   var duizend = function (x) { return Math.round(x).toLocaleString('nl-NL'); };
-  var uurFmt = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
+  var uurFmt = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', hourCycle: 'h23', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
 
   kaart.createPane('gepland');
   kaart.getPane('gepland').style.zIndex = 390;           // onder het oranje gereden spoor

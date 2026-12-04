@@ -17,7 +17,7 @@
     return g && g.titel ? g.titel + (g.dag ? ' (dag ' + g.dag + ')' : '') : null;
   }
   var datumFmt = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Amsterdam' });
-  var tijdFmt = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
+  var tijdFmt = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', hourCycle: 'h23', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
   function tijd(sec) {
     var u = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60);
     return u + ':' + (m < 10 ? '0' : '') + m;
@@ -27,7 +27,7 @@
   /* ---------- pauzes (≥ 5 min), gevonden door het archief-script ---------- */
   function toonPauzes(pauzes) {
     var KOPJE = '<span class="kopje kopje--klein" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 9h12v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9z"/><path d="M16 10h1.5a2.5 2.5 0 0 1 0 5H16"/><path d="M8 3.5c0 1 1 1.4 1 2.5M11.5 3.5c0 1 1 1.4 1 2.5"/></svg></span>';
-    var uur = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
+    var uur = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', hourCycle: 'h23', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
     pauzes.forEach(function (p) {
       if (p.lat == null || VJPrivacy.binnen([p.lat, p.lng])) return;
       var tekst = (p.koffie ? 'Koffie' : 'Pauze') + (p.plaats ? (p.koffie ? ' in ' : ' bij ') + p.plaats : '') +

@@ -363,7 +363,7 @@
 
   /* ---------- foto's onderweg ---------- */
   var dagFmt = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
-  var uurFmt = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit' });
+  var uurFmt = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', hourCycle: 'h23', minute: '2-digit' });
   function fotoPlek(f) {
     // naam van de klim als de foto vlak bij een top is gemaakt
     var d = route.dagen[f.dag - 1], beste = null;

@@ -5,7 +5,7 @@
  *  - een fotostrip in `vak` (veeg opzij), klik = grote weergave met vorige/volgende, vegen en Esc
  */
 window.VJFotoboek = (function () {
-  var uurFmt = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
+  var uurFmt = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', hourCycle: 'h23', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
   function komma(x) { return x.toFixed(1).replace('.', ','); }
   function duur(f) { var s = Math.round(f.duur || 0); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
   function meta(f) {

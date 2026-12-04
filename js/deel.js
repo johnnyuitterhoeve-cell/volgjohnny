@@ -10,7 +10,7 @@ window.VJDeel = (function () {
   var B = 1080, H = 1920;
   var ZEE = '#123B46', ORANJE = '#F0561D', TCA = '#2f27d3', GRIJS = '#A9C3C8';
   var datumFmt = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'Europe/Amsterdam' });
-  var tijdFmt = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
+  var tijdFmt = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', hourCycle: 'h23', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
 
   function komma(x, d) { return x.toFixed(d == null ? 1 : d).replace('.', ','); }
   function duur(s) { var u = Math.floor(s / 3600), m = Math.round((s % 3600) / 60); return u + ':' + String(m).padStart(2, '0'); }

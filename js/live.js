@@ -115,7 +115,7 @@
     keyboard: false, interactive: false, zIndexOffset: 1000
   });
   var uurAms = function (ms) { return +new Intl.DateTimeFormat('nl-NL', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Amsterdam' }).format(new Date(ms)); };
-  var klok = function (ms) { return new Date(ms).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' }); };
+  var klok = function (ms) { return new Date(ms).toLocaleTimeString('nl-NL', { hour: '2-digit', hourCycle: 'h23', minute: '2-digit', timeZone: 'Europe/Amsterdam' }); };
   var dagVan = function (ms) { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam' }).format(new Date(ms)); };
   function isSlaap(eind, pos) {             // niet thuis, en 's avonds/'s nachts gestopt of al > 2 uur stil
     if (!pos || VJPrivacy.binnen(pos)) return false;
@@ -208,7 +208,7 @@
     keyboard: false, title: 'Laatst gezien'
   });
   var dagFmt = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Amsterdam' });
-  var uurFmt = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
+  var uurFmt = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', hourCycle: 'h23', minute: '2-digit', timeZone: 'Europe/Amsterdam' });
   function wanneer(ms) {
     var d = new Date(ms), vandaag = new Date(), gisteren = new Date(Date.now() - 864e5);
     var dag = dagFmt.format(d);
@@ -311,7 +311,7 @@
       var p = !prive && pauzePlek && pauzePlek.sinds === bewogen ? pauzePlek : null;
       var kop = 'Johnny pauzeert even.';
       if (p && p.plaats) kop = (p.eten || (p.dorp && min >= 10)) ? 'Johnny drinkt koffie in ' + p.plaats + '.' : 'Johnny staat even stil bij ' + p.plaats + '.';
-      zet('stil', kop, 'Pauze sinds ' + new Date(bewogen).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }) +
+      zet('stil', kop, 'Pauze sinds ' + new Date(bewogen).toLocaleTimeString('nl-NL', { hour: '2-digit', hourCycle: 'h23', minute: '2-digit' }) +
         ' · ' + (min === 1 ? '1 minuut' : min + ' minuten'));
       hud.setAttribute('data-pauze', '');
       el('snelheid-label').textContent = 'Pauze';
@@ -377,7 +377,7 @@
     if (modus !== 'pauze') el('snelheid').textContent = Math.round(nu.speed > 0 && nu.speed < 150 ? nu.speed : 0);
     el('gemiddeld').textContent = nu.ridetime > 0 ? komma((nu.distance / 1000) / (nu.ridetime / 3600)) : '–';
     el('bijgewerkt').textContent = 'Laatste positie om ' +
-      new Date(nu.timestamp).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit', second: '2-digit' }) +
+      new Date(nu.timestamp).toLocaleTimeString('nl-NL', { hour: '2-digit', hourCycle: 'h23', minute: '2-digit', second: '2-digit' }) +
       (rechtstreeks ? '. De kaart ververst elke 5 seconden.' : '. De kaart ververst elke 10 seconden.');
     toonStatus();
   }
