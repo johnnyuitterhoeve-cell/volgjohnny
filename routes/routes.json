@@ -40,18 +40,6 @@
   "datum": "2026-11-29"
  },
  {
-  "naam": "2026-11-29-track-548",
-  "titel": "Mooi rondje",
-  "km": 350.7,
-  "op": 1021,
-  "dagen": 1,
-  "voorbeeld": false,
-  "gereden": false,
-  "vast": false,
-  "weekdagen": null,
-  "datum": "2026-11-29"
- },
- {
   "naam": "voorbeeld",
   "titel": "Voorbeeld: twee dagen Franse Alpen",
   "km": 133.7,
