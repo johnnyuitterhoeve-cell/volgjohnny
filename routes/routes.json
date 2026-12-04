@@ -11,6 +11,8 @@
   "weekdagen": [
    6
   ],
+  "gereden_pct": null,
+  "gereden_op": null,
   "datum": "2026-11-29"
  },
  {
@@ -25,6 +27,8 @@
   "weekdagen": [
    6
   ],
+  "gereden_pct": null,
+  "gereden_op": null,
   "datum": "2026-11-29"
  },
  {
@@ -37,6 +41,8 @@
   "gereden": false,
   "vast": false,
   "weekdagen": null,
+  "gereden_pct": null,
+  "gereden_op": null,
   "datum": null
  }
 ]
