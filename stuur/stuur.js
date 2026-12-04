@@ -152,7 +152,7 @@
     v.disabled = bezig;
     v.textContent = bezig ? 'Bezig met versturen…' : (open === 1 ? 'Versturen' : open + ' versturen');
     $('kies-tip').hidden = items.length > 0;
-    document.querySelector('label[for="kies"]').textContent = items.length ? 'Nog meer kiezen' : "Foto's of video's kiezen";
+    document.querySelector('label[for="kies"]').textContent = items.length ? 'Nog meer kiezen' : "Foto's, video's of route kiezen";
   }
 
   function zetStatus(item, soort, tekst) {
