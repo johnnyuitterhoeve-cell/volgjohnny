@@ -503,7 +503,18 @@ async function privacyOverAlles() {
     const bestand = `${RIT_MAP}/${rit.id}.json`;
     const detail = await leesJson(bestand, null);
     if (!detail) continue;
-    for (const s of Object.keys(detail.segmenten)) detail.segmenten[s] = prive(detail.segmenten[s]);
+    for (const s of Object.keys(detail.segmenten)) {
+      const dagen = (detail.dagen || []).filter(d => d.sessie === s);
+      if (!dagen.length) { detail.segmenten[s] = prive(detail.segmenten[s]); continue; }
+      // per dag, zodat de dagscheiding (van/tot) blijft kloppen als de zone groter wordt
+      const oud = detail.segmenten[s], seg = [];
+      for (const d of dagen) {
+        const pts = prive(oud.slice(d.van, d.tot + 1));
+        if (seg.length && pts.length) seg.push(null);
+        d.van = seg.length; for (const q of pts) seg.push(q); d.tot = seg.length - 1;
+      }
+      detail.segmenten[s] = seg;
+    }
     if (detail.profiel) detail.profiel.punten = detail.profiel.punten.filter(p => !binnenZone(p));
     for (const p of detail.pauzes || []) if (p.lat != null && binnenZone([p.lat, p.lng])) { p.lat = p.lng = null; p.plaats = null; }
     if (await schrijfJson(bestand, detail)) {

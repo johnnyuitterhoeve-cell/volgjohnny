@@ -1877,20 +1877,37 @@ def bewaak_inbox(inst):
 
 # ---------------------------------------------------------------- start
 def wek_archief(inst):
-    """GitHub start de geplande archieftaak vaak pas na uren. Zolang er een rit loopt (en tot een uur
-    na het laatste punt) tikt de Pi elke 10 minuten .wekker/archief aan; die push start de taak meteen."""
+    """GitHub start de geplande archieftaak vaak pas na uren (soms maar één keer per dag). Zolang er een rit loopt
+    (en tot een uur na het laatste punt) tikt de Pi elke 10 minuten .wekker/archief aan; die push start de taak meteen.
+    Daarna nog één keer 3¼ en 4¼ uur na het laatste punt: dan zijn de klussen 'na afloop' aan de beurt (reisdag af
+    na 3 uur; hoogteprofiel, route naar Gereden en geleerde rondjes na 4 uur)."""
     repo = Path(os.path.expanduser(inst['repo']))
+    laatste = None                  # tijd (ms) van het laatste punt van de laatste rit die we zagen
+    gewekt = set()                  # (laatste, minuten) al gedaan
+
+    def wek(reden):
+        with slot:
+            git(repo, 'pull', '--rebase', '--autostash', controleer=False)
+            pad = repo / '.wekker' / 'archief'
+            pad.parent.mkdir(exist_ok=True)
+            pad.write_text(datetime.now().strftime('%Y-%m-%d %H:%M') + f' {reden}\n')
+            bewaar_en_push(repo, ['.wekker'], f'Wekker: archief bijwerken ({reden})')
+
     while True:
         try:
             r = haal_json(SCRIPT_URL, timeout=60)
             nu = r.get('nu') or {}
-            if r.get('actief') and nu.get('timestamp') and time.time() * 1000 - nu['timestamp'] < 70 * 60000:
-                with slot:
-                    git(repo, 'pull', '--rebase', '--autostash', controleer=False)
-                    pad = repo / '.wekker' / 'archief'
-                    pad.parent.mkdir(exist_ok=True)
-                    pad.write_text(datetime.now().strftime('%Y-%m-%d %H:%M') + '\n')
-                    bewaar_en_push(repo, ['.wekker'], 'Wekker: archief bijwerken')
+            if r.get('actief') and nu.get('timestamp'):
+                laatste = max(laatste or 0, nu['timestamp'])
+            verstreken = (time.time() * 1000 - laatste) / 60000 if laatste else None
+            if verstreken is not None and verstreken < 70:
+                wek('rit bezig')
+            elif verstreken is not None:
+                for minuten in (195, 255):
+                    if verstreken >= minuten and (laatste, minuten) not in gewekt:
+                        gewekt.add((laatste, minuten))
+                        if verstreken < minuten + 60:          # niet alsnog na een herstart uren later
+                            wek(f'{minuten // 60}u{minuten % 60:02d} na de rit')
         except Exception as e:
             log(f"wekker archief: {e}")
         time.sleep(600)
