@@ -580,3 +580,6 @@ html.tca .knop--oranje:hover { background: #241db0; border-color: #241db0; }
 .deelvak__beeld canvas { display: block; width: min(340px, 78vw, calc((100vh - 230px) * 9 / 16)); height: auto; aspect-ratio: 9 / 16; border-radius: 12px; margin: 0 auto; box-shadow: 0 2px 12px rgba(18,59,70,.25); }
 .deelvak__knoppen { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-top: 14px; }
 .deelvak__tip { font-size: 13px; color: var(--grijs); text-align: center; margin: 10px 0 0; }
+.deel-live { pointer-events: auto; margin-top: 12px; font: 600 14px var(--tekst); color: var(--zee); background: rgba(255,255,255,.92);
+  border: 0; border-radius: 999px; padding: 9px 14px; box-shadow: 0 1px 6px rgba(18,59,70,.25); cursor: pointer; }
+.deel-live[hidden] { display: none; }

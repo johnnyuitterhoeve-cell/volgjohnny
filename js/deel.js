@@ -111,12 +111,16 @@ window.VJDeel = (function () {
     ctx.font = '700 104px "Barlow Condensed", "Arial Narrow", sans-serif'; ctx.fillStyle = '#fff';
     titelRegels.forEach(function (l, i) { ctx.fillText(l, 100, yTitel - (titelRegels.length - 1 - i) * 104); });
     ctx.font = '500 40px Barlow, system-ui, sans-serif'; ctx.fillStyle = GRIJS;
-    ctx.fillText((ritTitel(r) ? datum + ', ' : '') + 'vertrek ' + tijdFmt.format(start) + (r.club ? ' · met TCA' : ''), 100, yDatum);
+    ctx.fillText(r.live ? 'Vandaag vertrokken om ' + tijdFmt.format(start) + (r.club ? ' · met TCA' : '')
+      : (ritTitel(r) ? datum + ', ' : '') + 'vertrek ' + tijdFmt.format(start) + (r.club ? ' · met TCA' : ''), 100, yDatum);
 
     // cijfers
     var op = r.profiel && r.profiel.op;
-    var cijfers = [[komma((r.afstand || 0) / 1000), 'km'], [op != null ? String(Math.round(op)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '–', 'hoogtemeters'],
-      [duur(r.rijtijd || 0), 'rijtijd']];
+    var gem = r.rijtijd > 0 ? komma((r.afstand / 1000) / (r.rijtijd / 3600)) : '–';
+    var cijfers = r.live
+      ? [[komma((r.afstand || 0) / 1000), 'km tot nu toe'], [duur(r.rijtijd || 0), 'rijtijd'], [gem, 'km/u gemiddeld']]
+      : [[komma((r.afstand || 0) / 1000), 'km'], [op != null ? String(Math.round(op)).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '–', 'hoogtemeters'],
+         [duur(r.rijtijd || 0), 'rijtijd']];
     var kol = (B - 200) / 3;
     cijfers.forEach(function (c, i) {
       var x = 100 + i * kol;
@@ -130,8 +134,15 @@ window.VJDeel = (function () {
     // onderaan
     ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.fillRect(100, H - 170, B - 200, 2);
     ctx.fillStyle = '#fff'; ctx.font = '600 46px Barlow, system-ui, sans-serif';
-    ctx.fillText('volgjohnny.nl', 100, H - 95);
-    if (r.rijtijd > 0) {
+    ctx.fillText(r.live ? 'Volg me live op volgjohnny.nl' : 'volgjohnny.nl', 100, H - 95);
+    if (r.live) {                                      // "Nu live" rechtsboven
+      ctx.font = '600 40px Barlow, system-ui, sans-serif';
+      var tw = ctx.measureText('Nu live').width, bx = B - 100 - tw - 70;
+      ctx.fillStyle = 'rgba(255,255,255,.95)';
+      ctx.beginPath(); if (ctx.roundRect) ctx.roundRect(bx, 92, tw + 70, 64, 32); else ctx.rect(bx, 92, tw + 70, 64); ctx.fill();
+      ctx.fillStyle = '#5F8F45'; ctx.beginPath(); ctx.arc(bx + 32, 124, 11, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = ZEE; ctx.fillText('Nu live', bx + 52, 138);
+    } else if (r.rijtijd > 0) {
       ctx.fillStyle = GRIJS; ctx.font = '500 36px Barlow, system-ui, sans-serif'; ctx.textAlign = 'right';
       ctx.fillText(komma((r.afstand / 1000) / (r.rijtijd / 3600)) + ' km/u gemiddeld', B - 100, H - 95);
       ctx.textAlign = 'left';
@@ -185,10 +196,10 @@ window.VJDeel = (function () {
       canvas.toBlob(function (blob) {
         knop.disabled = false;
         if (!blob) return;
-        var naam = 'volgjohnny-' + (r.id || 'rit') + '.png';
+        var naam = 'volgjohnny-' + (r.live ? 'live' : (r.id || 'rit')) + '.png';
         var bestand = new File([blob], naam, { type: 'image/png' });
         if (navigator.canShare && navigator.canShare({ files: [bestand] })) {
-          navigator.share({ files: [bestand], title: ritTitel(r) || 'Mijn rit', text: 'Volg me live op volgjohnny.nl' }).catch(function () {});
+          navigator.share({ files: [bestand], title: ritTitel(r) || 'Mijn rit', text: r.live ? 'Volg me live op volgjohnny.nl' : 'volgjohnny.nl' }).catch(function () {});
         } else {                                       // computer: gewoon opslaan
           var a = document.createElement('a');
           a.href = URL.createObjectURL(blob); a.download = naam;
@@ -209,5 +220,5 @@ window.VJDeel = (function () {
     v.className = 'bewerk bewerk--licht bewerk--deel'; v.appendChild(k); plek.appendChild(v);
   }
 
-  return { knop: knop, teken: teken };
+  return { knop: knop, teken: teken, open: venster };
 })();

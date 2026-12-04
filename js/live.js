@@ -255,8 +255,22 @@
   }
 
   var laatsteZet = null;
+  // Delen op Instagram tijdens de rit (alleen op Johnny's eigen telefoon)
+  var deelKnop = el('deel-live');
+  if (deelKnop) deelKnop.addEventListener('click', function () {
+    if (!rit || !laatsteNu || !window.VJDeel) return;
+    var keuze = window.VJOnderweg && VJOnderweg.keuze();
+    var r = { id: rit.id, live: true, sessies: [rit.id], segmenten: {}, start: laatsteNu.timestamp - (laatsteNu.triptime || 0) * 1000,
+      eind: Date.now(), afstand: laatsteNu.distance || 0, rijtijd: laatsteNu.ridetime || 0,
+      club: !!(window.VJClub && VJClub.aan()),
+      titel: keuze ? keuze.titel + (keuze.dagen > 1 ? ' (dag ' + keuze.dag + ')' : '') : ((window.VJClub && VJClub.aan()) ? 'TCA is onderweg' : 'Onderweg') };
+    r.segmenten[rit.id] = punten;
+    VJDeel.open(r);
+  });
+
   function zet(staat, kop, regel) {
     laatsteZet = [staat, kop, regel];
+    if (deelKnop) deelKnop.hidden = !(EIGEN && window.VJDeel && (staat === 'live' || staat === 'stil'));
     if (window.VJClub && (staat === 'live' || staat === 'stil')) kop = VJClub.naam(kop);   // met de club: "TCA is onderweg."
     status.dataset.staat = staat;
     el('live').dataset.staat = staat;

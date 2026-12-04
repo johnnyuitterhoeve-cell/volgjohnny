@@ -61,6 +61,9 @@ Titel van een rit
     een plaatje (vorm van de route, titel, km, hoogtemeters, rijtijd en
     volgjohnny.nl), met een foto van de rit als achtergrond als die er is
     ("Andere achtergrond" wisselt). Delen > Instagram > Verhaal of Bericht.
+  - Ook tijdens de rit: op de live kaart (op je eigen telefoon) staat onder
+    "Johnny is onderweg." de knop "Delen op Instagram" met "Nu live" en je
+    kilometers tot nu toe.
 
 Video's
   - Korte video's gaan net als foto's: op je stuurpagina (Foto's of video's
