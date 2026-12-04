@@ -1,17 +1,5 @@
 [
  {
-  "naam": "2026-11-29-rondje-schouwen-tca",
-  "titel": "Rondje Schouwen TCA",
-  "km": 83.3,
-  "op": 176,
-  "dagen": 1,
-  "voorbeeld": false,
-  "gereden": false,
-  "vast": false,
-  "weekdagen": null,
-  "datum": "2026-11-29"
- },
- {
   "naam": "2026-11-29-tgv-kort",
   "titel": "TGV kort",
   "km": 76.2,
