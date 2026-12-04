@@ -38,7 +38,9 @@
   // "Wanneer komt hij hier langs?": een brede onzichtbare lijn over de route om op te tikken (ook op een telefoon)
   var tikLijn = L.polyline([], { pane: 'gepland', color: '#000', weight: 30, opacity: 0, interactive: true, bubblingMouseEvents: false });
   var etaPopup = L.popup({ className: 'eta', closeButton: true, autoPan: true, offset: [0, -4] });
-  tikLijn.on('click', function (e) { toonEta(e.latlng); });
+  var etaPlek = null;                                    // laatst aangetikte plek: het open wolkje rekent mee
+  tikLijn.on('click', function (e) { etaPlek = e.latlng; toonEta(etaPlek); });
+  etaPopup.on && etaPopup.on('remove', function () { etaPlek = null; });
   document.addEventListener('vjclub', function (e) { blauw.setStyle({ color: e.detail ? '#8C9BB0' : GEPLAND }); });   // met TCA is live al blauw: route grijs
 
   /* ---------------------------------------------------------------- kandidaten laden */
@@ -199,6 +201,7 @@
       blauwRand.setLatLngs(ll).addTo(kaart); blauw.setLatLngs(ll).addTo(kaart); tikLijn.setLatLngs(ll).addTo(kaart);
     }
     laatsteNuR = nu;
+    if (etaPlek && kaart.hasLayer(etaPopup)) toonEta(etaPlek);    // open wolkje bijwerken (stilstaan = later)
     tekenProfiel(k);                                     // venster schuift mee met Johnny
     var st = k.stand, nogM = Math.max(0, k.lengte - (st.km || 0));
     var a = el('oproute-titel');
@@ -410,7 +413,8 @@
         'Nog ' + komma(nog / 1000) + ' km' + (klim >= 20 ? ' en ' + duizend(klim) + ' m klimmen' : '') + ', met ' +
         komma(gem) + ' km/u.<br><small>Ongeveer: zonder pauzes, en het weer en de wind tellen niet mee.</small>';
     }
-    etaPopup.setLatLng(plek).setContent(tekst).openOn(kaart);
+    etaPopup.setContent(tekst);
+    if (!kaart.hasLayer(etaPopup)) etaPopup.setLatLng(plek).openOn(kaart); else etaPopup.setLatLng(plek);
   }
 
   /* ---------------------------------------------------------------- koppeling met live.js */
