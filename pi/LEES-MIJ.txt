@@ -57,6 +57,10 @@ Titel van een rit
     geleerde route), dan krijgt de rit vanzelf die naam.
   - Zelf een titel geven: open de rit op je eigen telefoon (Ritten > de rit)
     en tik op "Titel aanpassen". Leeg laten = weer de datum (of de route).
+  - Delen op Instagram: op dezelfde plek staat "Delen op Instagram". Dat maakt
+    een plaatje (vorm van de route, titel, km, hoogtemeters, rijtijd en
+    volgjohnny.nl), met een foto van de rit als achtergrond als die er is
+    ("Andere achtergrond" wisselt). Delen > Instagram > Verhaal of Bericht.
 
 Video's
   - Korte video's gaan net als foto's: op je stuurpagina (Foto's of video's

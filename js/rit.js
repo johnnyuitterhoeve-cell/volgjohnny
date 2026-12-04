@@ -111,6 +111,7 @@
       el('ondertitel').textContent = ' ';
       toonTitel();
       if (window.VJBewerk) VJBewerk.titelKnop(el('kop-tekst').parentNode, r, toonTitel);
+      if (window.VJDeel) VJDeel.knop(el('kop-tekst').parentNode, r);         // plaatje voor Instagram (alleen Johnny)
       if (r.reis) {                                           // deel van een reis over meerdere dagen
         var reis = document.createElement('a');
         reis.href = 'route.html?reis=' + encodeURIComponent(r.reis);

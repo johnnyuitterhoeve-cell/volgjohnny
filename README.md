@@ -173,3 +173,6 @@ De dienst `pi/volgjohnny_pi.py` draait op de Pi (systemd `volgjohnny.service`) e
 - `titel` in archief/ritten.json en het ritdetail; anders de herkende route (`routes` met hoogste pct) als titel; anders de datum (`ritTitel()` in rit.js, ritten.js, laatsterit.js).
 - Aanpassen op Johnny's telefoon: rit.html → "✎ Titel aanpassen" (`VJBewerk.titelKnop`) → inbox `actie: 'rittitel'` → Pi `zet_rittitel`.
 - archief.yml: bij een botsing bij het opslaan opnieuw vanaf de nieuwste stand (max 4×).
+
+## Delen op Instagram
+- `js/deel.js` (alleen op rit.html, alleen met inbox-sleutel): canvas 1080×1920 met routevorm (Mercator, VJPrivacy.stukken), titel/datum, km/hm/rijtijd, volgjohnny.nl; achtergrond = foto's van de rit (wisselen) of effen zee-blauw; clubrit in TCA-blauw. Delen via `navigator.share({files})`, anders downloaden.
