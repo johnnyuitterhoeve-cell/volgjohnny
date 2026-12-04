@@ -26,10 +26,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Eerder opgehaalde Bryton-historie terugzetten (cache, niet in git)
+        uses: actions/cache/restore@v4
+        with:
+          path: .ruw
+          key: bryton-${{ github.run_id }}
+          restore-keys: bryton-
       - name: Rit ophalen en opslaan
         run: node scripts/archiveer.mjs
         env:
           SESSIE: ${{ github.event.inputs.sessie }}
+      - name: Historie bewaren voor de volgende keer
+        if: always()
+        run: |
+          mkdir -p .ruw
+          find .ruw -name '*.json' -mtime +30 -delete      # oude ritten niet eeuwig bewaren
+      - uses: actions/cache/save@v4
+        if: always()
+        continue-on-error: true            # lege cache of botsing: geen ramp, volgende keer gewoon alles ophalen
+        with:
+          path: .ruw
+          key: bryton-${{ github.run_id }}
       - name: Wijzigingen bewaren
         run: |
           git config user.name "volgjohnny-archief"

@@ -1,16 +1,20 @@
 /* Volg Johnny — live kaart
  *
- * Twee bronnen:
- *  1. Het Google Apps Script (project "VolgJohnny") weet welke rit er loopt
- *     (uit de Bryton-mail) en geeft de hele route. Dat vragen we elke 30 sec.
- *  2. Tussendoor halen we elke 5 sec rechtstreeks bij Bryton de nieuwste
- *     positie en de nieuwe routepunten op. Lukt dat niet (geblokkeerd), dan
- *     vragen we het script elke 10 sec.
+ * Bronnen:
+ *  1. Het Google Apps Script (project "VolgJohnny") weet welke rit er loopt (uit de Bryton-mail): rit-code en
+ *     huidige positie. Dat vragen we elke 30 sec. Het hele spoor geeft het alleen nog als reserve (&punten=1).
+ *  2. Het eerdere spoor komt uit het archief (archief/ritten/<id>.json, al zonder privacyzone; histN zegt hoeveel
+ *     Bryton-punten dat zijn). Alleen het stuk daarna halen we bij Bryton; zo blijft het ook op dag 15 van een
+ *     reis snel.
+ *  3. Daarna elke 5 sec rechtstreeks bij Bryton de nieuwste positie en nieuwe punten. Lukt dat niet
+ *     (geblokkeerd), dan vragen we het script (met spoor) elke 10 sec.
+ * Zuinig: niets als de app op de achtergrond staat; op Johnny's eigen telefoon (stuurpagina-sleutel) elke 15 sec.
  */
 (function () {
   var SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzcBnyV376SO_-_Hg8-GMpIrOOg2_t5mL4VVxR1YcaxaGQETP3gK6xpf7CbVyvtMF0M/exec?format=json';
-  var RIT_MS = 30000;      // script: welke rit loopt er + hele route
-  var LIVE_MS = 5000;      // Bryton rechtstreeks: nieuwste positie
+  var EIGEN = (function () { try { return !!localStorage.getItem('vj-inbox-sleutel'); } catch (e) { return false; } })();
+  var RIT_MS = EIGEN ? 60000 : 30000;   // script: welke rit loopt er (Johnny zelf: zuiniger, hij weet waar hij is)
+  var LIVE_MS = EIGEN ? 15000 : 5000;   // Bryton rechtstreeks: nieuwste positie
   var RESERVE_MS = 10000;  // script, als rechtstreeks niet lukt
   var STOP_MINUTEN = 5;    // langer geen nieuwe positie = rit afgelopen. De Bryton stuurt ook tijdens een pauze elke 5 sec, en meldt "opslaan" zelf niet (getest 2 dec 2026); hervat hij, dan gaat het vanzelf verder
   var ZEELAND = [51.5, 3.85];
@@ -66,7 +70,7 @@
   var fotoboek = VJFotoboek.maak(kaart, document.getElementById('fotovak'));   // foto's van de Pi                      // voor onderweg.js (geplande route en wind)
   function onderweg(wis) {
     if (!window.VJOnderweg) return;
-    if (wis) VJOnderweg.wis(); else VJOnderweg.bij(punten, laatsteNu, rit && rit.id);
+    if (wis) VJOnderweg.wis(); else VJOnderweg.bij(punten.filter(Boolean), laatsteNu, rit && rit.id);
   }
 
   var schaduw = L.polyline([], { color: '#FFFFFF', weight: 9, opacity: .9 }).addTo(kaart);
@@ -81,7 +85,10 @@
   });
 
   var rit = null;          // { id, api } van de huidige rit
-  var punten = [];         // hele route
+  var punten = [];         // hele route ([lat, lng], null = onderbreking; het stuk uit het archief zonder privacyzone)
+  var brytonN = 0;         // zoveel Bryton-punten hebben we al (skip voor de volgende vraag)
+  var staartKlaar = false; // archief + stuk daarna binnen: vanaf nu alleen nieuwe punten
+  var voorLaden = null;
   var PAUZE_MIN = 5;       // langer stilstaan (rijtijd telt niet door) = pauze; korter = stoplicht, brug
   var bewogen = null;      // laatste moment dat de rijtijd nog opliep
   var rijtijdTot = -1;
@@ -259,6 +266,7 @@
 
   function toonGeenRit() {
     rit = null; punten = []; laatsteNu = null; eersteKeer = true; modus = '';
+    brytonN = 0; staartKlaar = false; voorLaden = null;
     fotoboek.laad([]);
     zet('rust', 'Johnny rijdt nu niet.', 'Zodra hij vertrekt, zie je hier live waar hij fietst.');
     ['afstand', 'rijtijd', 'snelheid', 'gemiddeld'].forEach(function (id) { el(id).textContent = '–'; });
@@ -388,23 +396,67 @@
     return { id: m[1], api: 'https://gr' + m[1].split('-')[0] + '.brytonsport.com/api/v1/report/' + m[1] };
   }
 
-  // 1. Script: welke rit + hele route
+  // 1. Script: welke rit (en, als reserve, de hele route)
   function laadRit() {
-    return haalJson(SCRIPT_URL).then(function (r) {
+    return haalJson(SCRIPT_URL + (rechtstreeks ? '' : '&punten=1')).then(function (r) {
       if (!r || !r.actief || !r.nu) { toonGeenRit(); return; }
       var nieuw = ritUitLink(r.link);
-      var opnieuw = r.punten && r.punten.length && punten.length &&                        // zelfde link, nieuwe rit:
-        (r.punten[0][0] !== punten[0][0] || r.punten[0][1] !== punten[0][1]);            // de historie begint opnieuw
+      var opnieuw = (r.punten && r.punten.length && punten.length && punten[0] &&                       // zelfde link, nieuwe rit:
+        (r.punten[0][0] !== punten[0][0] || r.punten[0][1] !== punten[0][1])) ||                         // de historie begint opnieuw
+        (rit && nieuw && nieuw.id === rit.id && laatsteNu && laatsteNu.triptime != null && r.nu.triptime != null &&
+         r.nu.triptime + 120 < laatsteNu.triptime);                                                    // (zonder spoor: triptijd terug)
       if (opnieuw) { punten = []; modus = ''; verbergLaatstePlek(); }
-      if (opnieuw || !rit || !nieuw || nieuw.id !== rit.id) { eersteKeer = true; laatsteNu = null; punten = []; bewogen = null; rijtijdTot = -1; pauzePlek = null; }
+      if (opnieuw || !rit || !nieuw || nieuw.id !== rit.id) {
+        eersteKeer = true; laatsteNu = null; punten = []; bewogen = null; rijtijdTot = -1; pauzePlek = null;
+        brytonN = 0; staartKlaar = false; voorLaden = null;
+      }
       rit = nieuw;
       if (rit && (Date.now() - r.nu.timestamp) <= STOP_MINUTEN * 60000) fotoboek.laad([rit.id], r.nu.timestamp - (r.nu.triptime || 0) * 1000);   // alleen zolang hij rijdt, alleen deze rit
       if ((Date.now() - r.nu.timestamp) <= STOP_MINUTEN * 60000) verbergLaatstePlek();
-      if (r.punten && r.punten.length >= punten.length) punten = r.punten.slice();
+      if (r.punten && r.punten.length) {                    // oud script of reserve: het hele spoor zit erbij
+        if (r.punten.length >= brytonN) { punten = r.punten.slice(); brytonN = r.punten.length; }
+        staartKlaar = true;
+      } else if (rit && rechtstreeks && !voorLaden) {
+        voorLaden = laadVoorgeschiedenis(rit);
+      }
       toonNu(r.nu);
       toonRoute();
     }).catch(function () {
       el('bijgewerkt').textContent = 'Geen verbinding met de ritgegevens. De kaart probeert het zo opnieuw.';
+    });
+  }
+
+  // Het spoor tot nu toe: uit het archief (als dat bij deze rit hoort), dan bij Bryton alleen het stuk daarna.
+  function laadVoorgeschiedenis(r0) {
+    var id = r0.id;
+    return Promise.all([
+      haalJson('archief/ritten.json').catch(function () { return []; }),
+      haalJson(r0.api + '/history?skip=0&limit=1').catch(function () { return null; })
+    ]).then(function (x) {
+      var eerste = x[1] && x[1].result && x[1].result.data && x[1].result.data[0];
+      if (!eerste) return null;
+      var bij = (x[0] || []).filter(function (a) {
+        var start = (a.sessieStart && a.sessieStart[id]) || a.start;
+        return (a.sessies || []).indexOf(id) >= 0 && Math.abs(start - eerste.timestamp) < 10 * 60000;
+      })[0];
+      return bij ? haalJson('archief/ritten/' + bij.id + '.json').catch(function () { return null; }) : null;
+    }).then(function (d) {
+      if (!rit || rit.id !== id) return;
+      var n = d && d.histN && d.histN[id], seg = d && d.segmenten && d.segmenten[id];
+      if (n && seg && n > brytonN) { punten = seg.slice(); brytonN = n; }
+      return haalStaart(id);
+    }).then(function () {
+      if (rit && rit.id === id) { staartKlaar = true; toonRoute(); }
+    }).catch(function () { voorLaden = null; });           // volgende keer opnieuw proberen
+  }
+  function haalStaart(id) {
+    if (!rit || rit.id !== id) return Promise.resolve();
+    return haalJson(rit.api + '/history?skip=' + brytonN + '&limit=100').then(function (d) {
+      var data = (d && d.result && d.result.data) || [];
+      if (!rit || rit.id !== id) return;
+      data.forEach(function (p) { punten.push([p.location.lat, p.location.lng]); noteerRijtijd(p); });
+      brytonN += data.length;
+      if (data.length === 100) { toonRoute(); return haalStaart(id); }
     });
   }
 
@@ -414,7 +466,7 @@
   var pauzeGezocht = -2;
   function zoekPauzeBegin(api) {
     pauzeGezocht = rijtijdTot;
-    var skip = Math.max(0, punten.length - 100), rondes = 0;
+    var skip = Math.max(0, brytonN - 100), rondes = 0;
     (function pagina() {
       haalJson(api + '/history?skip=' + skip + '&limit=100').then(function (d) {
         var data = (d && d.result && d.result.data) || [];
@@ -426,8 +478,12 @@
     })();
   }
 
+  function kaartInBeeld() {                    // op een ander tabblad (Ritten, Reizen…) de kaart niet elke 5 sec bijwerken
+    var tab = document.body.getAttribute('data-tab');
+    return !tab || tab === 'live';
+  }
   function laadLive() {
-    if (!rit || !rechtstreeks || bezig) return;
+    if (!rit || !rechtstreeks || bezig || !kaartInBeeld()) return;
     if (modus === 'klaar' && (tik++ % 6)) return; // rit klaar: maar eens per 30 sec kijken
     bezig = true;
     var api = rit.api;
@@ -435,10 +491,11 @@
       for (var k in d) { toonNu(d[k]); break; }
     });
     if (laatsteNu && laatsteNu.state === 8 && pauzeGezocht !== rijtijdTot) zoekPauzeBegin(api);
-    var extra = haalJson(api + '/history?skip=' + punten.length + '&limit=100').then(function (d) {
+    var extra = !staartKlaar ? Promise.resolve() : haalJson(api + '/history?skip=' + brytonN + '&limit=100').then(function (d) {
       var data = (d && d.result && d.result.data) || [];
-      if (data.length && rit && rit.api === api) {
+      if (data.length && rit && rit.api === api && staartKlaar) {
         data.forEach(function (p) { punten.push([p.location.lat, p.location.lng]); noteerRijtijd(p); });
+        brytonN += data.length;
         toonRoute();
       }
     });
@@ -465,6 +522,9 @@
 
   VJPrivacy.klaar.then(function () { return laadRit(); }).then(laadLive);
   herstart();
+  window.addEventListener('hashchange', function () {        // terug naar Live: meteen bijwerken
+    if (kaartInBeeld() && !document.hidden) laadRit().then(laadLive);
+  });
   document.addEventListener('visibilitychange', function () {
     if (document.hidden) { stop(); return; }
     laadRit().then(laadLive);

@@ -162,3 +162,9 @@ De dienst `pi/volgjohnny_pi.py` draait op de Pi (systemd `volgjohnny.service`) e
 - Ingangen: stuurpagina/inbox (max 40 MB), ntfy (max 60 MB download, ntfy.sh zelf max 15 MB), Telegram (max 20 MB), share target accepteert `video/*`.
 - Site: `js/fotoboek.js` toont ▶ + duur in de strip, op de kaart een ▶-badge, in de lichtbak een `<video>` met voorplaatje.
 - Installer zet ffmpeg op de Pi.
+
+## Lange ritten en reizen (4 dec 2026)
+- Script (`script/Code.gs`): het hele spoor alleen nog met `&punten=1` (reserve); anders alleen rit-code en positie. Scheelt Google-quotum (UrlFetch) en tijd. **Moet in Apps Script opnieuw gepubliceerd worden.**
+- Archief: Bryton-historie in `.ruw/<sessie>.json` (actions/cache, niet in git; punten in de privacyzone op het openbare middelpunt), alleen het nieuwe stuk ophalen; `detail.histN[sessie]` = aantal Bryton-punten.
+- Live (`js/live.js`): eerder spoor uit het archief (segmenten, histN), dan bij Bryton vanaf `brytonN`; geen 50.000-grens meer.
+- Batterij: niets op de achtergrond, niets als een ander tabblad open staat; op Johnny's eigen telefoon (stuurpagina-sleutel) elke 15 s i.p.v. 5 s.

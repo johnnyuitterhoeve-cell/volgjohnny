@@ -21,8 +21,10 @@ var ZOEK_DAGEN = 14;
 
 function doGet(e) {
   // volgjohnny.nl haalt de gegevens op via ...?format=json
+  // Het hele spoor alleen met &punten=1 (reserve van de site); anders alleen rit-code en huidige positie.
+  // Zo blijft het script ook bij lange ritten en reizen snel en binnen de dagelijkse limiet van Google.
   if (e && e.parameter && e.parameter.format === 'json') {
-    return ContentService.createTextOutput(haalRit()).setMimeType(ContentService.MimeType.JSON);
+    return ContentService.createTextOutput(haalRit(e.parameter.punten === '1')).setMimeType(ContentService.MimeType.JSON);
   }
   return HtmlService.createHtmlOutput(PAGINA.replace(/__NAAM__/g, NAAM))
     .setTitle('Volg ' + NAAM)
@@ -30,10 +32,13 @@ function doGet(e) {
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL); // nodig voor de telefoon-app
 }
 
-/** Wordt vanuit de webpagina aangeroepen. Geeft de ritgegevens terug als JSON-tekst. */
-function haalRit() {
+/** Geeft de ritgegevens terug als JSON-tekst. metPunten: ook het hele spoor (zwaar bij lange ritten).
+ *  Zonder argument (de eigen webpagina van het script, google.script.run) wel met spoor. */
+function haalRit(metPunten) {
+  if (metPunten === undefined) metPunten = true;
+  var sleutel = metPunten ? 'rit-p' : 'rit';
   var cache = CacheService.getScriptCache();
-  var bewaard = cache.get('rit');
+  var bewaard = cache.get(sleutel);
   if (bewaard) return bewaard;
 
   var uit = { actief: false };
@@ -49,7 +54,7 @@ function haalRit() {
     // Actief: mail van de laatste MAX_UUR, of een hervatte rit die weer posities stuurt.
     if (nu && (mailUren <= MAX_UUR || recent)) {
       var punten = [];
-      for (var skip = 0; skip < 20000; skip += 100) {
+      for (var skip = 0; metPunten && skip < 20000; skip += 100) {
         var deel = haalJson_(server + '/history?skip=' + skip + '&limit=100');
         var data = (deel && deel.result && deel.result.data) || [];
         for (var i = 0; i < data.length; i++) {
@@ -61,7 +66,7 @@ function haalRit() {
     }
   }
   var tekst = JSON.stringify(uit);
-  try { cache.put('rit', tekst, 20); } catch (e) {} // 20 sec bewaren, scheelt verzoeken bij veel bezoekers
+  try { cache.put(sleutel, tekst, 20); } catch (e) {} // 20 sec bewaren, scheelt verzoeken bij veel bezoekers
   return tekst;
 }
 

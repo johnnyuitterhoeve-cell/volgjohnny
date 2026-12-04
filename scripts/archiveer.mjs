@@ -249,6 +249,7 @@ async function routesBijwerken() {
 // Alleen afgelopen dagen (3 uur stil, of er is al een volgende dag) komen erin; elke dag wordt één keer
 // uitgerekend en daarna bewaard. Een zelf gegeven naam (titelZelf, via de stuurpagina) blijft staan.
 const NACHT_MS = 4 * 3600e3;
+const RUW = '.ruw';                        // cache van de Bryton-historie (actions/cache, niet in git)
 const MAANDEN = ['januari', 'februari', 'maart', 'april', 'mei', 'juni', 'juli', 'augustus', 'september', 'oktober', 'november', 'december'];
 function dagVan(ms) { return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam' }).format(new Date(ms)); }
 function dagenTussen(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 86400e3); }
@@ -535,14 +536,33 @@ async function main() {
   if (!sessie) { console.log('Geen rit-code.'); return; }
 
   const api = `https://gr${sessie.split('-')[0]}.brytonsport.com/api/v1/report/${sessie}`;
+  // Bryton-historie: wat we vorige keer al hadden staat in .ruw/ (GitHub Actions-cache, niet in git, niet op
+  // de site); alleen het stuk daarna ophalen. Zo blijft een reis van weken licht. Punten in de privacyzone staan
+  // daar op het (openbare) middelpunt van de zone, nooit op de echte plek.
   const hist = [];
-  for (let skip = 0; skip < 50000; skip += 100) {
+  const ruwPad = `${RUW}/${sessie}.json`;
+  const bewaard = await leesJson(ruwPad, null);
+  if (Array.isArray(bewaard) && bewaard.length > 1) {
+    const eerste = (await haalJson(`${api}/history?skip=0&limit=1`))?.result?.data?.[0];
+    const laatsteB = (await haalJson(`${api}/history?skip=${bewaard.length - 1}&limit=1`))?.result?.data?.[0];
+    if (eerste && laatsteB && eerste.timestamp === bewaard[0].timestamp && laatsteB.timestamp === bewaard[bewaard.length - 1].timestamp) {
+      for (const p of bewaard) hist.push(p);
+      console.log(`Historie: ${bewaard.length} punten uit de cache`);
+    } else console.log('Historie in de cache klopt niet meer (nieuwe rit op dezelfde link?): alles opnieuw');
+  }
+  for (let skip = hist.length; skip < 2_000_000; skip += 100) {
     const d = await haalJson(`${api}/history?skip=${skip}&limit=100`);
     const data = d?.result?.data || [];
-    hist.push(...data);
+    for (const p of data) hist.push(p);
     if (data.length < 100) break;
   }
   if (!hist.length) { console.log('Nog geen punten.'); return; }
+  await mkdir(RUW, { recursive: true });
+  await writeFile(ruwPad, JSON.stringify(hist.map(p => {
+    const loc = binnenZone([p.location.lat, p.location.lng]) && PRIVACY ? { lat: PRIVACY.lat, lng: PRIVACY.lng } : p.location;
+    return { timestamp: p.timestamp, location: { lat: loc.lat, lng: loc.lng }, speed: p.speed, ridetime: p.ridetime,
+             triptime: p.triptime, distance: p.distance, state: p.state };
+  })));
   const huidig = await haalJson(`${api}/current`).catch(() => ({}));
   const nu = Object.values(huidig)[0];
   const laatste = nu && nu.timestamp >= hist[hist.length - 1].timestamp ? nu : hist[hist.length - 1];
@@ -599,6 +619,7 @@ async function main() {
       km: Math.round(((stuk[stuk.length - 1].distance || 0) - (stuk[0].distance || 0)) / 100) / 10 });
   }
   detail.segmenten[sessie] = seg;
+  detail.histN = { ...(detail.histN || {}), [sessie]: hist.length };     // live.js: zoveel Bryton-punten zitten hierin
   detail.dagen = (detail.dagen || []).filter(d => d.sessie !== sessie).concat(dagen).sort((a, b) => a.start - b.start);
   rit.dagen = detail.dagen.length;
   const eind = hist[hist.length - 1];
