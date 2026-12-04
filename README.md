@@ -179,3 +179,4 @@ De dienst `pi/volgjohnny_pi.py` draait op de Pi (systemd `volgjohnny.service`) e
 
 ## Wanneer komt hij hier langs?
 - `js/onderweg.js` → `toonEta()`: onzichtbare brede lijn (`tikLijn`, 30 px) over de herkende route; tik → dichtstbijzijnde routepunt, resterende m = km[idx] − stand.km, tijd = afstand / gemiddelde (12–40 km/u, uit nu.distance/ridetime) + klimmeters/1000 uur. Al voorbij / nu ongeveer hier / "Rond 10:42 (morgen)". Tip in de HUD alleen als er een route is.
+- **WhatsApp bij vertrek**: Johnny's eigen toestel(len) krijgen bij vertrek "Je bent live! 🚴"; tik opent `wa.me/?text=…` met "Ik ben vertrokken! 🚴 Vandaag <route> (<km> km). Volg me live: https://volgjohnny.nl" (route uit routes/actief.json als die voor vandaag staat; met TCA: "We zijn vertrokken met TCA!"). Volgers krijgen gewoon "Johnny is vertrokken". sw.js opent externe links (WhatsApp) met openWindow.

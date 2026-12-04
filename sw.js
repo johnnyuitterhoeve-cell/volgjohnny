@@ -50,6 +50,10 @@ self.addEventListener('push', function (e) {
 self.addEventListener('notificationclick', function (e) {
   e.notification.close();
   var doel = new URL((e.notification.data && e.notification.data.url) || '/', self.registration.scope).href;
+  if (doel.indexOf(self.registration.scope) !== 0) {              // bijv. WhatsApp: gewoon openen
+    e.waitUntil(self.clients.openWindow(doel));
+    return;
+  }
   e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (vensters) {
     for (var i = 0; i < vensters.length; i++) {
       if (vensters[i].url.indexOf(self.registration.scope) === 0 && 'focus' in vensters[i]) { vensters[i].navigate(doel); return vensters[i].focus(); }
