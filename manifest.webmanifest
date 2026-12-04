@@ -43,7 +43,10 @@
             ".jpg",
             ".jpeg",
             ".gpx",
-            "application/gpx+xml"
+            "application/gpx+xml",
+            "application/octet-stream",
+            "application/xml",
+            "text/xml"
           ]
         }
       ]
