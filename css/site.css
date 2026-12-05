@@ -630,3 +630,35 @@ html.tca #live[data-staat="stil"] .zweef-kop h1 { font-size: 26px; line-height: 
 .rittenlijst--binnen { border-top: 1px solid #C9D3CF; margin-left: 12px; }
 .rittenlijst--binnen > li:last-child { border-bottom: 0; }
 @media (prefers-reduced-motion: reduce) { .rittengroep__naam::before { transition: none; } }
+/* Verslagen (bij een rit en per reisdag) */
+.verslagen { margin-top: 14px; }
+.verslag { background: var(--wit); border-radius: 20px; padding: 18px 20px 14px; margin: 12px 0 4px; border-left: 6px solid var(--route); max-width: 760px; text-align: left; }
+.verslag__label { margin: 0 0 4px !important; font-size: 14px !important; font-weight: 600; color: var(--route) !important; }
+.verslag__kop { margin: 0 0 8px; font: 700 24px/1.15 var(--kop); color: var(--zee); }
+.verslag p { margin: 0 0 12px; font-size: 17px; line-height: 1.6; color: var(--zee); }
+.verslag .verslag__voet { font-size: 13px; color: var(--grijs); margin: 2px 0 0; }
+.bewerk--verslag { text-align: left; margin: 8px 0 0; }
+.onderweg .verslag { margin-bottom: 18px; }
+.rit__label--verslag { background: var(--route); }
+html.tca .rit__label--verslag { background: var(--route); }
+.schrijf { border: 0; padding: 0; margin: auto 0 0; width: 100%; max-width: 100%; max-height: 100%; background: transparent; }
+.schrijf::backdrop { background: rgba(10, 25, 30, .55); }
+.schrijf__vak { background: #E9EFEC; border-radius: 22px 22px 0 0; padding: 18px 16px calc(22px + env(safe-area-inset-bottom)); box-sizing: border-box; max-width: 720px; margin: 0 auto; }
+.schrijf h2 { margin: 0; font: 700 26px var(--kop); color: var(--zee); }
+.schrijf__waar { margin: 2px 0 0; color: var(--grijs); font-size: 14px; }
+.schrijf__kop, .schrijf__tekst { width: 100%; box-sizing: border-box; font: 16px var(--tekst); color: var(--zee); border: 2px solid #C9D3CF; border-radius: 12px; padding: 10px 12px; background: #fff; margin-top: 10px; }
+.schrijf__kop:focus, .schrijf__tekst:focus { border-color: var(--zee); outline: none; }
+.schrijf__tekst { min-height: 34vh; line-height: 1.5; resize: vertical; }
+.schrijf__mic { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; margin-top: 12px; font: 600 18px var(--tekst); color: #fff; background: var(--route); border: 0; border-radius: 999px; padding: 15px; cursor: pointer; }
+.schrijf__mic i { width: 18px; height: 18px; background: currentColor; -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1A7 7 0 0 0 19 12h-2Z'/%3E%3C/svg%3E") center / contain no-repeat; mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.9V22h2v-3.1A7 7 0 0 0 19 12h-2Z'/%3E%3C/svg%3E") center / contain no-repeat; }
+.schrijf__mic--aan { background: #B4361A; }
+.schrijf__mic--aan i { -webkit-mask: none; mask: none; width: 12px; height: 12px; border-radius: 50%; background: #fff; animation: luister 1.4s infinite; }
+@keyframes luister { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,.7); } 70% { box-shadow: 0 0 0 10px rgba(255,255,255,0); } 100% { box-shadow: 0 0 0 0 rgba(255,255,255,0); } }
+@media (prefers-reduced-motion: reduce) { .schrijf__mic--aan i { animation: none; } }
+.schrijf__tip { margin: 10px 0 0; font-size: 14px; color: var(--grijs); }
+.schrijf__rij { display: flex; gap: 10px; margin-top: 12px; }
+.schrijf__rij .knop { flex: 1; }
+.schrijf__weg { display: block; margin: 12px auto 0; font: 500 14px var(--tekst); color: #B4361A; background: none; border: 0; text-decoration: underline; cursor: pointer; }
+.schrijf__melding { margin: 10px 0 0; font-size: 15px; color: var(--zee); }
+.schrijf button:disabled, .schrijf input:disabled, .schrijf textarea:disabled { opacity: .6; }
+.schrijf [data-bewaar] { background: var(--zee); color: var(--wit); }

@@ -194,6 +194,14 @@ export default {
         const uit = await Promise.allSettled(eigen.map(s => stuurNaar(env, s, bericht)));
         return json(req, { ok: true, toestellen: eigen.length, gelukt: uit.filter(u => u.status === 'fulfilled' && u.value < 300).length });
       }
+      if (pad === '/voor-volgers') {                // bijv. "Johnny schreef een verslag": alle volgers, niet Johnny's eigen toestellen
+        if (!(await isJohnny(env, req))) return json(req, { fout: 'geen toegang' }, 403);
+        const bericht = { titel: String(body.titel || 'Volg Johnny').slice(0, 80), tekst: String(body.tekst || '').slice(0, 300),
+                          url: /^https:\/\/(www\.)?volgjohnny\.nl\//.test(body.url || '') ? body.url : SITE + '/' };
+        const volgers = (await alleAanmeldingen(env)).filter(s => !s.eigenaar);
+        const uit = await Promise.allSettled(volgers.map(s => stuurNaar(env, s, bericht)));
+        return json(req, { ok: true, toestellen: volgers.length, gelukt: uit.filter(u => u.status === 'fulfilled' && u.value < 300).length });
+      }
       if (!body || typeof body.endpoint !== 'string' || !/^https:\/\//.test(body.endpoint) || body.endpoint.length > 1000) return json(req, { fout: 'ongeldig' }, 400);
       if (pad === '/aanmelden') {
         const was = await env.VJ.get(await sleutelVan(body.endpoint), 'json');

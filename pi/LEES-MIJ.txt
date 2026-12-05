@@ -206,3 +206,10 @@ ntfy-app
     Bryton-app via Gmail naar jezelf.
   - Een backup van alles staat op GitHub als tak "backup-<datum>" in de
     repo's volgjohnny en Projecten (vraag Claude om een nieuwe).
+
+5 december - Verslagen
+- Op de pagina van een rit (en per dag op de pagina van een reis) staat op Johnny's telefoon "Verslag schrijven".
+  Typen of inspreken (oranje knop). Ook via de camera-knop: "Verslag van vandaag".
+- De Pi bewaart het in archief/verslagen.json (één verslag per dag) en zet het online.
+- Bij een NIEUW verslag krijgen volgers met meldingen aan een seintje (aanpassen geeft geen nieuwe melding).
+- Hiervoor moet de installer één keer opnieuw draaien.

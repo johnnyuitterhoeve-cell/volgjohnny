@@ -1540,6 +1540,40 @@ def zet_rittitel(repo, rit_id, titel):
     return titel
 
 
+def zet_verslag(repo, sleutel, kop, tekst):
+    """Verslag van een dag (archief/verslagen.json; binnen `slot`, na een pull). Lege tekst = weghalen. Pusht niet.
+    Sleutel: datum "2026-12-05" of, bij een reis zonder datums, "reisnaam#3". Geeft (verslag of None, was er al een) terug."""
+    if not isinstance(sleutel, str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}|[\w-]{2,60}#\d{1,3}', sleutel):
+        raise ValueError('onbekende dag')
+    kop = re.sub(r'\s+', ' ', str(kop or '')).strip()[:100]
+    tekst = re.sub(r'[ \t]+', ' ', str(tekst or '').replace('\r', '')).strip()[:8000]
+    pad = repo / 'archief' / 'verslagen.json'
+    alle = lees_json(pad, {})
+    was = sleutel in alle
+    if tekst:
+        alle[sleutel] = {'kop': kop, 'tekst': tekst, 'ms': int(time.time() * 1000)}
+    else:
+        alle.pop(sleutel, None)
+    schrijf_json(pad, dict(sorted(alle.items())))
+    return (alle.get(sleutel), was)
+
+
+def volgers_melding(inst, titel, tekst, url):
+    """Melding aan de volgers (niet Johnny's eigen telefoons), via de worker. Bewijs: de inbox-sleutel."""
+    if not inst.get('inbox_token'):
+        return 0
+    verzoek = urllib.request.Request(WORKER + '/voor-volgers', method='POST',
+                                     data=json.dumps({'titel': titel, 'tekst': tekst, 'url': url}).encode(),
+                                     headers={'Content-Type': 'application/json', 'User-Agent': UA,
+                                              'Authorization': f"Bearer {inst['inbox_token']}"})
+    try:
+        with urllib.request.urlopen(verzoek, timeout=30) as a:
+            return json.load(a).get('gelukt', 0)
+    except Exception as e:
+        log(f"melding aan volgers lukte niet: {e}")
+        return 0
+
+
 def zet_fototekst(repo, bestand, tekst):
     """Nieuw onderschrift vanaf de site (binnen `slot`, na een pull). Pusht niet. Geeft de foto terug."""
     for lijst_pad in sorted((repo / 'fotos').glob('*.json')) + sorted((repo / 'fotos' / 'sessies').glob('*.json')):
@@ -1931,6 +1965,25 @@ def verwerk_inbox(inst):
                         ntfy_stuur(inst, f"app:{stam}", f"Titel opgeslagen: {titel}." if titel else 'Eigen titel weggehaald; de datum staat er weer.')
                     except ValueError as e:
                         ntfy_stuur(inst, f"app:{stam}", f"Titel niet opgeslagen: {e}.", tags='warning')
+                elif meta.get('actie') == 'verslag':
+                    repo = Path(os.path.expanduser(inst['repo']))
+                    try:
+                        with slot:
+                            git(repo, 'pull', '--rebase', '--autostash', controleer=False)
+                            verslag, was = zet_verslag(repo, meta.get('sleutel'), meta.get('kop'), meta.get('tekst'))
+                            bewaar_en_push(repo, ['archief'], 'Verslag ' + ('opgeslagen' if verslag else 'weggehaald'))
+                        if not verslag:
+                            ntfy_stuur(inst, f"app:{stam}", 'Verslag weggehaald.')
+                        else:
+                            ntfy_stuur(inst, f"app:{stam}", 'Verslag opgeslagen. Over een paar minuten staat het op de site.')
+                            pagina = str(meta.get('pagina') or '')
+                            if not was and re.fullmatch(r'(rit|route)\.html\?[\w=%&.-]{1,120}', pagina):   # alleen bij een nieuw verslag
+                                n = volgers_melding(inst, 'Johnny schreef een verslag \u270d\ufe0f',
+                                                    verslag['kop'] or (verslag['tekst'][:90] + ('…' if len(verslag['tekst']) > 90 else '')),
+                                                    'https://volgjohnny.nl/' + pagina)
+                                log(f"verslag gemeld aan {n} volger(s)")
+                    except ValueError as e:
+                        ntfy_stuur(inst, f"app:{stam}", f"Verslag niet opgeslagen: {e}.", tags='warning')
                 elif meta.get('actie') == 'plek':
                     repo = Path(os.path.expanduser(inst['repo']))
                     try:

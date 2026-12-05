@@ -124,7 +124,7 @@
     knop.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg>';
     var menu = document.createElement('div');
     menu.className = 'stuurmenu'; menu.id = 'stuurmenu'; menu.hidden = true;
-    menu.innerHTML = '<a href="stuur/">Foto, video of route sturen</a><button type="button" data-deel>Delen op Instagram</button>';
+    menu.innerHTML = '<a href="stuur/">Foto, video of route sturen</a><button type="button" data-verslag>Verslag van vandaag</button><button type="button" data-deel>Delen op Instagram</button>';
     document.body.appendChild(knop); document.body.appendChild(menu);
     var deel = menu.querySelector('[data-deel]');
     function sluit() { menu.hidden = true; knop.setAttribute('aria-expanded', 'false'); }
@@ -140,6 +140,12 @@
       if (live && !live.hidden) { live.click(); return; }       // tijdens de rit: plaatje met "Nu live"
       fetch('archief/ritten.json', { cache: 'no-cache' }).then(function (a) { return a.json(); }).then(function (l) {
         if (l && l[0]) location.href = 'rit.html?id=' + encodeURIComponent(l[0].id) + '&deel=1';
+      }).catch(function () {});
+    });
+    menu.querySelector('[data-verslag]').addEventListener('click', function () {   // naar de nieuwste rit, schrijfvak open
+      sluit();
+      fetch('archief/ritten.json', { cache: 'no-cache' }).then(function (a) { return a.json(); }).then(function (l) {
+        if (l && l[0]) location.href = 'rit.html?id=' + encodeURIComponent(l[0].id) + '&verslag=1';
       }).catch(function () {});
     });
     document.addEventListener('click', function (e) { if (!menu.hidden && !menu.contains(e.target)) sluit(); });
@@ -188,5 +194,16 @@
     knopje();
   }
 
-  window.VJBewerk = { zetIn: zetIn, titelKnop: titelKnop, actief: function () { return !!sleutel(); } };
+  // Algemeen: een opdracht via de inbox naar de Pi. → Promise met het antwoord van de Pi ({ok, tekst}) of null (geen antwoord).
+  function actie(meta, voortgang) {
+    var nr = id();
+    return api('inbox/' + nr + '.json', 'PUT', { message: meta.actie + ' ' + nr, content: b64(JSON.stringify(Object.assign({ verzonden: Date.now() }, meta))) })
+      .then(function (r) {
+        if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'De sleutel werkt niet (meer).' : 'Versturen lukte niet (fout ' + r.status + ').');
+        if (voortgang) voortgang();
+        return new Promise(function (klaar) { wachtOpPi(nr, klaar); });
+      }, function () { throw new Error('Geen verbinding.'); });
+  }
+
+  window.VJBewerk = { zetIn: zetIn, titelKnop: titelKnop, actie: actie, actief: function () { return !!sleutel(); } };
 })();

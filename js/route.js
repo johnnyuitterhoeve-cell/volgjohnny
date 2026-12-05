@@ -391,8 +391,7 @@
   }
   function tekenFotos() {
     fotoLagen.forEach(function (l) { kaart.removeLayer(l); }); fotoLagen = [];
-    if (!fotos.length) { el('onderweg').hidden = true; return; }
-    el('onderweg').hidden = false;
+    if (!fotos.length) { tekenDagboek(); return; }
     // kaart: kleine ronde fotootjes, zodat de route zichtbaar blijft
     fotos.forEach(function (f, i) {
       if (f.lat == null) return;
@@ -402,18 +401,32 @@
       }).on('click', function () { openFoto(i); }).addTo(kaart);
       fotoLagen.push(m);
     });
-    // dagboek per dag
+    tekenDagboek();
+  }
+  // dagboek per dag: verslag (bij een reis) en de foto's van die dag
+  var verslagen = {};
+  if (reis && window.VJVerslag) VJVerslag.laad().then(function (v) { verslagen = v; if (route) tekenDagboek(); });
+  function tekenDagboek() {
     var boek = el('dagboek'); boek.innerHTML = '';
+    if (!route) return;
+    var eigen = reis && window.VJBewerk && VJBewerk.actief();
     route.dagen.forEach(function (d, di) {
       if (gekozen >= 0 && di !== gekozen) return;
       var vandaag = fotos.map(function (f, i) { return { f: f, i: i }; }).filter(function (x) { return x.f.dag === di + 1; });
-      if (!vandaag.length) return;
+      var sleutel = reis ? (d.datum || reis + '#' + (di + 1)) : null;
+      var verslag = sleutel && verslagen[sleutel];
+      if (!vandaag.length && !verslag && !eigen) return;
       var kop = document.createElement('h3'); kop.className = 'dagboek__dag';
-      var datum = dagFmt.format(new Date(vandaag[0].f.tijd));
+      var wanneer = d.datum ? new Date(d.datum + 'T12:00:00') : vandaag.length ? new Date(vandaag[0].f.tijd) : null;
+      var datum = wanneer ? dagFmt.format(wanneer) : d.titel || '';
       var eenFoto = vandaag.length === 1;                // één foto: tijd achter de datum, anders bij elke foto
       kop.innerHTML = (route.dagen.length > 1 ? 'Dag ' + (di + 1) + ' <span>' : '<span>') + datum.charAt(0).toUpperCase() + datum.slice(1) +
         (eenFoto ? '<span class="dagboek__tijd"> · ' + uurFmt.format(new Date(vandaag[0].f.tijd)) + '</span>' : '') + '</span>';
       boek.appendChild(kop);
+      if (verslag) boek.appendChild(VJVerslag.blok(verslag, d.titel && wanneer ? d.titel : ''));
+      if (eigen) VJVerslag.knop(boek, { sleutel: sleutel, verslag: verslag, pagina: 'route.html?reis=' + encodeURIComponent(reis),
+        titel: (route.titel || 'Reis') + ' · dag ' + (di + 1) }, function (nieuw) { if (nieuw) verslagen[sleutel] = nieuw; else delete verslagen[sleutel]; tekenDagboek(); });
+      if (!vandaag.length) return;
       var lijst = document.createElement('ol'); lijst.className = 'dagboek';
       vandaag.forEach(function (x) {
         var li = document.createElement('li'); li.className = 'moment';
@@ -429,6 +442,8 @@
       });
       boek.appendChild(lijst);
     });
+    el('onderweg').hidden = !boek.children.length;
+    el('onderweg').setAttribute('aria-label', reis ? 'Dagboek' : "Foto's onderweg");
   }
   function toonFotoOpKaart(i) {
     var f = fotos[i];

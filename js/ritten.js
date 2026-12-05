@@ -32,7 +32,8 @@
     return '<li><a class="rit' + (r.club ? ' rit--tca' : '') + '" href="rit.html?id=' + encodeURIComponent(r.id) + '">' +
       '<svg class="rit__vorm" viewBox="0 0 100 100" aria-hidden="true"><path d="' + tekst(r.vorm || '') + '"/></svg>' +
       '<span><span class="rit__datum">' + tekst(ritTitel(r) || datum) + (nieuw ? '<span class="rit__label">Nu bezig</span>' : '') +
-        (r.club ? '<span class="rit__label rit__label--tca">Met TCA</span>' : '') + '</span>' +
+        (r.club ? '<span class="rit__label rit__label--tca">Met TCA</span>' : '') +
+        (heeftVerslag(r) ? '<span class="rit__label rit__label--verslag">Verslag</span>' : '') + '</span>' +
       '<span class="rit__meer">' + tekst(delen.join(', ')) + '</span></span>' +
       '<span class="rit__km">' + komma(r.afstand / 1000) + '<small>km</small></span>' +
       '</a></li>';
@@ -72,9 +73,17 @@
     }).join('');
   }
 
-  fetch('archief/ritten.json', { cache: 'no-store' })
-    .then(function (a) { if (a.status === 404) return []; if (!a.ok) throw new Error(a.status); return a.json(); })
-    .then(function (ritten) {
+  var verslagen = {};
+  function heeftVerslag(r) {
+    return !!window.VJVerslag && VJVerslag.dagenVan(r.start, r.eind).some(function (d) { return verslagen[d]; });
+  }
+  Promise.all([
+    fetch('archief/ritten.json', { cache: 'no-store' })
+      .then(function (a) { if (a.status === 404) return []; if (!a.ok) throw new Error(a.status); return a.json(); }),
+    window.VJVerslag ? VJVerslag.laad() : {}
+  ])
+    .then(function (x) {
+      var ritten = x[0]; verslagen = x[1] || {};
       ritten.sort(function (a, b) { return b.start - a.start; });
       lijst.innerHTML = ritten.length
         ? toon(ritten)

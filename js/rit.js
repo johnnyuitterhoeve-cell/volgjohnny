@@ -88,6 +88,37 @@
     vak.addEventListener('touchend', function () { setTimeout(verberg, 1500); });
   }
 
+  // Verslag(en): één per dag die de rit raakt. Johnny ziet per dag een knop om te schrijven/aan te passen.
+  function toonVerslagen(r) {
+    var vak = document.createElement('div');
+    vak.className = 'verslagen';
+    el('kop-tekst').parentNode.appendChild(vak);
+    var dagen = VJVerslag.dagenVan(r.start, r.eind);
+    var lang = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Amsterdam' });
+    var auto = /[?&]verslag=1/.test(location.search);
+    VJVerslag.laad().then(function (alle) {
+      function teken() {
+        vak.innerHTML = '';
+        dagen.forEach(function (d, i) {
+          var v = alle[d];
+          var label = dagen.length > 1 ? 'Dag ' + (i + 1) + ' · ' + lang.format(new Date(d + 'T12:00:00')) : '';
+          if (v) vak.appendChild(VJVerslag.blok(v, label));
+          VJVerslag.knop(vak, {
+            sleutel: d, verslag: v,
+            titel: (ritTitel(r) || 'Rit') + ' · ' + lang.format(new Date(d + 'T12:00:00')),
+            pagina: 'rit.html?id=' + encodeURIComponent(r.id)
+          }, function (nieuw) { if (nieuw) alle[d] = nieuw; else delete alle[d]; teken(); });
+        });
+      }
+      teken();
+      if (auto && window.VJBewerk && VJBewerk.actief()) {          // vanuit het camera-menu: meteen het schrijfvak (vandaag, anders de laatste dag)
+        var d = dagen.indexOf(VJVerslag.dag(Date.now())) >= 0 ? VJVerslag.dag(Date.now()) : dagen[dagen.length - 1];
+        VJVerslag.schrijf({ sleutel: d, verslag: alle[d], titel: (ritTitel(r) || 'Rit') + ' · ' + lang.format(new Date(d + 'T12:00:00')),
+          pagina: 'rit.html?id=' + encodeURIComponent(r.id) }, function (nieuw) { if (nieuw) alle[d] = nieuw; else delete alle[d]; teken(); });
+      }
+    });
+  }
+
   function fout(tekst) {
     el('kop-tekst').textContent = 'Deze rit bestaat niet.';
     el('ondertitel').textContent = tekst;
@@ -134,6 +165,8 @@
         el('ondertitel').appendChild(document.createTextNode(' '));
         el('ondertitel').appendChild(link);
       });
+
+      if (window.VJVerslag) toonVerslagen(r);
 
       el('afstand').textContent = komma(r.afstand / 1000);
       el('rijtijd').textContent = tijd(r.rijtijd);
