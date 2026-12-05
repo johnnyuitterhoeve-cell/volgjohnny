@@ -479,7 +479,7 @@ function pauzesUit(hist, sessie) {
   // Stilstand in de laatste kilometer is thuiskomen (nog even napraten, wachten), geen pauze.
   // (Rijdt hij daarna toch nog verder, dan groeit de afstand en telt de pauze alsnog.)
   const eindM = hist.length ? (hist[hist.length - 1].distance || 0) : 0;
-  return uit.filter(p => p.bezig || eindM - p._m >= 1000).map(p => { delete p._m; return p; });
+  return uit.filter(p => eindM - p._m >= 1000).map(p => { delete p._m; return p; });
 }
 async function benoemPauze(p) {
   if (binnenZone([p.lat, p.lng])) { p.lat = p.lng = null; return; }   // thuis: geen plek
