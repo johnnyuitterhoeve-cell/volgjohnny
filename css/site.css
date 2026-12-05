@@ -674,3 +674,4 @@ html.tca .rit__label--verslag { background: var(--route); }
 .kop--rit > .status + .bewerk { margin-top: 14px; }
 .kop--rit > .bewerk .bewerk__knop, .kop--rit .verslagen > .bewerk--verslag .bewerk__knop { width: 230px; text-align: left; padding: 10px 16px; }
 .kop--rit .verslagen > .verslag + .bewerk--verslag { margin-top: 8px; }
+.bewerk__icoon { vertical-align: -2px; margin: 0 2px 0 0; }

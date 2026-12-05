@@ -214,7 +214,7 @@ window.VJDeel = (function () {
   function knop(plek, r) {
     if (!window.VJBewerk || !VJBewerk.actief() || !r || !r.segmenten) return;
     var k = document.createElement('button');
-    k.type = 'button'; k.className = 'bewerk__knop'; k.textContent = '↗ Delen op Instagram';
+    k.type = 'button'; k.className = 'bewerk__knop'; k.innerHTML = '<svg class="bewerk__icoon" viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg>Delen op Instagram';
     k.addEventListener('click', function () { venster(r); });
     if (/[?&]deel=1/.test(location.search)) setTimeout(function () { venster(r); }, 300);   // vanuit het camera-menu
     var v = document.createElement('div');             // eigen vakje: "Titel aanpassen" herschrijft het zijne
