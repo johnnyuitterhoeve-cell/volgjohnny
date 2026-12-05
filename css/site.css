@@ -614,3 +614,6 @@ button.stuurknop { border: 0; cursor: pointer; padding: 0; }
   html.eigen .stuurknop { top: calc(124px + env(safe-area-inset-top)); right: 10px; }
   html.eigen .stuurmenu { top: calc(180px + env(safe-area-inset-top)); right: 10px; }
 }
+/* Voor iedereen: tijdens de rit geen grote kop, de groene/oranje stip zegt het al (met TCA blijft "TCA is onderweg." staan) */
+html:not(.tca) #live[data-staat="live"] .zweef-kop h1,
+html:not(.tca) #live[data-staat="stil"] .zweef-kop h1 { display: none; }
