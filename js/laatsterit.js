@@ -27,6 +27,15 @@
         if (r.club) delen.push('met TCA');
         document.getElementById('laatste-rit-cijfers').textContent = delen.join(' · ');
         document.getElementById('laatste-rit-link').href = 'rit.html?id=' + encodeURIComponent(r.id);
+        if (window.VJVerslag) VJVerslag.laad().then(function (alle) {        // met verslag: label erbij, link naar het verslag
+          var d = VJVerslag.dagenVan(r.start, r.eind).filter(function (x) { return alle[x]; }).pop();
+          var el = document.getElementById('laatste-rit-datum'), oud = el.querySelector('.rit__label--verslag');
+          if (oud) oud.remove();
+          if (!d) return;
+          var l = document.createElement('span'); l.className = 'rit__label rit__label--verslag'; l.textContent = 'Verslag';
+          el.appendChild(l);
+          document.getElementById('laatste-rit-link').href = 'rit.html?id=' + encodeURIComponent(r.id) + '#' + VJVerslag.anker(d);
+        });
         vak.hidden = false;
         if (geladen !== r.id) { geladen = r.id; return fotoboek.laad(r.sessies || [], r.start, r.eind); }
       })

@@ -99,7 +99,7 @@
       maak('text', { x: m.l - 6, y: y(h) + 4, class: 'as', 'text-anchor': 'end' }).textContent = duizend(h);
     }
     var bereik = s.km1 - s.km0, basis = s.basis != null ? s.basis : s.km0;
-    var kmStap = bereik > 1000 ? 200 : bereik > 400 ? 100 : bereik > 100 ? 20 : bereik > 40 ? 10 : bereik > 12 ? 5 : 1;
+    var kmStap = [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000].find(function (st) { return st * (B - m.l - m.r) / bereik >= 58; }) || 1000;   // labels niet over elkaar
     for (var k = basis + Math.ceil((s.km0 - basis) / kmStap) * kmStap; k <= s.km1; k += kmStap) {
       maak('text', { x: x(k), y: H - 6, class: 'as', 'text-anchor': 'middle' }).textContent = Math.round(k - basis) + ' km';
     }
@@ -515,7 +515,8 @@
     el('r-hoog').textContent = duizend(Math.max.apply(null, s.dagen.map(function (d) { return d.hoogste; })));
     el('r-klim').textContent = s.klimmen.length;
     var af = s.dagen.reduce(function (t, d) { return t + d.af; }, 0);
-    el('r-voet').textContent = 'Dalen: ' + duizend(af) + ' m.' + (gekozen < 0 && route.dagen.length > 1 ? '' : ' ' + s.dagen[0].titel + '.');
+    var dagTitel = gekozen < 0 && route.dagen.length > 1 ? '' : s.dagen[0].titel;
+    el('r-voet').textContent = 'Dalen: ' + duizend(af) + ' m.' + (dagTitel && dagTitel !== route.titel ? ' ' + dagTitel + '.' : '');
     // datum en dagen bovenin het blok (bij een dag: die dag)
     var n = route.dagen.length, datum = '';
     if (gekozen >= 0 && n > 1) {

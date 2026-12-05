@@ -672,7 +672,7 @@ html.tca .rit__label--verslag { background: var(--route); }
 /* ...netjes onder elkaar, allemaal even breed */
 .kop--rit > .bewerk, .kop--rit .verslagen > .bewerk--verslag { display: block; margin: 8px 0 0; }
 .kop--rit > .status + .bewerk { margin-top: 14px; }
-.kop--rit > .bewerk .bewerk__knop, .kop--rit .verslagen > .bewerk--verslag .bewerk__knop { width: 230px; text-align: left; padding: 10px 16px; }
+.kop--rit > .bewerk .bewerk__knop, .kop--rit .verslagen > .bewerk--verslag .bewerk__knop { min-width: 230px; text-align: left; padding: 10px 16px; }
 .kop--rit .verslagen > .verslag + .bewerk--verslag { margin-top: 8px; }
 .bewerk__icoon { vertical-align: -2px; margin: 0 2px 0 0; }
 .verslag__onder { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-top: 2px; }
@@ -690,3 +690,22 @@ html.tca .rit__label--verslag { background: var(--route); }
 .verslagje__meer { font-size: 14px; font-weight: 600; text-decoration: underline; margin-top: 2px; }
 .verslagje__weg { position: absolute; top: 6px; right: 6px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: rgba(18,59,70,.08); color: var(--zee); font-size: 15px; cursor: pointer; }
 @media (prefers-reduced-motion: reduce) { .verslagje { transition: none; } }
+/* Telefoon: tabbalk past altijd, ook met "Meldingen ontvangen?" */
+@media (max-width: 420px) {
+  .tabs .menu--pil { gap: 0; }
+  .tabs .menu--pil a { font-size: 14px; padding: 8px 5px; min-width: 0; }
+}
+@media (max-width: 370px) { .tabs .menu--pil a { font-size: 12.5px; padding: 8px 3px; } }
+/* Telefoon: drie cijfers naast elkaar lopen niet in elkaar over */
+@media (max-width: 420px) {
+  .computer dl { gap: 14px 10px; }
+  .computer dd { font-size: 26px; }
+  .computer__veld--groot dd { font-size: 76px; }
+  .computer dd small { font-size: 11px; margin-left: 2px; }
+}
+/* Ritpagina: eerst alle knoppen (titel, verslag, Instagram), dan het verslag zelf */
+.kop--rit { display: flex; flex-direction: column; align-items: flex-start; }
+.kop--rit > .bewerk, .kop--rit .verslagen > .bewerk--verslag { order: 1; }
+.kop--rit > .bewerk--deel { order: 2; }
+.kop--rit .verslagen > .verslag { order: 3; align-self: stretch; margin-top: 18px; }
+.kop--rit .verslagen > .verslag + .bewerk--verslag { margin-top: 8px; }

@@ -195,7 +195,7 @@ window.VJVerslag = (function () {
     vak.className = 'bewerk bewerk--licht bewerk--verslag';
     var k = document.createElement('button');
     k.type = 'button'; k.className = 'bewerk__knop';
-    function tekstKnop() { k.textContent = o.verslag ? '✎ Verslag aanpassen' : '✎ Verslag schrijven'; }
+    function tekstKnop() { k.textContent = (o.verslag ? '✎ Verslag aanpassen' : '✎ Verslag schrijven') + (o.knopLabel ? ' (' + o.knopLabel + ')' : ''); }
     tekstKnop();
     k.addEventListener('click', function () {
       schrijf(o, function (nieuw) { o.verslag = nieuw; tekstKnop(); if (klaar) klaar(nieuw); });

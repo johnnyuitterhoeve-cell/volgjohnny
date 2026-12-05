@@ -107,7 +107,7 @@
           if (v) vak.appendChild(VJVerslag.blok(v, label, { url: 'https://volgjohnny.nl/rit.html?id=' + encodeURIComponent(r.id) + '#' + VJVerslag.anker(d),
             titel: ritTitel(r) || 'Rit van ' + lang.format(new Date(d + 'T12:00:00')) }, d));
           VJVerslag.knop(vak, {
-            sleutel: d, verslag: v,
+            sleutel: d, verslag: v, knopLabel: dagen.length > 1 ? 'dag ' + (i + 1) : '',
             titel: (ritTitel(r) || 'Rit') + ' · ' + lang.format(new Date(d + 'T12:00:00')),
             pagina: 'rit.html?id=' + encodeURIComponent(r.id) + '#' + VJVerslag.anker(d)
           }, function (nieuw) { if (nieuw) alle[d] = nieuw; else delete alle[d]; teken(); });
