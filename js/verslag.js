@@ -62,9 +62,14 @@ window.VJVerslag = (function () {
     document.body.appendChild(d);
     var kop = d.querySelector('.schrijf__kop'), tekst = d.querySelector('.schrijf__tekst');
     var melding = d.querySelector('.schrijf__melding'), mic = d.querySelector('.schrijf__mic');
-    kop.value = v.kop || ''; tekst.value = v.tekst || '';
-    var gewijzigd = false;
-    [kop, tekst].forEach(function (x) { x.addEventListener('input', function () { gewijzigd = true; }); });
+    var CONCEPT = 'vj-verslag-concept:' + o.sleutel;
+    var concept = null;
+    try { concept = JSON.parse(localStorage.getItem(CONCEPT) || 'null'); } catch (x) {}
+    kop.value = (concept && concept.kop) || v.kop || ''; tekst.value = (concept && concept.tekst) || v.tekst || '';
+    var gewijzigd = !!concept;
+    function bewaarConcept() { try { localStorage.setItem(CONCEPT, JSON.stringify({ kop: kop.value, tekst: tekst.value })); } catch (x) {} }
+    function wisConcept() { try { localStorage.removeItem(CONCEPT); } catch (x) {} }
+    [kop, tekst].forEach(function (x) { x.addEventListener('input', function () { gewijzigd = true; bewaarConcept(); }); });
 
     // inspreken: tekst komt achteraan erbij; tussentijds (nog niet zeker) grijs in beeld via het vak zelf
     var herk = null, luistert = false, basis = '';
@@ -100,7 +105,7 @@ window.VJVerslag = (function () {
         for (var i = e.resultIndex; i < e.results.length; i++) {
           if (e.results[i].isFinal) zeker += e.results[i][0].transcript; else bijna += e.results[i][0].transcript;
         }
-        if (zeker.trim()) { basis = plak(basis, hoofdletter(leestekens(zeker.trim()), basis)); gewijzigd = true; }
+        if (zeker.trim()) { basis = plak(basis, hoofdletter(leestekens(zeker.trim()), basis)); gewijzigd = true; tekst.value = basis; bewaarConcept(); }
         tekst.value = plak(basis, bijna.trim());
         tekst.scrollTop = tekst.scrollHeight;
       };
@@ -128,6 +133,13 @@ window.VJVerslag = (function () {
         function () { toon('Verstuurd. Even wachten op de Pi…'); })
         .then(function (a) {
           if (a && a.ok === false) { bezig(false); toon(a.tekst || 'Niet gelukt.'); return; }
+          if (!a || !/verslag/i.test(a.tekst || '')) {         // geen (bekend) antwoord: tekst blijft bewaard op deze telefoon
+            bezig(false);
+            toon(a ? 'De Pi kent verslagen nog niet: draai de installer op de Pi en tik dan opnieuw op Opslaan. Je tekst blijft bewaard.'
+                   : 'De Pi antwoordt niet. Je tekst blijft bewaard op deze telefoon; probeer het straks opnieuw.');
+            return;
+          }
+          wisConcept();
           var nieuw = nieuwTekst ? { kop: nieuwKop, tekst: nieuwTekst, ms: Date.now() } : null;
           laad(true).then(function (alle) { if (nieuw) alle[o.sleutel] = nieuw; else delete alle[o.sleutel]; });
           gewijzigd = false; d.close();
@@ -146,7 +158,7 @@ window.VJVerslag = (function () {
     });
     d.querySelector('[data-sluit]').addEventListener('click', function () {
       if (gewijzigd && tekst.value.trim() && !d.dataset.zeker) { d.dataset.zeker = '1'; toon('Je tekst is nog niet opgeslagen. Tik nog een keer op Annuleren om hem weg te gooien.'); return; }
-      d.close();
+      wisConcept(); d.close();
     });
     d.addEventListener('cancel', function (e) { if (gewijzigd && tekst.value.trim()) e.preventDefault(); });
     d.addEventListener('close', function () { stop(); d.remove(); });
