@@ -1982,6 +1982,9 @@ def verwerk_inbox(inst):
                                                     verslag['kop'] or (verslag['tekst'][:90] + ('…' if len(verslag['tekst']) > 90 else '')),
                                                     'https://volgjohnny.nl/' + pagina)
                                 log(f"verslag gemeld aan {n} volger(s)")
+                                johnny_melding(inst, 'Je verslag staat online \u270d\ufe0f',
+                                               f"{n} volger{'s' if n != 1 else ''} kreeg{'en' if n != 1 else ''} een seintje. Tik om het te bekijken of te delen.",
+                                               'https://volgjohnny.nl/' + pagina)
                     except ValueError as e:
                         ntfy_stuur(inst, f"app:{stam}", f"Verslag niet opgeslagen: {e}.", tags='warning')
                 elif meta.get('actie') == 'plek':
