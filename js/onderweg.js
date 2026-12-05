@@ -389,7 +389,7 @@
     el('wind-pijl').textContent = pijl;
     el('wind-pijl').hidden = !pijl;
     el('wind-soort').textContent = bft || '';
-    el('wind-soort').hidden = !bft;
+    el('wind-soort').hidden = !bft || !pijl;          // stil: geen richting, dan ook geen los getal (dat zegt niets)
     el('wind-rij').dataset.soort = soort;
     vak.title = w[1] + ', windkracht ' + bft + ' uit het ' + RICHTING[Math.round(van / 45) % 8];
     vak.hidden = false;
