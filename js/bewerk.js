@@ -115,12 +115,35 @@
     });
   }
 
-  // Alleen voor Johnny: ronde knop rechtsonder naar de stuurpagina (foto's, route vandaag)
+  // Alleen voor Johnny: ronde camera-knop met een klein menu: sturen (stuurpagina) en delen op Instagram
+  if (sleutel()) document.documentElement.classList.add('eigen');    // css: rustiger scherm op Johnny's telefoon
   if (document.getElementById('tabs') && sleutel() && !document.querySelector('.stuurknop')) {
-    var a = document.createElement('a');
-    a.href = 'stuur/'; a.className = 'stuurknop'; a.setAttribute('aria-label', 'Foto of route sturen');
-    a.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg>';
-    document.body.appendChild(a);
+    var knop = document.createElement('button');
+    knop.type = 'button'; knop.className = 'stuurknop'; knop.setAttribute('aria-label', 'Menu: sturen of delen');
+    knop.setAttribute('aria-expanded', 'false'); knop.setAttribute('aria-controls', 'stuurmenu');
+    knop.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg>';
+    var menu = document.createElement('div');
+    menu.className = 'stuurmenu'; menu.id = 'stuurmenu'; menu.hidden = true;
+    menu.innerHTML = '<a href="stuur/">Foto, video of route sturen</a><button type="button" data-deel>Delen op Instagram</button>';
+    document.body.appendChild(knop); document.body.appendChild(menu);
+    var deel = menu.querySelector('[data-deel]');
+    function sluit() { menu.hidden = true; knop.setAttribute('aria-expanded', 'false'); }
+    knop.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var live = document.getElementById('deel-live');
+      deel.textContent = live && !live.hidden ? 'Delen op Instagram (nu live)' : 'Laatste rit delen op Instagram';
+      menu.hidden = !menu.hidden; knop.setAttribute('aria-expanded', String(!menu.hidden));
+    });
+    deel.addEventListener('click', function () {
+      sluit();
+      var live = document.getElementById('deel-live');
+      if (live && !live.hidden) { live.click(); return; }       // tijdens de rit: plaatje met "Nu live"
+      fetch('archief/ritten.json', { cache: 'no-cache' }).then(function (a) { return a.json(); }).then(function (l) {
+        if (l && l[0]) location.href = 'rit.html?id=' + encodeURIComponent(l[0].id) + '&deel=1';
+      }).catch(function () {});
+    });
+    document.addEventListener('click', function (e) { if (!menu.hidden && !menu.contains(e.target)) sluit(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') sluit(); });
   }
 
   // Titel van een rit aanpassen (rit.html). Knop "✎ Titel aanpassen" in `plek`; klaar(titel) na antwoord van de Pi.

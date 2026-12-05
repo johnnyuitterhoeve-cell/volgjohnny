@@ -216,6 +216,7 @@ window.VJDeel = (function () {
     var k = document.createElement('button');
     k.type = 'button'; k.className = 'bewerk__knop'; k.textContent = 'Delen op Instagram';
     k.addEventListener('click', function () { venster(r); });
+    if (/[?&]deel=1/.test(location.search)) setTimeout(function () { venster(r); }, 300);   // vanuit het camera-menu
     var v = document.createElement('div');             // eigen vakje: "Titel aanpassen" herschrijft het zijne
     v.className = 'bewerk bewerk--licht bewerk--deel'; v.appendChild(k); plek.appendChild(v);
   }

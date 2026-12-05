@@ -592,3 +592,25 @@ html.tca .knop--oranje:hover { background: #241db0; border-color: #241db0; }
 .eta .leaflet-popup-content { margin: 12px 16px; font: 15px/1.4 var(--tekst); color: var(--zee); }
 .eta strong { font: 700 22px/1.1 var(--kop); }
 .eta small { color: var(--grijs); font-size: 12px; }
+
+/* Johnny's eigen telefoon (html.eigen): rustiger live-scherm, camera-knop met menu */
+html.eigen .zweef-kop h1 { display: none; }                 /* "Johnny is onderweg." hoeft hij zelf niet te lezen */
+html.eigen .deel-live { display: none !important; }          /* staat nu in het camera-menu */
+html.eigen .weer-chip { top: 148px; }                          /* computer: onder de camera-knop */
+button.stuurknop { border: 0; cursor: pointer; padding: 0; }
+.stuurmenu { position: fixed; right: 16px; top: calc(128px + env(safe-area-inset-top)); z-index: 1200; background: var(--wit); border-radius: 14px;
+  box-shadow: 0 8px 28px rgba(18,59,70,.3); padding: 6px; display: flex; flex-direction: column; min-width: 240px; }
+.stuurmenu[hidden] { display: none; }
+.stuurmenu a, .stuurmenu button { font: 600 16px var(--tekst); color: var(--zee); text-decoration: none; text-align: left; background: none; border: 0;
+  padding: 13px 14px; border-radius: 10px; cursor: pointer; }
+.stuurmenu a:hover, .stuurmenu button:hover, .stuurmenu a:focus-visible, .stuurmenu button:focus-visible { background: rgba(18,59,70,.07); }
+
+/* Telefoon: bovenste rij = statusregel links + weervakje rechts; daaronder rechts de camera-knop (alleen Johnny) */
+@media (max-width: 760px) {
+  .tabs .weer-chip { top: calc(70px + env(safe-area-inset-top)); right: 10px; padding: 9px 13px; font-size: 19px; gap: 8px; }
+  .tabs .zweef-kop { left: 10px; right: 10px; max-width: none; }
+  .tabs .zweef-kop .status { max-width: calc(100% - 140px); font-size: 14px; line-height: 1.25; padding-top: 9px; padding-bottom: 9px; }
+  html.eigen body.tabs .weer-chip { top: calc(70px + env(safe-area-inset-top)); }
+  html.eigen .stuurknop { top: calc(124px + env(safe-area-inset-top)); right: 10px; }
+  html.eigen .stuurmenu { top: calc(180px + env(safe-area-inset-top)); right: 10px; }
+}
