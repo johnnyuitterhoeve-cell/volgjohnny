@@ -126,6 +126,7 @@
 
   /* ---------------------------------------------------------------- vergelijken */
   var ritId = null, monsters = [], verwerkt = 0, ritAfstand = 0, gekozen = null;
+  var vastLos = false;       // vastgezette route deze rit losgelaten (Johnny reed een andere route van vandaag)
 
   function afstand(a, b, c, d) {
     var x = (d - b) * 111320 * Math.cos((a + c) * Math.PI / 360), y = (c - a) * 111320;
@@ -192,9 +193,16 @@
       return st.laatst != null && st.naast <= KWIJT && (st.op >= MIN_OP || k.voorkeur);
     });
     if (!geldig.length) return null;
-    // vastgezette route gaat voor zolang je erop zit; ben je hem kwijt, dan kiest de site zelf uit de rest
+    // Vastgezette route ("Route vandaag") gaat voor zolang je erop zit. Zit je er meer dan 1,5 km naast terwijl je
+    // wél op een andere route van vandaag rijdt (bijv. TGV kort snijdt een stuk van TGV lang af), dan laat de site
+    // de vastgezette route voor de rest van deze rit los en kiest hij zelf (meeste meters op de route).
     var voorkeur = geldig.filter(function (k) { return k.voorkeur; });
-    if (voorkeur.length) return voorkeur.indexOf(gekozen) >= 0 ? gekozen : voorkeur[0];
+    if (voorkeur.length && !vastLos) {
+      var v = voorkeur.indexOf(gekozen) >= 0 ? gekozen : voorkeur[0];
+      var ander = geldig.filter(function (k) { return !k.voorkeur && k.stand.naast < BINNEN && k.stand.op >= MIN_OP; });
+      if (!(v.stand.naast > 1500 && ander.length)) return v;
+      vastLos = true;
+    }
     geldig.sort(function (a, b) { return b.stand.op - a.stand.op; });
     var top = geldig[0].stand.op;
     var gelijk = geldig.filter(function (k) { return k.stand.op >= top - GELIJK; });
@@ -442,7 +450,7 @@
     bij: function (punten, nu, id) {
       if (!id || !punten || !punten.length) return;
       if (id !== ritId || punten.length < verwerkt) {          // nieuwe rit: opnieuw beginnen
-        ritId = id; monsters = []; verwerkt = 0; ritAfstand = 0; gekozen = null;
+        ritId = id; monsters = []; verwerkt = 0; ritAfstand = 0; gekozen = null; vastLos = false;
         kandidaten.forEach(function (k) { k.stand = null; });
       }
       bemonster(punten);
@@ -461,7 +469,7 @@
       }).catch(function () {}).then(function () { bezigMet = false; });
     },
     wis: function () {
-      ritId = null; monsters = []; verwerkt = 0; gekozen = null;
+      ritId = null; monsters = []; verwerkt = 0; gekozen = null; vastLos = false;
       kandidaten.forEach(function (k) { k.stand = null; });
       toonRoute(null); el('wind').hidden = true;
     }
