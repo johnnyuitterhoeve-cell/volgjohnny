@@ -388,7 +388,7 @@ a { color: inherit; }
   .hud .hud__route { margin-top: 22px; }
   .hud:not([data-open]) .miniprofiel { height: 44px; }
   .hud[data-open] .miniprofiel { height: 96px; }
-  .hud[data-route]:not([data-open]):not([data-pauze]) .hud__veld--snelheid { display: none; }
+  .hud[data-route]:not([data-open]):not([data-pauze]) .hud__veld--rijtijd { display: none; }   /* dicht met route: afstand, snelheid, nog te gaan */
   .hud[data-pauze]:not([data-open]) .hud__veld--route { display: none; }
   .hud:not([data-open]) .hud__voet { display: none; }
   .held[data-staat="rust"] .hud__voet, .held[data-staat="laden"] .hud__voet { display: block; }
