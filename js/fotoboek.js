@@ -12,8 +12,29 @@ window.VJFotoboek = (function () {
     var d = [uurFmt.format(new Date(f.ms || Date.parse(f.tijd)))];
     if (f.video) d.push('video ' + duur(f));
     if (f.km) d.push('km ' + komma(f.km));
-    if (f.hoogte != null) d.push(f.hoogte + ' m');
+    if (f.hoogte != null && f.hoogte >= 10) d.push(f.hoogte + ' m hoog');   // in Zeeland zegt "0 m" niks
+    if (f._temp != null) d.push(f._temp + '°');
     return d.join(' · ');
+  }
+
+  // Temperatuur op die plek en dat uur (Open-Meteo, achteraf); eenmaal per foto opgehaald
+  var tempKlaar = {};
+  function temperatuur(f) {
+    if (f._temp != null || f.lat == null || !f.ms) return Promise.resolve(f._temp);
+    var t = new Date(f.ms), dag = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam' }).format(t);
+    var uur = +new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Amsterdam' }).format(t);
+    var waar = 'latitude=' + f.lat.toFixed(2) + '&longitude=' + f.lng.toFixed(2) + '&hourly=temperature_2m&timezone=Europe%2FAmsterdam&start_date=' + dag + '&end_date=' + dag;
+    var sleutel = waar;
+    function haal(basis) {
+      return fetch(basis + waar).then(function (a) { return a.ok ? a.json() : null; }).then(function (j) {
+        var v = j && j.hourly && j.hourly.temperature_2m && j.hourly.temperature_2m[uur];
+        return v == null ? null : Math.round(v);
+      }).catch(function () { return null; });
+    }
+    if (!tempKlaar[sleutel]) tempKlaar[sleutel] = haal('https://api.open-meteo.com/v1/forecast?').then(function (v) {
+      return v != null ? v : haal('https://archive-api.open-meteo.com/v1/archive?');
+    });
+    return tempKlaar[sleutel].then(function (v) { if (v != null) f._temp = v; return v; });
   }
 
   // Eén lichtbak per pagina
@@ -63,6 +84,7 @@ window.VJFotoboek = (function () {
       img.alt = f.tekst || 'Foto onderweg';
     }
     d.querySelector('.lichtbak__meta').textContent = meta(f);
+    temperatuur(f).then(function () { if (lijst[nu] === f) d.querySelector('.lichtbak__meta').textContent = meta(f); });
     d.querySelector('.lichtbak__tekst').textContent = f.tekst || '';
     if (window.VJBewerk) VJBewerk.zetIn(d.querySelector('figcaption'), f, function () {
       d.querySelector('.lichtbak__tekst').textContent = f.tekst || '';
