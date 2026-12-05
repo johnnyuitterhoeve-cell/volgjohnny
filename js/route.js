@@ -104,13 +104,21 @@
       maak('text', { x: x(k), y: H - 6, class: 'as', 'text-anchor': 'middle' }).textContent = Math.round(k - basis) + ' km';
     }
     // dagovergangen
+    var dagRand = -Infinity;
     if (gekozen < 0) route.dagen.slice(1).forEach(function (d, i) {
       if (d.punten[0][3] < s.km0 || d.punten[0][3] > s.km1) return;
       var kx = x(d.punten[0][3]);
       maak('line', { x1: kx, x2: kx, y1: m.t - 10, y2: H - m.b, class: 'daglijn' });
       // label alleen als er ruimte is: 'Dag 12', of alleen '12' bij veel dagen
       var ruimte = (B - m.l - m.r) / route.dagen.length;
-      if (ruimte >= 14) maak('text', { x: kx + 3, y: m.t - 14, class: 'daglabel' }).textContent = (ruimte >= 46 ? 'Dag ' : '') + (i + 2);
+      var elke = ruimte >= 22 ? 1 : ruimte >= 11 ? 2 : 5;      // weinig ruimte: alleen elke 2e of 5e dag een nummer
+      if ((i + 2) % elke !== 0 && elke !== 1) return;
+      var dl = maak('text', { x: kx + 3, y: m.t - 14, class: 'daglabel' });
+      dl.textContent = (ruimte >= 62 ? 'Dag ' : '') + (i + 2);
+      var db = null; try { db = dl.getBBox(); } catch (e) {}
+      var rechts = kx + 3 + (db && db.width ? db.width : 14);
+      if (kx + 3 < dagRand + 6 || rechts > B - 44) { dl.remove(); return; }    // botst met het vorige nummer, of onder de knop "groot"
+      dagRand = rechts;
     });
 
     // vlakken per stukje van ±400 m, gekleurd naar helling
@@ -130,7 +138,7 @@
     maak('path', { d: p.map(function (q, n) { return (n ? 'L' : 'M') + x(q[3]).toFixed(1) + ' ' + y(q[2]).toFixed(1); }).join(''), class: 'profiellijn' });
 
     // klimlabels
-    var bezet = [];
+    var bezet = [], maxLabels = Math.max(2, Math.floor((B - m.l - m.r) / 95));
     s.klimmen.slice().sort(function (a, b) { return b.k.stijging - a.k.stijging; }).forEach(function (c) {
       var t = c.punten[c.k.tot];
       if (t[3] < s.km0 || t[3] > s.km1) return;
@@ -140,13 +148,18 @@
       // staat er een foto bij de top, dan de naam een stukje hoger, boven het cameraatje
       var hoger = fotos.some(function (f) { return f.km != null && Math.abs(f.km - t[3]) < Math.max(0.8, (s.km1 - s.km0) / 120); }) ? 26 : 0;
       ty -= hoger;
-      var w = c.k.top.naam.length * 6.4 + 10, vak = [tx - w / 2, ty - 24, tx + w / 2, ty - 6];
-      if (vak[0] < m.l - 20 || vak[2] > B + 10) return;
-      var botst = bezet.some(function (b) { return vak[0] < b[2] && vak[2] > b[0] && vak[1] < b[3] && vak[3] > b[1]; });
-      if (botst) return;
+      if (bezet.length >= maxLabels) return;                // smal (telefoon): alleen de grootste klimmen
+      var lab = maak('text', { x: tx, y: ty - 9, class: 'toplabel', 'text-anchor': 'middle' });
+      lab.textContent = c.k.top.naam;
+      var bb = null; try { bb = lab.getBBox(); } catch (e) {}
+      var w = bb && bb.width ? bb.width : c.k.top.naam.length * 6.4, ruim = 8;   // echte breedte, met wat lucht ertussen
+      var vak = [tx - w / 2 - ruim, ty - 24, tx + w / 2 + ruim, ty - 4];
+      var botst = vak[0] < m.l - 20 || vak[2] - ruim > B - m.r ||
+        bezet.some(function (b) { return vak[0] < b[2] && vak[2] > b[0] && vak[1] < b[3] && vak[3] > b[1]; });
+      if (botst) { lab.remove(); return; }
       bezet.push(vak);
-      maak('text', { x: tx, y: ty - 9, class: 'toplabel', 'text-anchor': 'middle' }).textContent = c.k.top.naam;
     });
+    [].slice.call(svg.querySelectorAll('.toplabel')).forEach(function (t) { svg.appendChild(t); });   // namen bovenop de stippen
 
     // "Johnny is hier" (voorbeeld)
     if (hier && hier.km >= s.km0 && hier.km <= s.km1) {
