@@ -38,11 +38,46 @@
       '</a></li>';
   }
 
+  // Groeperen: deze maand open; eerdere maanden dichtgeklapt; eerdere jaren per jaar (met maanden erin)
+  var maandFmt = new Intl.DateTimeFormat('nl-NL', { month: 'long', timeZone: 'Europe/Amsterdam' });
+  var sleutelFmt = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', timeZone: 'Europe/Amsterdam' });
+  function samen(rs) {
+    var km = rs.reduce(function (t, r) { return t + (r.afstand || 0); }, 0) / 1000;
+    return rs.length + (rs.length === 1 ? ' rit' : ' ritten') + ' · ' + Math.round(km).toLocaleString('nl-NL') + ' km';
+  }
+  function groepeer(ritten, sleutel) {         // behoudt de volgorde (nieuwste eerst)
+    var g = [], laatst = null;
+    ritten.forEach(function (r) {
+      var k = sleutel(r);
+      if (!laatst || laatst.k !== k) g.push(laatst = { k: k, ritten: [] });
+      laatst.ritten.push(r);
+    });
+    return g;
+  }
+  function blok(titel, rs, binnen) {
+    return '<li class="rittengroep"><details><summary><span class="rittengroep__naam">' + tekst(titel) + '</span>' +
+      '<span class="rittengroep__samen">' + samen(rs) + '</span></summary>' +
+      '<ol class="rittenlijst rittenlijst--binnen">' + binnen + '</ol></details></li>';
+  }
+  function maandNaam(r) { var m = maandFmt.format(new Date(r.start)); return m.charAt(0).toUpperCase() + m.slice(1); }
+  function toon(ritten) {
+    var nu = new Date(), dezeMaand = sleutelFmt.format(nu), ditJaar = jaarFmt.format(nu);
+    return groepeer(ritten, function (r) { return jaarFmt.format(new Date(r.start)); }).map(function (jaar) {
+      var maanden = groepeer(jaar.ritten, function (r) { return sleutelFmt.format(new Date(r.start)); });
+      var html = maanden.map(function (m) {
+        if (m.k === dezeMaand) return m.ritten.map(rij).join('');          // deze maand: gewoon in de lijst
+        return blok(maandNaam(m.ritten[0]), m.ritten, m.ritten.map(rij).join(''));
+      }).join('');
+      return jaar.k === ditJaar ? html : blok(jaar.k, jaar.ritten, html);
+    }).join('');
+  }
+
   fetch('archief/ritten.json', { cache: 'no-store' })
     .then(function (a) { if (a.status === 404) return []; if (!a.ok) throw new Error(a.status); return a.json(); })
     .then(function (ritten) {
+      ritten.sort(function (a, b) { return b.start - a.start; });
       lijst.innerHTML = ritten.length
-        ? ritten.map(rij).join('')
+        ? toon(ritten)
         : '<li class="rittenlijst__leeg">Nog geen ritten bewaard. Na de eerste rit verschijnt hij hier vanzelf.</li>';
     })
     .catch(function () {

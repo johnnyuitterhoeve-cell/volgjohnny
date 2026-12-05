@@ -620,3 +620,13 @@ html:not(.tca) #live[data-staat="stil"] .zweef-kop h1 { display: none; }
 /* Met TCA tijdens de rit: "TCA is onderweg." klein, op één regel onder de statusregel */
 html.tca #live[data-staat="live"] .zweef-kop h1,
 html.tca #live[data-staat="stil"] .zweef-kop h1 { font-size: 26px; line-height: 1.1; margin-top: 8px; white-space: nowrap; }
+/* Ritten per maand / jaar (uitklapbaar) */
+.rittengroep summary { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 16px 2px; cursor: pointer; list-style: none; }
+.rittengroep summary::-webkit-details-marker { display: none; }
+.rittengroep__naam { font: 700 24px/1.1 var(--kop); color: var(--zee); }
+.rittengroep__naam::before { content: "›"; display: inline-block; width: 18px; transition: transform .15s; }
+.rittengroep details[open] > summary .rittengroep__naam::before { transform: rotate(90deg); }
+.rittengroep__samen { font-size: 14px; color: var(--grijs); white-space: nowrap; }
+.rittenlijst--binnen { border-top: 1px solid #C9D3CF; margin-left: 12px; }
+.rittenlijst--binnen > li:last-child { border-bottom: 0; }
+@media (prefers-reduced-motion: reduce) { .rittengroep__naam::before { transition: none; } }
