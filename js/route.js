@@ -462,6 +462,9 @@
     el('lb-foto').src = f.bestand;
     el('lb-foto').alt = f.tekst;
     el('lb-meta').textContent = fotoMeta(f, route.dagen.length > 1);
+    if (window.VJFotoboek) VJFotoboek.weer(f).then(function (w) {      // weer van dat uur op die plek
+      if (w && fotos[lbIndex] === f) el('lb-meta').textContent = fotoMeta(f, route.dagen.length > 1) + ' · ' + w;
+    });
     el('lb-tekst').textContent = f.tekst;
     if (window.VJBewerk) VJBewerk.zetIn(el('lb-tekst').parentNode, f, function () {
       el('lb-tekst').textContent = f.tekst; el('lb-foto').alt = f.tekst; tekenFotos();

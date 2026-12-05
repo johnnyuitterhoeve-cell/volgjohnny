@@ -32,8 +32,9 @@ window.VJFotoboek = (function () {
   // Temperatuur op die plek en dat uur (Open-Meteo, achteraf); eenmaal per foto opgehaald
   var tempKlaar = {};
   function temperatuur(f) {
-    if (f._temp != null || f.lat == null || !f.ms) return Promise.resolve(f._temp);
-    var t = new Date(f.ms), dag = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam' }).format(t);
+    var ms = f.ms || Date.parse(f.tijd);
+    if (f._temp != null || f.lat == null || !ms) return Promise.resolve(f._temp);
+    var t = new Date(ms), dag = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam' }).format(t);
     var uur = +new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Amsterdam' }).format(t);
     var waar = 'latitude=' + f.lat.toFixed(2) + '&longitude=' + f.lng.toFixed(2) + '&hourly=temperature_2m,weather_code,is_day&timezone=Europe%2FAmsterdam&start_date=' + dag + '&end_date=' + dag;
     var sleutel = waar;
@@ -159,5 +160,8 @@ window.VJFotoboek = (function () {
       }
     };
   }
-  return { maak: maak };
+  // voor andere pagina's (reispagina): "☀️ 24°" of '' als het niet lukt
+  function weer(f) { return temperatuur(f).then(function () { return f._temp != null ? (f._lucht ? f._lucht + ' ' : '') + f._temp + '°' : ''; }); }
+
+  return { maak: maak, weer: weer };
 })();
