@@ -15,13 +15,13 @@
 <link rel="stylesheet" href="../css/site.css?v=46">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
-  .stuur { max-width: 640px; margin: 0 auto; padding: calc(18px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom)); }
-  .stuur__kop { display: flex; align-items: center; gap: 12px; margin-bottom: 18px; }
+  .stuur { max-width: 640px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top)) 16px calc(32px + env(safe-area-inset-bottom)); }
+  .stuur__kop { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
   .stuur__kop img { border-radius: 10px; }
   .stuur__kop h1 { margin: 0; font-family: var(--kop); font-size: 30px; line-height: 1; }
   .stuur__kop p { margin: 2px 0 0; color: var(--grijs); font-size: 14px; }
-  .kaartje { background: var(--wit); border-radius: 18px; padding: 16px; box-shadow: 0 4px 18px rgba(18,59,70,.08); margin-bottom: 14px; }
-  .kaartje h2 { font-family: var(--kop); font-size: 24px; margin: 0 0 6px; }
+  .kaartje { background: var(--wit); border-radius: 16px; padding: 14px; box-shadow: 0 4px 18px rgba(18,59,70,.08); margin-bottom: 10px; }
+  .kaartje h2 { font-family: var(--kop); font-size: 22px; margin: 0 0 6px; }
   .kaartje p { margin: 0 0 10px; color: var(--grijs); font-size: 15px; }
   .knop { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: 600 16px var(--tekst); border-radius: 999px; padding: 12px 20px; border: 2px solid var(--zee); background: var(--zee); color: var(--wit); cursor: pointer; text-decoration: none; }
   .knop--licht { background: var(--wit); color: var(--zee); }
@@ -78,10 +78,9 @@
 <body>
 <main class="stuur">
   <div class="stuur__kop">
-    <img src="icoon-192.png" alt="" width="48" height="48">
+    <img src="icoon-192.png" alt="" width="36" height="36">
     <div>
       <h1>Sturen</h1>
-      <p>Foto's en je route van vandaag naar volgjohnny.nl</p>
     </div>
   </div>
 
@@ -102,12 +101,11 @@
     <div class="kaartje">
       <h2>Ik ga fietsen</h2>
       <p class="livestatus" id="livestatus"><span class="livestatus__stip"></span><span id="livestatus-tekst">Even kijken of je live bent…</span></p>
-      <p>Deel de link naar je live rit, bijvoorbeeld in WhatsApp.</p>
       <button class="knop knop--groot" id="deel-link" type="button">Deel mijn live-link</button>
       <button class="routeknop" id="club" type="button" aria-pressed="false" style="margin-top: 12px;">
         <span>Ik rijd met de club (TCA)</span><small id="club-stand">uit</small>
       </button>
-      <p class="klein" id="club-antwoord" style="margin: 8px 0 0;">Staat hij aan en ben je live, dan staat "TCA is live" op tcarendskerke.nl. Geldt alleen vandaag.</p>
+      <p class="klein" id="club-antwoord" style="margin: 6px 0 0;">Geldt alleen vandaag.</p>
     </div>
     <div class="kaartje">
       <div id="lijst"></div>
@@ -115,11 +113,11 @@
         <label class="knop knop--licht" for="kies">Foto's, video's of route kiezen</label>
         <input id="kies" type="file" multiple hidden>
       </div>
-      <p class="klein" id="kies-tip" style="margin: 10px 0 0;">Tip: deel foto's, korte video's en routes (GPX, ook vanuit WhatsApp of Bestanden) → <strong>Volg Johnny</strong>. Een tekstje erbij wordt het onderschrift op de site. Video's: tot 40 MB (± 20 sec.), op de site max. 1 minuut.</p>
+      <p class="klein" id="kies-tip" style="margin: 10px 0 0;">Of deel ze vanuit je galerij → <strong>Volg Johnny</strong>.</p>
     </div>
     <button class="knop knop--groot" id="verstuur" type="button" hidden>Versturen</button>
     <p class="melding" id="stuur-fout" hidden></p>
-    <div class="kaartje" id="route-vak" style="margin-top: 14px;">
+    <div class="kaartje" id="route-vak" >
       <h2>Route vandaag</h2>
       <p id="route-nu">Even kijken…</p>
       <div class="rij">
@@ -129,19 +127,18 @@
       <div class="routes" id="route-lijst"></div>
       <p class="klein" id="route-antwoord" style="margin: 10px 0 0;" hidden></p>
     </div>
-    <div class="kaartje" id="reizen-vak" hidden style="margin-top: 14px;">
+    <div class="kaartje" id="reizen-vak" hidden >
       <h2>Je reizen</h2>
-      <p>Een rit over meerdere dagen wordt vanzelf een reis. Geef hem hier een eigen naam.</p>
       <div id="reizen-lijst"></div>
     </div>
-    <div class="kaartje" id="rondjes-vak" hidden style="margin-top: 14px;">
+    <div class="kaartje" id="rondjes-vak" hidden >
       <h2>Geleerde rondjes</h2>
-      <p>Deze rondjes reed je vaker. Geef er een naam aan en bewaar ze: dan worden het vaste routes en herkent de site ze vanzelf op die dagen.</p>
+      <p>Vaak gereden. Geef een naam, dan wordt het een vaste route.</p>
       <div id="rondjes-lijst"></div>
     </div>
-    <div class="kaartje" id="zonder-vak" hidden style="margin-top: 14px;">
+    <div class="kaartje" id="zonder-vak" hidden >
       <h2>Nog zonder plek op de kaart</h2>
-      <p>Bij deze reisfoto's zat geen GPS. Tik op een foto en daarna op de route, waar je hem maakte.</p>
+      <p>Tik op een foto, dan op de route.</p>
       <div class="zonder" id="zonder-lijst"></div>
     </div>
     <p class="klein" style="margin-top: 22px;">
