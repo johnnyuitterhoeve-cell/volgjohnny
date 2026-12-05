@@ -7144,18 +7144,7 @@
   }
  ],
  "eindThuis": true,
- "pauzes": [
-  {
-   "sessie": "5-168275-LYVULS",
-   "van": 1796479428069,
-   "tot": 1796479754505,
-   "min": 5,
-   "lat": 51.49421,
-   "lng": 3.82512,
-   "plaats": "'s-Heer Arendskerke",
-   "koffie": false
-  }
- ],
+ "pauzes": [],
  "start": 1796470776871,
  "eind": 1796479836134,
  "afstand": 76600,
