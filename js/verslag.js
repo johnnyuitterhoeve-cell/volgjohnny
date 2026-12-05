@@ -29,16 +29,39 @@ window.VJVerslag = (function () {
     return uit;
   }
 
-  function blok(v, label) {
+  function anker(sleutel) { return 'verslag-' + String(sleutel).replace(/[^\w-]/g, '-'); }
+
+  // deel = { url (volledig adres, met #anker), titel } → knop "Delen" (deelmenu van de telefoon, anders link kopiëren)
+  function blok(v, label, deel, sleutel) {
     var a = document.createElement('article');
     a.className = 'verslag';
+    if (sleutel) a.id = anker(sleutel);
     var alineas = String(v.tekst || '').split(/\n\s*\n|\n/).map(function (x) { return x.trim(); }).filter(Boolean);
     var wanneer = v.ms ? datumFmt.format(new Date(v.ms)).replace(/ om /, ', ') : '';
     a.innerHTML = (label ? '<p class="verslag__label">' + esc(label) + '</p>' : '') +
       (v.kop ? '<h2 class="verslag__kop">' + esc(v.kop) + '</h2>' : '') +
       alineas.map(function (p) { return '<p>' + esc(p) + '</p>'; }).join('') +
-      (wanneer ? '<p class="verslag__voet">Geschreven op ' + esc(wanneer) + '</p>' : '');
+      '<div class="verslag__onder">' + (wanneer ? '<p class="verslag__voet">Geschreven op ' + esc(wanneer) + '</p>' : '<span></span>') +
+      (deel ? '<button type="button" class="verslag__deel"><svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path fill="currentColor" d="M18 16.1c-.8 0-1.4.3-2 .8l-7.1-4.2c.1-.2.1-.5.1-.7s0-.5-.1-.7L16 7.2c.5.5 1.2.8 2 .8 1.7 0 3-1.3 3-3s-1.3-3-3-3-3 1.3-3 3c0 .2 0 .5.1.7L8 9.8C7.5 9.3 6.8 9 6 9c-1.7 0-3 1.3-3 3s1.3 3 3 3c.8 0 1.5-.3 2-.8l7.1 4.2c-.1.2-.1.4-.1.6 0 1.6 1.3 2.9 2.9 2.9s2.9-1.3 2.9-2.9-1.2-2.9-2.8-2.9Z"/></svg>Delen</button>' : '') +
+      '</div>';
+    if (deel) {
+      var k = a.querySelector('.verslag__deel');
+      k.addEventListener('click', function () {
+        var titel = v.kop || deel.titel || 'Verslag van Johnny';
+        if (navigator.share) { navigator.share({ title: titel, text: titel + ' – lees het verslag op volgjohnny.nl', url: deel.url }).catch(function () {}); return; }
+        var klaar = function () { k.lastChild.textContent = 'Link gekopieerd'; setTimeout(function () { k.lastChild.textContent = 'Delen'; }, 2500); };
+        if (navigator.clipboard) navigator.clipboard.writeText(deel.url).then(klaar, function () { prompt('Kopieer de link:', deel.url); });
+        else prompt('Kopieer de link:', deel.url);
+      });
+    }
     return a;
+  }
+  // na het tekenen: naar het verslag uit het adres (#verslag-…) scrollen, één keer
+  var gescrold = false;
+  function naarAnker() {
+    if (gescrold || !/^#verslag-/.test(location.hash)) return;
+    var e = document.getElementById(location.hash.slice(1));
+    if (e) { gescrold = true; setTimeout(function () { e.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 300); }
   }
 
   /* ---------- schrijfvak ---------- */
@@ -181,5 +204,60 @@ window.VJVerslag = (function () {
     return vak;
   }
 
-  return { laad: laad, blok: blok, knop: knop, schrijf: schrijf, dag: dag, dagenVan: dagenVan };
+  /* ---------- live-scherm: tijdens een reis het verslag van gisteren (of vandaag) kort in beeld ---------- */
+  function liveKaartje() {
+    var hud = document.getElementById('hud');
+    if (!hud) return;
+    var vandaag = dag(Date.now()), gisteren = dag(Date.now() - 864e5);
+    Promise.all([fetch('reizen/reizen.json', { cache: 'no-cache' }).then(function (a) { return a.ok ? a.json() : []; }).catch(function () { return []; }), laad()])
+      .then(function (x) {
+        var reizen = x[0] || [], alle = x[1] || {};
+        // reis die nog loopt: laatste dag gisteren of vandaag
+        var reis = reizen.filter(function (r) { return r.einde && r.einde >= gisteren && r.start && r.start <= vandaag; })
+          .sort(function (a, b) { return a.einde < b.einde ? 1 : -1; })[0];
+        if (!reis) return;
+        var d = alle[vandaag] && vandaag >= reis.start ? vandaag : alle[gisteren] && gisteren >= reis.start ? gisteren : null;
+        if (!d) return;
+        var v = alle[d], weg = 'vj-verslag-weg:' + d + ':' + (v.ms || 0);
+        try { if (localStorage.getItem(weg)) return; } catch (e) {}
+        var dagNr = Math.round((Date.parse(d + 'T12:00:00Z') - Date.parse(reis.start + 'T12:00:00Z')) / 864e5) + 1;
+        var k = document.createElement('div');
+        k.className = 'verslagje'; k.setAttribute('role', 'note');
+        var eerste = String(v.tekst || '').split(/(?<=[.!?])\s+|\n/)[0] || '';
+        k.innerHTML = '<a class="verslagje__link" draggable="false" href="route.html?reis=' + encodeURIComponent(reis.naam) + '#' + anker(d) + '">' +
+          '<span class="verslagje__wanneer">' + (d === vandaag ? 'Vandaag' : 'Gisteren') + ' · dag ' + dagNr + '</span>' +
+          '<strong>' + esc(v.kop || eerste) + '</strong>' +
+          (v.kop && eerste ? '<span class="verslagje__tekst">' + esc(eerste) + '</span>' : '') +
+          '<span class="verslagje__meer">Lees verder</span></a>' +
+          '<button type="button" class="verslagje__weg" aria-label="Wegvegen">✕</button>';
+        function sluit() {
+          try { localStorage.setItem(weg, '1'); } catch (e) {}
+          k.classList.add('verslagje--weg');
+          setTimeout(function () { k.remove(); }, 250);
+        }
+        k.querySelector('.verslagje__weg').addEventListener('click', function (e) { e.preventDefault(); sluit(); });
+        // opzij vegen
+        var x0 = null, dx = 0;
+        k.addEventListener('pointerdown', function (e) { if (e.target.closest('.verslagje__weg')) return; x0 = e.clientX; dx = 0; k.style.transition = 'none'; });
+        k.addEventListener('dragstart', function (e) { e.preventDefault(); });
+        k.addEventListener('pointermove', function (e) {
+          if (x0 == null) return;
+          dx = e.clientX - x0;
+          if (Math.abs(dx) > 6) { if (k.setPointerCapture && !k.hasPointerCapture(e.pointerId)) try { k.setPointerCapture(e.pointerId); } catch (x) {} k.style.transform = 'translateX(' + dx + 'px)'; k.style.opacity = String(Math.max(.2, 1 - Math.abs(dx) / 260)); }
+        });
+        function los() {
+          if (x0 == null) return;
+          x0 = null; k.style.transition = '';
+          if (Math.abs(dx) > 90) { k.style.transform = 'translateX(' + (dx > 0 ? 120 : -120) + '%)'; sluit(); }
+          else { k.style.transform = ''; k.style.opacity = ''; }
+        }
+        k.addEventListener('pointerup', los); k.addEventListener('pointercancel', los);
+        k.querySelector('.verslagje__link').addEventListener('click', function (e) { if (Math.abs(dx) > 6) e.preventDefault(); });
+        var greep = document.getElementById('hud-greep');
+        hud.insertBefore(k, greep ? greep.nextSibling : hud.firstChild);
+      });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', liveKaartje); else liveKaartje();
+
+  return { laad: laad, blok: blok, knop: knop, schrijf: schrijf, dag: dag, dagenVan: dagenVan, anker: anker, naarAnker: naarAnker };
 })();

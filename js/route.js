@@ -423,8 +423,9 @@
       kop.innerHTML = (route.dagen.length > 1 ? 'Dag ' + (di + 1) + ' <span>' : '<span>') + datum.charAt(0).toUpperCase() + datum.slice(1) +
         (eenFoto ? '<span class="dagboek__tijd"> · ' + uurFmt.format(new Date(vandaag[0].f.tijd)) + '</span>' : '') + '</span>';
       boek.appendChild(kop);
-      if (verslag) boek.appendChild(VJVerslag.blok(verslag, d.titel && wanneer ? d.titel : ''));
-      if (eigen) VJVerslag.knop(boek, { sleutel: sleutel, verslag: verslag, pagina: 'route.html?reis=' + encodeURIComponent(reis),
+      if (verslag) boek.appendChild(VJVerslag.blok(verslag, d.titel && wanneer ? d.titel : '',
+        { url: 'https://volgjohnny.nl/route.html?reis=' + encodeURIComponent(reis) + '#' + VJVerslag.anker(sleutel), titel: (route.titel || 'Reis') + ', dag ' + (di + 1) }, sleutel));
+      if (eigen) VJVerslag.knop(boek, { sleutel: sleutel, verslag: verslag, pagina: 'route.html?reis=' + encodeURIComponent(reis) + '#' + VJVerslag.anker(sleutel),
         titel: (route.titel || 'Reis') + ' · dag ' + (di + 1) }, function (nieuw) { if (nieuw) verslagen[sleutel] = nieuw; else delete verslagen[sleutel]; tekenDagboek(); });
       if (!vandaag.length) return;
       var lijst = document.createElement('ol'); lijst.className = 'dagboek';
@@ -443,6 +444,7 @@
       boek.appendChild(lijst);
     });
     el('onderweg').hidden = !boek.children.length;
+    if (window.VJVerslag) VJVerslag.naarAnker();
     el('onderweg').setAttribute('aria-label', reis ? 'Dagboek' : "Foto's onderweg");
   }
   function toonFotoOpKaart(i) {

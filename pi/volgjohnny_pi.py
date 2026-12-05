@@ -1977,7 +1977,7 @@ def verwerk_inbox(inst):
                         else:
                             ntfy_stuur(inst, f"app:{stam}", 'Verslag opgeslagen. Over een paar minuten staat het op de site.')
                             pagina = str(meta.get('pagina') or '')
-                            if not was and re.fullmatch(r'(rit|route)\.html\?[\w=%&.-]{1,120}', pagina):   # alleen bij een nieuw verslag
+                            if not was and re.fullmatch(r'(rit|route)\.html\?[\w=%&.-]{1,120}(#[\w-]{1,80})?', pagina):   # alleen bij een nieuw verslag
                                 n = volgers_melding(inst, 'Johnny schreef een verslag \u270d\ufe0f',
                                                     verslag['kop'] or (verslag['tekst'][:90] + ('…' if len(verslag['tekst']) > 90 else '')),
                                                     'https://volgjohnny.nl/' + pagina)

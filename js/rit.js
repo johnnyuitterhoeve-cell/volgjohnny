@@ -104,19 +104,20 @@
         dagen.forEach(function (d, i) {
           var v = alle[d];
           var label = dagen.length > 1 ? 'Dag ' + (i + 1) + ' · ' + lang.format(new Date(d + 'T12:00:00')) : '';
-          if (v) vak.appendChild(VJVerslag.blok(v, label));
+          if (v) vak.appendChild(VJVerslag.blok(v, label, { url: 'https://volgjohnny.nl/rit.html?id=' + encodeURIComponent(r.id) + '#' + VJVerslag.anker(d),
+            titel: ritTitel(r) || 'Rit van ' + lang.format(new Date(d + 'T12:00:00')) }, d));
           VJVerslag.knop(vak, {
             sleutel: d, verslag: v,
             titel: (ritTitel(r) || 'Rit') + ' · ' + lang.format(new Date(d + 'T12:00:00')),
-            pagina: 'rit.html?id=' + encodeURIComponent(r.id)
+            pagina: 'rit.html?id=' + encodeURIComponent(r.id) + '#' + VJVerslag.anker(d)
           }, function (nieuw) { if (nieuw) alle[d] = nieuw; else delete alle[d]; teken(); });
         });
       }
-      teken();
+      teken(); VJVerslag.naarAnker();
       if (auto && window.VJBewerk && VJBewerk.actief()) {          // vanuit het camera-menu: meteen het schrijfvak (vandaag, anders de laatste dag)
         var d = dagen.indexOf(VJVerslag.dag(Date.now())) >= 0 ? VJVerslag.dag(Date.now()) : dagen[dagen.length - 1];
         VJVerslag.schrijf({ sleutel: d, verslag: alle[d], titel: (ritTitel(r) || 'Rit') + ' · ' + lang.format(new Date(d + 'T12:00:00')),
-          pagina: 'rit.html?id=' + encodeURIComponent(r.id) }, function (nieuw) { if (nieuw) alle[d] = nieuw; else delete alle[d]; teken(); });
+          pagina: 'rit.html?id=' + encodeURIComponent(r.id) + '#' + VJVerslag.anker(d) }, function (nieuw) { if (nieuw) alle[d] = nieuw; else delete alle[d]; teken(); });
       }
     });
   }

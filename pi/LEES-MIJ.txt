@@ -213,3 +213,7 @@ ntfy-app
 - De Pi bewaart het in archief/verslagen.json (één verslag per dag) en zet het online.
 - Bij een NIEUW verslag krijgen volgers met meldingen aan een seintje (aanpassen geeft geen nieuwe melding).
 - Hiervoor moet de installer één keer opnieuw draaien.
+- Bij elk verslag staat een knop "Delen": de link gaat meteen naar dat verslag.
+- Tijdens een reis staat op het live-scherm een kaartje met het verslag van gisteren (of vandaag). Wegvegen of ✕;
+  het komt niet terug tot er een nieuw verslag is.
+- Na deze update opnieuw de installer draaien (de link in de melding gaat nu naar het verslag zelf).
