@@ -93,6 +93,8 @@
     var vak = document.createElement('div');
     vak.className = 'verslagen';
     el('kop-tekst').parentNode.appendChild(vak);
+    var deel = el('kop-tekst').parentNode.querySelector('.bewerk--deel');   // "Delen op Instagram" onderaan
+    if (deel) el('kop-tekst').parentNode.appendChild(deel);
     var dagen = VJVerslag.dagenVan(r.start, r.eind);
     var lang = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'Europe/Amsterdam' });
     var auto = /[?&]verslag=1/.test(location.search);
