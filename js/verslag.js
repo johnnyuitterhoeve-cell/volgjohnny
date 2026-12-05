@@ -52,6 +52,7 @@ window.VJVerslag = (function () {
       '<h2>Verslag</h2><p class="schrijf__waar">' + esc(o.titel || '') + '</p>' +
       '<input class="schrijf__kop" maxlength="100" placeholder="Kopje (mag leeg)">' +
       '<textarea class="schrijf__tekst" maxlength="8000" placeholder="Vertel maar…"></textarea>' +
+      (Spraak ? '<p class="schrijf__tip">Tip: zeg "komma", "vraagteken" of "nieuwe alinea". Bij een pauze komt er vanzelf een punt.</p>' : '') +
       (Spraak ? '<button type="button" class="schrijf__mic"><i aria-hidden="true"></i><span>Inspreken</span></button>'
               : '<p class="schrijf__tip">Inspreken: tik in het tekstvak op de microfoon van je toetsenbord.</p>') +
       '<div class="schrijf__rij"><button type="button" class="knop knop--licht" data-sluit>Annuleren</button>' +
@@ -73,7 +74,23 @@ window.VJVerslag = (function () {
       mic.classList.toggle('schrijf__mic--aan', aan);
       mic.querySelector('span').textContent = aan ? 'Luistert… tik om te stoppen' : 'Inspreken';
     }
-    function plak(a, b) { return a && b ? a.replace(/\s+$/, '') + (/[.!?]$/.test(a.trim()) ? ' ' : ' ') + b : (a || '') + (b || ''); }
+    function plak(a, b) {
+      if (!a || !b) return (a || '') + (b || '');
+      if (/\n$/.test(a) || /^[.,!?\n]/.test(b)) return a.replace(/[ \t]+$/, '') + b;
+      return a.replace(/\s+$/, '') + ' ' + b;
+    }
+    // Leestekens: de spraakherkenning geeft er geen. Zeg "punt", "komma", "vraagteken", "uitroepteken" of
+    // "nieuwe alinea"; bij een pauze zonder leesteken komt er vanzelf een punt.
+    function leestekens(z) {
+      z = ' ' + z + ' ';
+      z = z.replace(/\s+(nieuwe alinea|nieuwe regel|volgende alinea)\s+/gi, '\n\n')
+           .replace(/\s+vraagteken\s+/gi, '? ').replace(/\s+uitroepteken\s+/gi, '! ')
+           .replace(/\s+komma\s+/gi, ', ').replace(/\s+punt\s+/gi, '. ')
+           .replace(/^\s+|[ \t]+$/g, '').replace(/ +\n/g, '\n').replace(/([^.,!?\n])\n\n/g, '$1.\n\n');
+      z = z.replace(/([.!?]\s+|\n)([a-zà-ÿ])/g, function (m, a, b) { return a + b.toUpperCase(); });
+      if (z && !/[.,!?\n]$/.test(z)) z += '.';
+      return z;
+    }
     function start() {
       herk = new Spraak();
       herk.lang = 'nl-NL'; herk.continuous = true; herk.interimResults = true;
@@ -83,7 +100,7 @@ window.VJVerslag = (function () {
         for (var i = e.resultIndex; i < e.results.length; i++) {
           if (e.results[i].isFinal) zeker += e.results[i][0].transcript; else bijna += e.results[i][0].transcript;
         }
-        if (zeker) { basis = plak(basis, hoofdletter(zeker.trim(), basis)); gewijzigd = true; }
+        if (zeker.trim()) { basis = plak(basis, hoofdletter(leestekens(zeker.trim()), basis)); gewijzigd = true; }
         tekst.value = plak(basis, bijna.trim());
         tekst.scrollTop = tekst.scrollHeight;
       };
@@ -98,7 +115,7 @@ window.VJVerslag = (function () {
       try { herk.start(); zetMic(true); toon(''); } catch (x) { toon('Inspreken lukt niet op dit toestel.'); }
     }
     function hoofdletter(z, ervoor) {
-      return !ervoor.trim() || /[.!?]\s*$/.test(ervoor) ? z.charAt(0).toUpperCase() + z.slice(1) : z;
+      return !ervoor.trim() || /[.!?\n]\s*$/.test(ervoor) ? z.charAt(0).toUpperCase() + z.slice(1) : z;
     }
     function stop() { zetMic(false); if (herk) try { herk.stop(); } catch (x) {} }
     if (mic) mic.addEventListener('click', function () { if (luistert) stop(); else start(); });
