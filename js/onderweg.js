@@ -147,20 +147,36 @@
     for (; st.n < monsters.length; st.n++) {
       var m = monsters[st.n], best = -1;
       if (m.la >= k.kader[0] && m.la <= k.kader[2] && m.ln >= k.kader[1] && m.ln <= k.kader[3]) {
-        var ondergrens = st.km == null ? -1 : st.km - 500;
-        for (var i = 0; i < k.la.length; i++) {
-          if (k.km[i] < ondergrens) continue;
-          var y = (k.la[i] - m.la) * 111320, x = (k.ln[i] - m.ln) * f;
-          if (x * x + y * y < gr2) { best = i; break; }     // eerste (laagste km) vooruit langs de route
+        // Eerste keer: het vroegste stuk van de route binnen 300 m (de start), daarin het dichtstbijzijnde punt.
+        // Daarna: het punt met de laagste 'afstand tot de route + verschil met wat Johnny sinds de vorige keer
+        // reed', en nooit meer dan 150 m terug. Zo gaat het goed bij een stuk dat twee keer in de route zit,
+        // bij rondjes én bij heen-en-terug over dezelfde weg (ook vlak bij het keerpunt).
+        if (st.km == null) {
+          for (var i = 0; i < k.la.length; i++) {
+            var y = (k.la[i] - m.la) * 111320, x = (k.ln[i] - m.ln) * f;
+            if (x * x + y * y < gr2) { best = i; break; }
+          }
+          if (best >= 0) {
+            var dmin = Infinity, b0 = best;
+            for (var q = b0; q < k.la.length && k.km[q] - k.km[b0] < BINNEN * 2; q++) {
+              var yy = (k.la[q] - m.la) * 111320, xx = (k.ln[q] - m.ln) * f, dd = xx * xx + yy * yy;
+              if (dd < dmin) { dmin = dd; best = q; }
+            }
+          }
+        } else {
+          var verwacht = st.km + Math.max(0, m.d - (st.laatst == null ? m.d : st.laatst));
+          var ondergrens = st.km - 150, bestScore = Infinity;
+          for (var i2 = 0; i2 < k.la.length; i2++) {
+            if (k.km[i2] < ondergrens) continue;
+            var y2 = (k.la[i2] - m.la) * 111320, x2 = (k.ln[i2] - m.ln) * f, d2 = x2 * x2 + y2 * y2;
+            if (d2 >= gr2) continue;
+            var score = Math.sqrt(d2) + Math.abs(k.km[i2] - verwacht);
+            if (score < bestScore) { bestScore = score; best = i2; }
+          }
         }
       }
       if (best >= 0) {
-        // binnen dit stuk het echt dichtstbijzijnde punt pakken
-        var j = best, dmin = Infinity;
-        for (var q = best; q < k.la.length && k.km[q] - k.km[best] < BINNEN * 2; q++) {
-          var yy = (k.la[q] - m.la) * 111320, xx = (k.ln[q] - m.ln) * f, dd = xx * xx + yy * yy;
-          if (dd < dmin) { dmin = dd; j = q; }
-        }
+        var j = best;                                      // al het dichtstbijzijnde punt van het gekozen stuk
         if (st.laatst != null && m.d - st.laatst <= STAP * 3) st.op += m.d - (monsters[st.n - 1] ? monsters[st.n - 1].d : m.d);
         st.km = k.km[j]; st.idx = j; st.laatst = m.d; st.naast = 0;
       } else if (st.laatst != null) {
