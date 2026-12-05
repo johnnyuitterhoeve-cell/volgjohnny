@@ -149,7 +149,7 @@ async function kijkOfJohnnyVertrekt(env) {
     if (vid === m[1] && Math.abs(Number(vbegon) - begon) < 15 * 60000) return 'al gemeld';
   }
   await env.VJ.put('laatsteRit', sessie);
-  if (!vorige || Date.now() - begon > VERS_MIN * 60000) return 'oude rit, niet gemeld';   // eerste keer of te laat
+  if (Date.now() - begon > VERS_MIN * 60000) return 'oude rit, niet gemeld';   // te laat (rit liep al langer)
   const wie = await metDeClub() ? 'TCA' : 'Johnny';   // knop "Ik rijd met de club (TCA)" staat vandaag aan
   const tijd = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' }).format(new Date(begon || Date.now()));
   await env.VJ.put('laatste', JSON.stringify({ titel: `${wie} is vertrokken 🚴`, tekst: `Sinds ${tijd} onderweg. Tik om ${wie === 'TCA' ? 'de club' : 'hem'} live te volgen.`, url: SITE + '/', tijd: Date.now() }));
