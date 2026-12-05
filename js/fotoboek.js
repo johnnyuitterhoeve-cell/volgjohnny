@@ -13,8 +13,20 @@ window.VJFotoboek = (function () {
     if (f.video) d.push('video ' + duur(f));
     if (f.km) d.push('km ' + komma(f.km));
     if (f.hoogte != null && f.hoogte >= 10) d.push(f.hoogte + ' m hoog');   // in Zeeland zegt "0 m" niks
-    if (f._temp != null) d.push(f._temp + '°');
+    if (f._temp != null) d.push((f._lucht ? f._lucht + ' ' : '') + f._temp + '°');
     return d.join(' · ');
+  }
+
+  function lucht(code, dag) {                          // WMO-weercode → icoontje
+    if (code == null) return '';
+    if (code <= 1) return dag ? '☀️' : '🌙';
+    if (code === 2) return '⛅';
+    if (code === 3) return '☁️';
+    if (code === 45 || code === 48) return '🌫️';
+    if ((code >= 71 && code <= 77) || code === 85 || code === 86) return '❄️';
+    if (code >= 95) return '⛈️';
+    if (code >= 51) return '🌧️';
+    return '☁️';
   }
 
   // Temperatuur op die plek en dat uur (Open-Meteo, achteraf); eenmaal per foto opgehaald
@@ -23,18 +35,18 @@ window.VJFotoboek = (function () {
     if (f._temp != null || f.lat == null || !f.ms) return Promise.resolve(f._temp);
     var t = new Date(f.ms), dag = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Amsterdam' }).format(t);
     var uur = +new Intl.DateTimeFormat('en-GB', { hour: 'numeric', hourCycle: 'h23', timeZone: 'Europe/Amsterdam' }).format(t);
-    var waar = 'latitude=' + f.lat.toFixed(2) + '&longitude=' + f.lng.toFixed(2) + '&hourly=temperature_2m&timezone=Europe%2FAmsterdam&start_date=' + dag + '&end_date=' + dag;
+    var waar = 'latitude=' + f.lat.toFixed(2) + '&longitude=' + f.lng.toFixed(2) + '&hourly=temperature_2m,weather_code,is_day&timezone=Europe%2FAmsterdam&start_date=' + dag + '&end_date=' + dag;
     var sleutel = waar;
     function haal(basis) {
       return fetch(basis + waar).then(function (a) { return a.ok ? a.json() : null; }).then(function (j) {
-        var v = j && j.hourly && j.hourly.temperature_2m && j.hourly.temperature_2m[uur];
-        return v == null ? null : Math.round(v);
+        var h = j && j.hourly, v = h && h.temperature_2m && h.temperature_2m[uur];
+        return v == null ? null : { t: Math.round(v), lucht: lucht(h.weather_code && h.weather_code[uur], !h.is_day || h.is_day[uur] !== 0) };
       }).catch(function () { return null; });
     }
     if (!tempKlaar[sleutel]) tempKlaar[sleutel] = haal('https://api.open-meteo.com/v1/forecast?').then(function (v) {
       return v != null ? v : haal('https://archive-api.open-meteo.com/v1/archive?');
     });
-    return tempKlaar[sleutel].then(function (v) { if (v != null) f._temp = v; return v; });
+    return tempKlaar[sleutel].then(function (v) { if (v) { f._temp = v.t; f._lucht = v.lucht; } return v; });
   }
 
   // Eén lichtbak per pagina
