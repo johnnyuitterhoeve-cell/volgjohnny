@@ -662,3 +662,15 @@ html.tca .rit__label--verslag { background: var(--route); }
 .schrijf__melding { margin: 10px 0 0; font-size: 15px; color: var(--zee); }
 .schrijf button:disabled, .schrijf input:disabled, .schrijf textarea:disabled { opacity: .6; }
 .schrijf [data-bewaar] { background: var(--zee); color: var(--wit); }
+/* Ritpagina (Johnny): titel / Instagram / verslag als één rij knoppen */
+.kop--rit > .bewerk { display: inline-block; margin: 10px 6px 0 0; vertical-align: top; }
+.kop--rit .verslagen { display: contents; }
+.kop--rit .verslagen > .bewerk--verslag { display: inline-block; margin: 10px 6px 0 0; }
+.kop--rit .verslagen > .verslag + .bewerk--verslag { display: block; }
+.kop--rit .verslagen > .verslag:first-child { margin-top: 18px; }
+.kop--rit > .status { display: block; margin-bottom: 2px; }
+/* ...netjes onder elkaar, allemaal even breed */
+.kop--rit > .bewerk, .kop--rit .verslagen > .bewerk--verslag { display: block; margin: 8px 0 0; }
+.kop--rit > .status + .bewerk { margin-top: 14px; }
+.kop--rit > .bewerk .bewerk__knop, .kop--rit .verslagen > .bewerk--verslag .bewerk__knop { width: 230px; text-align: left; padding: 10px 16px; }
+.kop--rit .verslagen > .verslag + .bewerk--verslag { margin-top: 8px; }
