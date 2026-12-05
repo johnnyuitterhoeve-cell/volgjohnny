@@ -7129,7 +7129,7 @@
   ]
  },
  "histN": {
-  "5-168275-LYVULS": 1794
+  "5-168275-LYVULS": 1803
  },
  "dagen": [
   {
@@ -7137,10 +7137,10 @@
    "van": 0,
    "tot": 1780,
    "start": 1796470776871,
-   "eind": 1796479790533,
+   "eind": 1796479836134,
    "thuisBegin": true,
    "thuisEind": true,
-   "km": 76.5
+   "km": 76.6
   }
  ],
  "eindThuis": true,
@@ -7157,10 +7157,10 @@
   }
  ],
  "start": 1796470776871,
- "eind": 1796479790533,
- "afstand": 76500,
- "rijtijd": 8520,
- "duur": 9000,
+ "eind": 1796479836134,
+ "afstand": 76600,
+ "rijtijd": 8580,
+ "duur": 9060,
  "max": 41.8,
  "sessies": [
   "5-168275-LYVULS"
