@@ -13,6 +13,19 @@
    "lng": 3.8414,
    "hoogte": -1,
    "tekst": "TGV"
+  },
+  {
+   "bestand": "fotos/sessies/5-168275-LYVULS/002-132545.jpg",
+   "klein": "fotos/sessies/5-168275-LYVULS/002-132545-klein.jpg",
+   "b": 2000,
+   "h": 901,
+   "tijd": "2026-12-05T13:25",
+   "ms": 1796473545000,
+   "km": 21.5,
+   "lat": 51.39788,
+   "lng": 3.88047,
+   "hoogte": 0,
+   "tekst": "Aardig ploegje"
   }
  ]
 }
