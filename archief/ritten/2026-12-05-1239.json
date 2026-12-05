@@ -11311,5 +11311,19 @@
     0
    ]
   ]
- }
+ },
+ "routes": [
+  {
+   "naam": "2026-11-29-tgv-kort",
+   "titel": "TGV kort",
+   "dag": null,
+   "pct": 97
+  },
+  {
+   "naam": "2026-11-29-tgv-lang",
+   "titel": "TGV lang",
+   "dag": null,
+   "pct": 85
+  }
+ ]
 }
