@@ -249,7 +249,7 @@
         if (!r || rit) return; // inmiddels toch een rit bezig
         var sessies = r.sessies || Object.keys(r.segmenten);
         var seg = r.segmenten[sessies[sessies.length - 1]] || [];
-        if (seg.length) toonLaatstePlek(VJPrivacy.laatsteZichtbaar(seg), r.eind, r.eindThuis !== false && (r.eindThuis || VJPrivacy.vlakbij(VJPrivacy.laatsteZichtbaar(seg))));
+        if (seg.length) toonLaatstePlek(VJPrivacy.laatsteZichtbaar(seg), r.eind, r.eindThuis || VJPrivacy.vlakbij(VJPrivacy.laatsteZichtbaar(seg)));   // vlak bij huis gestopt = thuis (nooit de plaatsnaam tonen)
       })
       .catch(function () {});
   }

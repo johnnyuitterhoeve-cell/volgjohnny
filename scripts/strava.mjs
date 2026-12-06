@@ -35,6 +35,12 @@ function binnenZone(p) {
   const y = (p[0] - PRIVACY.lat) * 111320;
   return Math.hypot(x, y) < PRIVACY.straal;
 }
+// gestopt binnen ±1,5 km van huis = thuis: de site toont dan nooit "rust uit in <plaats>"
+function vlakbijHuis(p) {
+  if (!PRIVACY || !p) return false;
+  const x = (p[1] - PRIVACY.lng) * 111320 * Math.cos((p[0] + PRIVACY.lat) * Math.PI / 360), y = (p[0] - PRIVACY.lat) * 111320;
+  return Math.hypot(x, y) < PRIVACY.straal + 1500;
+}
 function meter(a, b) {
   const x = (b[1] - a[1]) * 111320 * Math.cos((a[0] + b[0]) * Math.PI / 360), y = (b[0] - a[0]) * 111320;
   return Math.hypot(x, y);
@@ -113,7 +119,7 @@ function verwerk(a) {
   return {
     soort, sessie, start, eind, afstand: Math.round(afstand / 100) * 100, rijtijd: Math.round(rijtijd), duur: Math.round((eind - start) / 1000),
     max: +max.toFixed(1), titel: naam && !STANDAARD.test(naam) ? naam : null, seg,
-    eindThuis: binnenZone(pts[pts.length - 1]), beginThuis: binnenZone(pts[0]),
+    eindThuis: vlakbijHuis(pts[pts.length - 1]), beginThuis: vlakbijHuis(pts[0]),
     profiel: prof.length > 1 ? { op: Math.round(op), hoogste: Math.max(...h), laagste: Math.min(...h), punten: prof } : null
   };
 }
