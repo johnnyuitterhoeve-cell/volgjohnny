@@ -911,11 +911,16 @@ def dag_van(ms):
 
 
 def rit_punten(repo, sessie, rit=None):
-    """Bryton-punten van een sessie; lukt dat niet (oude rit), dan de punten uit het archief zonder tijd."""
+    """Bryton-punten van een sessie; lukt dat niet (oude rit), dan de punten uit het archief zonder tijd.
+    Strava-activiteiten (sessie 'strava-…') hebben geen Bryton-historie: meteen het archief."""
     try:
+        if str(sessie).startswith('strava-'):
+            raise LookupError('geen Bryton')
         pts = historie(sessie)
         if pts:
             return pts, True
+    except LookupError:
+        pass
     except Exception as e:
         log(f"Bryton-historie {sessie} lukt niet: {e}")
     if rit:
@@ -965,6 +970,8 @@ def zoek_plek(repo, ms, verzonden=None, gps=None, met_tijd=True):
         if met_tijden and dag not in (dag_van(pts[0]['timestamp']), dag_van(pts[-1]['timestamp'])):
             continue
         zelfde_dag.append((sessie, pts, met_tijden))
+        if met_tijd and not met_tijden and rit and rit.get('bron') == 'strava' and rit.get('start', 0) <= ms <= rit.get('eind', 0) + FOTO_NA:
+            return sessie, op_gps(pts) if gps else None                                         # 1 (Strava: tijd uit het archief)
         if met_tijd and met_tijden and pts[0]['timestamp'] <= ms <= pts[-1]['timestamp'] + FOTO_NA:
             return sessie, op_gps(pts, min(pts, key=lambda p: abs(p['timestamp'] - ms)))       # 1
     if gps:

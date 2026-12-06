@@ -1,7 +1,8 @@
 // Strava-activiteiten (loopjes en fietsritten, ook niet-live) in het archief zetten.
 //
 // Gebruik:  node scripts/strava.mjs <bestand.json>
-// Het bestand is een lijst [{ id, type: 'Run'|'Ride'|…, naam, punten: [[lat, lng, hoogte, ms], …] }],
+// Het bestand is een lijst [{ id, type: 'Run'|'Ride'|…, naam, punten: [[lat, lng, hoogte, ms], …] }] (of compact met d, zie
+// scripts/strava-browser.js),
 // gemaakt uit de GPX-export van Johnny's eigen Strava-activiteiten.
 //
 // - Ritten die al via de Bryton (live) in het archief staan, worden overgeslagen (zelfde tijd).
@@ -121,6 +122,9 @@ async function main() {
   const bron = process.argv[2];
   if (!bron) { console.error('Gebruik: node scripts/strava.mjs <bestand.json>'); process.exit(1); }
   const lijst = JSON.parse(await readFile(bron, 'utf8'));
+  for (const a of lijst) if (a.d && !a.punten) {               // compact formaat van scripts/strava-browser.js
+    let q = [0, 0, 0, 0]; a.punten = a.d.map(v => { q = q.map((x, i) => x + v[i]); return [q[0] / 1e5, q[1] / 1e5, q[2] / 10, q[3] * 1000]; });
+  }
   await mkdir(RIT_MAP, { recursive: true });
   const index = await leesJson(INDEX, []);
   let nieuw = 0, overgeslagen = 0;
@@ -129,7 +133,7 @@ async function main() {
     const r = verwerk(a);
     if (!r) { console.log(`${a.id}: te weinig punten`); continue; }
     // al live via de Bryton? (overlappende tijd)
-    const dubbel = index.find(x => !x.bron && x.start < r.eind - 5 * 60000 && x.eind > r.start + 5 * 60000);
+    const dubbel = index.find(x => x.start < r.eind - 5 * 60000 && x.eind > r.start + 5 * 60000);
     if (dubbel) { console.log(`${a.id} (${a.naam}) staat al live in het archief als ${dubbel.id}`); overgeslagen++; continue; }
     let id = ritNaam(r.start);
     while (index.some(x => x.id === id)) id += 'b';

@@ -223,3 +223,8 @@ ntfy-app
 - Het Google-script ziet die mail: op de site staat 2 uur lang "Johnny loopt hard" (zonder kaart: Garmin geeft de
   plek niet vrij) en volgers krijgen "Johnny is gaan hardlopen".
 - Nieuwe versie van het Google-script nodig (Code.gs plakken en opnieuw implementeren).
+
+6 december - Archief met Strava
+- Het tabblad Ritten heet nu Archief (keuze Alles / Fietsen / Hardlopen).
+- Ritten en loopjes van Strava (ook niet-live) komen er elke maandagavond bij, als de pc aanstaat met de Claude-app.
+- Foto's van een loopje: gewoon sturen; de Pi koppelt ze op tijd (en GPS) aan het loopje. Installer opnieuw draaien.
