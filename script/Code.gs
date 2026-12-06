@@ -18,7 +18,7 @@ var MAX_UUR = 12;
 // dus zo lang kun je een rit pauzeren en later verder rijden.
 var ZOEK_DAGEN = 14;
 // Hardlopen (Garmin LiveTrack): hoe lang na de start-mail de site "Johnny loopt hard" toont (in uren).
-var LOOP_UUR = 2;
+var LOOP_UUR = 4;
 // ========================
 
 function doGet(e) {

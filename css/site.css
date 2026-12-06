@@ -312,7 +312,7 @@ a { color: inherit; }
 .menu--pil a[aria-current="page"] { background: var(--zee); color: var(--wit); }
 .menu--pil a:hover { background: var(--slik); color: var(--zee); }
 .menu--pil a[aria-current="page"]:hover { background: var(--zee); color: var(--wit); }
-.zweef-kop { position: absolute; z-index: 450; left: 28px; top: 84px; max-width: min(620px, calc(100% - 320px)); pointer-events: none; }
+.zweef-kop { position: absolute; z-index: 450; left: 16px; top: 84px; max-width: min(620px, calc(100% - 320px)); pointer-events: none; }
 .zweef-kop h1 { margin: 10px 0 0; font-size: clamp(40px, 7vw, 92px); line-height: .92; text-shadow: 0 0 22px #E3EAE5, 0 0 8px #E3EAE5, 0 0 2px #E3EAE5; }
 .status--pil { display: inline-flex; background: var(--wit); padding: 5px 12px; border-radius: 999px; box-shadow: 0 2px 10px rgba(18,59,70,.16); font-size: 14px; }
 .weer-chip { position: absolute; z-index: 450; right: 16px; top: 84px; background: var(--zee); color: var(--wit); border-radius: 18px; padding: 12px 16px; display: flex; flex-direction: column; gap: 6px; font-family: var(--kop); font-weight: 600; font-size: 26px; line-height: 1; box-shadow: 0 6px 24px rgba(18,59,70,.3); }
