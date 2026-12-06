@@ -217,3 +217,9 @@ ntfy-app
 - Tijdens een reis staat op het live-scherm een kaartje met het verslag van gisteren (of vandaag). Wegvegen of ✕;
   het komt niet terug tot er een nieuw verslag is.
 - Na deze update opnieuw de installer draaien (de link in de melding gaat nu naar het verslag zelf).
+
+6 december - Hardlopen (Garmin, proef)
+- Start LiveTrack in de Garmin Connect-app; de mail van Garmin gaat naar hetzelfde Gmail-adres als de Bryton-mails.
+- Het Google-script ziet die mail: op de site staat 2 uur lang "Johnny loopt hard" (zonder kaart: Garmin geeft de
+  plek niet vrij) en volgers krijgen "Johnny is gaan hardlopen".
+- Nieuwe versie van het Google-script nodig (Code.gs plakken en opnieuw implementeren).

@@ -268,7 +268,12 @@
     VJDeel.open(r);
   });
 
+  var loopBegon = 0, LOOP_MS = 2 * 3600e3;
   function zet(staat, kop, regel) {
+    if (staat === 'rust' && loopBegon && Date.now() - loopBegon < LOOP_MS) {   // geen fietsrit, wel hardlopen
+      staat = 'loop'; kop = 'Johnny loopt hard.';
+      regel = 'Sinds ' + uurFmt.format(new Date(loopBegon)) + ' aan het hardlopen 🏃';
+    }
     laatsteZet = [staat, kop, regel];
     if (deelKnop) deelKnop.hidden = !(EIGEN && window.VJDeel && (staat === 'live' || staat === 'stil'));
     if (window.VJClub && (staat === 'live' || staat === 'stil')) kop = VJClub.naam(kop);   // met de club: "TCA is onderweg."
@@ -413,6 +418,7 @@
   // 1. Script: welke rit (en, als reserve, de hele route)
   function laadRit() {
     return haalJson(SCRIPT_URL + (rechtstreeks ? '' : '&punten=1')).then(function (r) {
+      loopBegon = r && r.loop && r.loop.begon ? +r.loop.begon : 0;      // hardlopen (Garmin): alleen de begintijd
       if (!r || !r.actief || !r.nu) { toonGeenRit(); return; }
       var nieuw = ritUitLink(r.link);
       var opnieuw = (r.punten && r.punten.length && punten.length && punten[0] &&                       // zelfde link, nieuwe rit:

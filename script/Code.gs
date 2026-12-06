@@ -17,6 +17,8 @@ var MAX_UUR = 12;
 // Hoe ver terug (in dagen) naar een Bryton-mail gezocht wordt. Een hervatte rit stuurt geen nieuwe mail,
 // dus zo lang kun je een rit pauzeren en later verder rijden.
 var ZOEK_DAGEN = 14;
+// Hardlopen (Garmin LiveTrack): hoe lang na de start-mail de site "Johnny loopt hard" toont (in uren).
+var LOOP_UUR = 2;
 // ========================
 
 function doGet(e) {
@@ -65,6 +67,9 @@ function haalRit(metPunten) {
       uit = { actief: true, id: ritId, nu: nu, punten: punten, link: 'https://www.brytonsport.com/live-track/#/?id=' + ritId };
     }
   }
+  // Hardlopen: alleen de begintijd uit de Garmin-mail (geen plek; Garmin geeft die niet vrij)
+  var loop = zoekLoop_();
+  if (loop) uit.loop = loop;
   var tekst = JSON.stringify(uit);
   try { cache.put(sleutel, tekst, 20); } catch (e) {} // 20 sec bewaren, scheelt verzoeken bij veel bezoekers
   return tekst;
@@ -94,6 +99,25 @@ function zoekRitId_() {
     }
   }
   return null;
+}
+
+/** Nieuwste Garmin LiveTrack-mail ("Johnny heeft een activiteit gestart") van de laatste LOOP_UUR → { begon: ms }. */
+function zoekLoop_() {
+  var cache = CacheService.getScriptCache(), bewaard = cache.get('loop');
+  if (bewaard) return bewaard === '-' ? null : JSON.parse(bewaard);
+  var uit = zoekLoopInMail_();
+  try { cache.put('loop', uit ? JSON.stringify(uit) : '-', 60); } catch (e) {}
+  return uit;
+}
+function zoekLoopInMail_() {
+  var threads = GmailApp.search('from:garmin.com "livetrack.garmin.com" newer_than:1d', 0, 3);
+  var nieuwste = null;
+  for (var i = 0; i < threads.length; i++) {
+    var d = threads[i].getLastMessageDate();
+    if (!nieuwste || d > nieuwste) nieuwste = d;
+  }
+  if (!nieuwste || Date.now() - nieuwste.getTime() > LOOP_UUR * 3600000) return null;
+  return { begon: nieuwste.getTime() };
 }
 
 /** De mail-link loopt via een doorstuurdienst; volg die tot de Bryton-link (en onthoud het resultaat). */

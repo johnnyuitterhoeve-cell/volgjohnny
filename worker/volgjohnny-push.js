@@ -133,12 +133,29 @@ async function deelTekst(wie) {
 }
 
 // ---------------------------------------------------------------- elke minuut: nieuwe rit?
+// Hardlopen (Garmin): het script geeft alleen de begintijd door (uit de LiveTrack-mail), geen plek.
+async function kijkOfJohnnyLoopt(env, r) {
+  const begon = r.loop && Number(r.loop.begon);
+  if (!begon) return 'geen loop';
+  const vorige = Number(await env.VJ.get('laatsteLoop') || 0);
+  if (Math.abs(vorige - begon) < 60000) return 'loop al gemeld';
+  await env.VJ.put('laatsteLoop', String(begon));
+  if (Date.now() - begon > VERS_MIN * 60000) return 'oude loop, niet gemeld';
+  const tijd = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' }).format(new Date(begon));
+  const volger = { titel: 'Johnny is gaan hardlopen 🏃', tekst: `Sinds ${tijd} aan het lopen.`, url: SITE + '/' };
+  const eigen = { titel: 'Je loop is gemeld 🏃', tekst: 'Je volgers kregen een seintje dat je bent gaan hardlopen.', url: SITE + '/' };
+  const subs = await alleAanmeldingen(env);
+  const uit = await Promise.allSettled(subs.map(s => stuurNaar(env, s, s.eigenaar ? eigen : volger)));
+  return `loop gemeld aan ${subs.length} (${uit.filter(u => u.status === 'fulfilled' && u.value < 300).length} gelukt)`;
+}
+
 async function kijkOfJohnnyVertrekt(env) {
   const a = await fetch(SCRIPT_URL, { redirect: 'follow', headers: { 'User-Agent': 'volgjohnny-push' } });
   if (!a.ok) return 'script ' + a.status;
   const r = await a.json();
+  const loop = await kijkOfJohnnyLoopt(env, r);
   const m = /[?&]id=([\w-]+)/.exec(r.link || '');
-  if (!r.actief || !m) return 'geen rit';
+  if (!r.actief || !m) return 'geen rit; ' + loop;
   const nu = r.nu || {};
   const begon = (nu.timestamp || 0) - ((nu.triptime || nu.ridetime || 0) * 1000);
   // Bryton gebruikt één Live Track-link soms de hele dag: rit = link + begintijd

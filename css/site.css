@@ -715,3 +715,7 @@ html.tca .rit__label--verslag { background: var(--route); }
 .tabs .menu--pil a.menu__bel { padding-left: 14px; padding-right: 14px; }
 .tabs .menu--pil a.menu__bel, .menu a.menu__bel { display: flex; align-items: center; justify-content: center; }
 .tabs .menu--pil a.menu__bel { flex: 0 0 58px; padding-left: 0; padding-right: 0; }
+/* Hardlopen (Garmin): groene stip zoals live, geen kaartspoor */
+.status[data-staat="loop"] { color: var(--dijk); }
+.status[data-staat="loop"] .status__stip { background: var(--dijk); }
+.status[data-staat="loop"] .status__stip::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--dijk); animation: puls 2s ease-out infinite; }
