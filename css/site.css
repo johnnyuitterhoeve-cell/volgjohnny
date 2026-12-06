@@ -719,3 +719,6 @@ html.tca .rit__label--verslag { background: var(--route); }
 .status[data-staat="loop"] { color: var(--dijk); }
 .status[data-staat="loop"] .status__stip { background: var(--dijk); }
 .status[data-staat="loop"] .status__stip::after { content: ""; position: absolute; inset: -5px; border-radius: 50%; border: 2px solid var(--dijk); animation: puls 2s ease-out infinite; }
+/* Hardlopen: knop naar de LiveTrack-pagina van Garmin */
+.loop-knop { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; font: 600 16px var(--tekst); color: var(--wit); background: var(--zee); border-radius: 999px; padding: 11px 18px; text-decoration: none; box-shadow: 0 4px 14px rgba(18,59,70,.25); }
+.loop-knop[hidden] { display: none; }

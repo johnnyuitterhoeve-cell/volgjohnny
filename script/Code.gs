@@ -110,14 +110,38 @@ function zoekLoop_() {
   return uit;
 }
 function zoekLoopInMail_() {
-  var threads = GmailApp.search('from:garmin.com "livetrack.garmin.com" newer_than:1d', 0, 3);
-  var nieuwste = null;
+  var threads = GmailApp.search('from:garmin.com LiveTrack newer_than:1d', 0, 3);
+  var nieuwste = null, bericht = null;
   for (var i = 0; i < threads.length; i++) {
-    var d = threads[i].getLastMessageDate();
-    if (!nieuwste || d > nieuwste) nieuwste = d;
+    var berichten = threads[i].getMessages(), b = berichten[berichten.length - 1];
+    if (!nieuwste || b.getDate() > nieuwste) { nieuwste = b.getDate(); bericht = b; }
   }
   if (!nieuwste || Date.now() - nieuwste.getTime() > LOOP_UUR * 3600000) return null;
-  return { begon: nieuwste.getTime() };
+  // de link naar de LiveTrack-pagina van Garmin (rechtstreeks in de mail, of achter de knop)
+  var html = bericht.getBody().replace(/&amp;/g, '&');
+  var link = (html.match(/https:\/\/livetrack\.garmin\.com\/session\/[\w-]+\/token\/\w+/) || [])[0] || null;
+  if (!link) {                                    // knop "Activiteit weergeven in LiveTrack": doorsturen volgen
+    var hrefs = html.match(/href=["']https?:\/\/[^"']+["']/gi) || [];
+    for (var k = 0, geprobeerd = 0; k < hrefs.length && !link && geprobeerd < 4; k++) {
+      var u = hrefs[k].slice(6, -1);
+      if (/afmelden|unsubscribe|privacy|contact|maps\.google/i.test(u)) continue;
+      geprobeerd++;
+      try { link = volgNaarGarmin_(u); } catch (e) {}
+    }
+  }
+  return { begon: nieuwste.getTime(), link: link };
+}
+
+/** Knop in de Garmin-mail → doorsturen volgen tot de LiveTrack-link. */
+function volgNaarGarmin_(url) {
+  for (var stap = 0; stap < 5 && url; stap++) {
+    var m = url.match(/https:\/\/livetrack\.garmin\.com\/session\/[\w-]+\/token\/\w+/);
+    if (m) return m[0];
+    var antwoord = UrlFetchApp.fetch(url, { followRedirects: false, muteHttpExceptions: true });
+    var kop = antwoord.getHeaders();
+    url = kop['Location'] || kop['location'] || null;
+  }
+  return null;
 }
 
 /** De mail-link loopt via een doorstuurdienst; volg die tot de Bryton-link (en onthoud het resultaat). */
