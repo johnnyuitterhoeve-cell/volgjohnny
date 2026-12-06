@@ -728,3 +728,6 @@ html.tca .rit__label--verslag { background: var(--route); }
 .soortkeuze button[aria-pressed="true"] { background: var(--zee); color: var(--wit); }
 .rit__soort { margin-right: 6px; }
 .rit--loop .rit__vorm path { stroke: #2f8f5b; }
+/* Kop als Johnny niet rijdt ("Johnny rijdt nu niet.", "Johnny is gaan hardlopen."): kleiner */
+.zweef-kop h1 { font-size: clamp(30px, 4.6vw, 60px); line-height: 1; }
+@media (max-width: 760px) { .zweef-kop h1 { font-size: 32px; } }
