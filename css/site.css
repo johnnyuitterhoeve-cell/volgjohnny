@@ -693,9 +693,9 @@ html.tca .rit__label--verslag { background: var(--route); }
 /* Telefoon: tabbalk past altijd, ook met "Meldingen ontvangen?" */
 @media (max-width: 420px) {
   .tabs .menu--pil { gap: 0; }
-  .tabs .menu--pil a { font-size: 14px; padding: 8px 5px; min-width: 0; }
+  .tabs .menu--pil a { padding-left: 12px; padding-right: 12px; min-width: 0; }
 }
-@media (max-width: 370px) { .tabs .menu--pil a { font-size: 12.5px; padding: 8px 3px; } }
+@media (max-width: 370px) { .tabs .menu--pil a { padding-left: 8px; padding-right: 8px; } }
 /* Telefoon: drie cijfers naast elkaar lopen niet in elkaar over */
 @media (max-width: 420px) {
   .computer dl { gap: 14px 10px; }
@@ -709,3 +709,9 @@ html.tca .rit__label--verslag { background: var(--route); }
 .kop--rit > .bewerk--deel { order: 2; }
 .kop--rit .verslagen > .verslag { order: 3; align-self: stretch; margin-top: 18px; }
 .kop--rit .verslagen > .verslag + .bewerk--verslag { margin-top: 8px; }
+/* Tabblad meldingen als belletje */
+.menu__bel { display: inline-flex; align-items: center; justify-content: center; }
+.menu__bel .bel { display: block; }
+.tabs .menu--pil a.menu__bel { padding-left: 14px; padding-right: 14px; }
+.tabs .menu--pil a.menu__bel, .menu a.menu__bel { display: flex; align-items: center; justify-content: center; }
+.tabs .menu--pil a.menu__bel { flex: 0 0 58px; padding-left: 0; padding-right: 0; }
