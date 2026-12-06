@@ -124,7 +124,7 @@
     knop.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path fill="currentColor" d="M9 3 7.2 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.2L15 3H9Zm3 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Zm0 2a3 3 0 1 0 0 6 3 3 0 0 0 0-6Z"/></svg>';
     var menu = document.createElement('div');
     menu.className = 'stuurmenu'; menu.id = 'stuurmenu'; menu.hidden = true;
-    menu.innerHTML = '<a href="stuur/">Foto, video of route sturen</a><button type="button" data-verslag>Verslag van vandaag</button><button type="button" data-deel>Delen op Instagram</button>';
+    menu.innerHTML = '<a href="stuur/">Foto, video of route sturen</a><button type="button" data-verslag>Verslag van vandaag</button><button type="button" data-deel>Delen op Instagram</button><button type="button" data-loopklaar hidden>🏁 Klaar met lopen</button>';
     document.body.appendChild(knop); document.body.appendChild(menu);
     var deel = menu.querySelector('[data-deel]');
     function sluit() { menu.hidden = true; knop.setAttribute('aria-expanded', 'false'); }
@@ -132,6 +132,7 @@
       e.stopPropagation();
       var live = document.getElementById('deel-live');
       deel.textContent = live && !live.hidden ? 'Delen op Instagram (nu live)' : 'Laatste rit delen op Instagram';
+      menu.querySelector('[data-loopklaar]').hidden = !(window.VJLoop && VJLoop.bezig());
       menu.hidden = !menu.hidden; knop.setAttribute('aria-expanded', String(!menu.hidden));
     });
     deel.addEventListener('click', function () {
@@ -147,6 +148,15 @@
       fetch('archief/ritten.json', { cache: 'no-cache' }).then(function (a) { return a.json(); }).then(function (l) {
         if (l && l[0]) location.href = 'rit.html?id=' + encodeURIComponent(l[0].id) + '&verslag=1';
       }).catch(function () {});
+    });
+    menu.querySelector('[data-loopklaar]').addEventListener('click', function () {   // hardlopen: melding van de site halen
+      sluit();
+      if (!window.VJLoop) return;
+      var begon = VJLoop.begon();
+      VJLoop.klaar();                                    // meteen weg op dit toestel
+      fetch('https://volgjohnny-push.johnnyuitterhoeve.workers.dev/loop-klaar', { method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + sleutel() }, body: JSON.stringify({ begon: begon }) })
+        .catch(function () {});
     });
     document.addEventListener('click', function (e) { if (!menu.hidden && !menu.contains(e.target)) sluit(); });
     document.addEventListener('keydown', function (e) { if (e.key === 'Escape') sluit(); });

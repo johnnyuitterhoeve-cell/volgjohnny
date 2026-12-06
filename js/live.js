@@ -268,13 +268,21 @@
     VJDeel.open(r);
   });
 
-  var loopBegon = 0, loopLink = '', LOOP_MS = 2 * 3600e3;
+  var loopBegon = 0, loopLink = '', loopKlaar = 0, LOOP_MS = 4 * 3600e3;
+  // Klaar met lopen (tik van Johnny in het camera-menu) staat bij de meldingen-worker
+  function kijkLoopKlaar() {
+    if (!loopBegon) return;
+    fetch('https://volgjohnny-push.johnnyuitterhoeve.workers.dev/loop', { cache: 'no-store' }).then(function (a) { return a.json(); })
+      .then(function (j) { var k = +j.klaar || 0; if (k !== loopKlaar) { loopKlaar = k; if (laatsteZet) zet.apply(null, laatsteZet); } }).catch(function () {});
+  }
+  window.VJLoop = { bezig: function () { return !!loopBegon && loopKlaar !== loopBegon && Date.now() - loopBegon < LOOP_MS; },
+    begon: function () { return loopBegon; }, klaar: function () { loopKlaar = loopBegon; if (laatsteZet) zet.apply(null, laatsteZet); } };
   function zet(staat, kop, regel) {
-    if (staat === 'rust' && loopBegon && Date.now() - loopBegon < LOOP_MS) {   // geen fietsrit, wel hardlopen
-      staat = 'loop'; kop = 'Johnny loopt hard.';
-      regel = 'Sinds ' + uurFmt.format(new Date(loopBegon)) + ' aan het hardlopen 🏃';
+    laatsteZet = [staat, kop, regel];                 // origineel bewaren (zonder hardloop-tekst), voor opnieuw tekenen
+    if (staat === 'rust' && loopBegon && loopKlaar !== loopBegon && Date.now() - loopBegon < LOOP_MS) {   // geen fietsrit, wel hardlopen
+      staat = 'loop'; kop = 'Johnny is gaan hardlopen.';     // Garmin meldt alleen de start: daarom "is gaan", niet "loopt"
+      regel = 'Om ' + uurFmt.format(new Date(loopBegon)) + ' vertrokken 🏃';
     }
-    laatsteZet = [staat, kop, regel];
     var ll = el('loop-link');
     if (ll) { ll.hidden = !(staat === 'loop' && loopLink); if (loopLink) ll.href = loopLink; }
     if (deelKnop) deelKnop.hidden = !(EIGEN && window.VJDeel && (staat === 'live' || staat === 'stil'));
@@ -421,6 +429,7 @@
   function laadRit() {
     return haalJson(SCRIPT_URL + (rechtstreeks ? '' : '&punten=1')).then(function (r) {
       loopBegon = r && r.loop && r.loop.begon ? +r.loop.begon : 0;      // hardlopen (Garmin): begintijd + LiveTrack-link
+      if (loopBegon) kijkLoopKlaar();
       loopLink = r && r.loop && /^https:\/\/livetrack\.garmin\.com\//.test(r.loop.link || '') ? r.loop.link : '';
       if (!r || !r.actief || !r.nu) { toonGeenRit(); return; }
       var nieuw = ritUitLink(r.link);

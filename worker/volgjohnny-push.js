@@ -201,6 +201,7 @@ export default {
         for (const h of Object.keys(diensten)) antwoorden[h] = await env.VJ.get('antwoord:' + h, 'json');
         return json(req, { aangemeld: subs.length, eigen: subs.filter(s => s.eigenaar).length, diensten, antwoorden, laatsteRit: await env.VJ.get('laatsteRit') });
       }
+      if (pad === '/loop') return json(req, { klaar: Number(await env.VJ.get('loopKlaar') || 0) });   // hardlopen: "klaar"-tik van Johnny
       if (req.method !== 'POST') return json(req, { fout: 'onbekend adres' }, 404);
       const body = await req.json();
       if (pad === '/voor-johnny') {
@@ -210,6 +211,11 @@ export default {
         const eigen = (await alleAanmeldingen(env)).filter(s => s.eigenaar);
         const uit = await Promise.allSettled(eigen.map(s => stuurNaar(env, s, bericht)));
         return json(req, { ok: true, toestellen: eigen.length, gelukt: uit.filter(u => u.status === 'fulfilled' && u.value < 300).length });
+      }
+      if (pad === '/loop-klaar') {                  // Johnny tikt "Klaar met lopen" (begintijd van die loop)
+        if (!(await isJohnny(env, req))) return json(req, { fout: 'geen toegang' }, 403);
+        await env.VJ.put('loopKlaar', String(Number(body.begon) || Date.now()));
+        return json(req, { ok: true });
       }
       if (pad === '/voor-volgers') {                // bijv. "Johnny schreef een verslag": alle volgers, niet Johnny's eigen toestellen
         if (!(await isJohnny(env, req))) return json(req, { fout: 'geen toegang' }, 403);
