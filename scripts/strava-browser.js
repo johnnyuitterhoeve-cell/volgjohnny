@@ -7,7 +7,8 @@
 // Zo past een week aan activiteiten in een paar tientallen kB. scripts/strava.mjs leest dit in.
 //
 // Doorsturen (zonder bestanden): vjStravaDoor(await vjStrava([...])) zet de gegevens in window.name; navigeer daarna
-// in hetzelfde tabblad naar https://volgjohnny.nl/ en voer daar uit: await VJBewerk.stravaDoor()
+// in hetzelfde tabblad naar https://volgjohnny.nl/ MET location.href = ... in de JavaScript-tool (niet met de navigatie-
+// knop van de browser-tool: dan kan window.name leeg raken) en voer daar uit: await VJBewerk.stravaDoor()
 // → de site stuurt ze met Johnny's sleutel naar zijn inbox; de Pi zet ze in het archief (scripts/strava.mjs).
 
 function vjStravaLijst() {
