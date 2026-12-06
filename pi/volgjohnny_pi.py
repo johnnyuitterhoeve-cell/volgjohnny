@@ -1972,6 +1972,32 @@ def verwerk_inbox(inst):
                         ntfy_stuur(inst, f"app:{stam}", f"Titel opgeslagen: {titel}." if titel else 'Eigen titel weggehaald; de datum staat er weer.')
                     except ValueError as e:
                         ntfy_stuur(inst, f"app:{stam}", f"Titel niet opgeslagen: {e}.", tags='warning')
+                elif meta.get('actie') == 'strava':
+                    # Strava-activiteiten (uit de ingebouwde browser, compact formaat) → archief via scripts/strava.mjs
+                    repo = Path(os.path.expanduser(inst['repo']))
+                    lijst = meta.get('activiteiten')
+                    if not isinstance(lijst, list):
+                        ntfy_stuur(inst, f"app:{stam}", 'Strava: geen activiteiten ontvangen.', tags='warning')
+                    else:
+                        bron = Path('/tmp') / f"strava-{stam}.json"
+                        bron.write_text(json.dumps(lijst), encoding='utf-8')
+                        try:
+                            with slot:
+                                git(repo, 'pull', '--rebase', '--autostash', controleer=False)
+                                uit = subprocess.run(['node', 'scripts/strava.mjs', str(bron)], cwd=repo, capture_output=True, text=True, timeout=300)
+                                if uit.returncode != 0:
+                                    raise RuntimeError((uit.stderr or uit.stdout)[-300:])
+                                m = re.search(r'Klaar: (\d+) nieuw', uit.stdout)
+                                n = int(m.group(1)) if m else 0
+                                if n:
+                                    bewaar_en_push(repo, ['archief'], f"Archief: {n} Strava-activiteit(en)")
+                            log(f"strava: {n} nieuw")
+                            ntfy_stuur(inst, f"app:{stam}", f"Strava: {n} nieuwe activiteit(en) in het archief." if n else 'Strava: niets nieuws.')
+                        except Exception as e:
+                            log(f"strava lukt niet: {e}")
+                            ntfy_stuur(inst, f"app:{stam}", 'Strava: verwerken lukte niet.', tags='warning')
+                        finally:
+                            bron.unlink(missing_ok=True)
                 elif meta.get('actie') == 'verslag':
                     repo = Path(os.path.expanduser(inst['repo']))
                     try:

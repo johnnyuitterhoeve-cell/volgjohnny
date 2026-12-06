@@ -37,6 +37,12 @@ if ! command -v ffmpeg >/dev/null || ! command -v ffprobe >/dev/null; then
   sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
 fi
 
+# ---- Node.js voor Strava-activiteiten in het archief (scripts/strava.mjs)
+if ! command -v node >/dev/null; then
+  echo ">> Node.js installeren (voor Strava-ritten en -loopjes)…"
+  sudo apt-get update -qq && sudo apt-get install -y -qq nodejs
+fi
+
 # ---- gedeelde map voor Windows: \\RASPBERRY\Volg Johnny (alleen thuisnetwerk)
 mkdir -p ~/VolgJohnny/Gepland ~/VolgJohnny/Gereden ~/VolgJohnny/Vast "$HOME/VolgJohnny/Foto's"
 if ! command -v smbd >/dev/null; then

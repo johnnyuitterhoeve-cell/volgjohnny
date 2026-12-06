@@ -215,5 +215,17 @@
       }, function () { throw new Error('Geen verbinding.'); });
   }
 
-  window.VJBewerk = { zetIn: zetIn, titelKnop: titelKnop, actie: actie, actief: function () { return !!sleutel(); } };
+  // Strava-activiteiten die de ingebouwde browser via window.name meebracht (zie scripts/strava-browser.js) → Pi
+  function stravaDoor() {
+    var n = window.name || '';
+    if (n.indexOf('vjstrava:') !== 0) return Promise.resolve({ ok: false, tekst: 'Geen Strava-gegevens meegekregen.' });
+    window.name = '';
+    if (!sleutel()) return Promise.resolve({ ok: false, tekst: 'Geen sleutel op dit toestel: vul hem één keer in op volgjohnny.nl/stuur/.' });
+    var lijst; try { lijst = JSON.parse(n.slice(9)); } catch (e) { return Promise.resolve({ ok: false, tekst: 'Strava-gegevens onleesbaar.' }); }
+    if (!lijst.length) return Promise.resolve({ ok: true, tekst: 'Strava: niets nieuws.' });
+    return actie({ actie: 'strava', activiteiten: lijst }).then(function (a) { return a || { ok: false, tekst: 'De Pi antwoordt niet (nog niet).' }; },
+      function (e) { return { ok: false, tekst: e.message }; });
+  }
+
+  window.VJBewerk = { zetIn: zetIn, titelKnop: titelKnop, actie: actie, stravaDoor: stravaDoor, actief: function () { return !!sleutel(); } };
 })();
