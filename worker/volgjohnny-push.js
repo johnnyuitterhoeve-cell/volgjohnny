@@ -143,7 +143,8 @@ async function kijkOfJohnnyLoopt(env, r) {
   if (Date.now() - begon > VERS_MIN * 60000) return 'oude loop, niet gemeld';
   const tijd = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' }).format(new Date(begon));
   const volger = { titel: 'Johnny is gaan hardlopen 🏃', tekst: `Sinds ${tijd} aan het lopen.`, url: SITE + '/' };
-  const eigen = { titel: 'Je loop is gemeld 🏃', tekst: 'Je volgers kregen een seintje dat je bent gaan hardlopen.', url: SITE + '/' };
+  const eigen = { titel: 'Je loop is gemeld 🏃', tekst: 'Je volgers kregen een seintje. Tik om het ook in WhatsApp te delen.',
+                  url: 'https://wa.me/?text=' + encodeURIComponent('Ik ga hardlopen! 🏃 Volg me live: ' + SITE + '/') };
   const subs = await alleAanmeldingen(env);
   const uit = await Promise.allSettled(subs.map(s => stuurNaar(env, s, s.eigenaar ? eigen : volger)));
   return `loop gemeld aan ${subs.length} (${uit.filter(u => u.status === 'fulfilled' && u.value < 300).length} gelukt)`;
@@ -190,6 +191,7 @@ export default {
         const l = await env.VJ.get('laatste', 'json');
         const sub = new URL(req.url).searchParams.get('sub');
         const eigen = sub ? await env.VJ.get('bericht:' + (await sleutelVan(sub)).slice(4), 'json') : null;
+        if (sub) await env.VJ.put('opgehaald:' + (await sleutelVan(sub)).slice(4, 16), JSON.stringify({ tijd: new Date().toISOString(), eigen: !!eigen }), { expirationTtl: 7 * 86400 });
         const nieuwste = eigen && (!l || eigen.tijd > l.tijd) ? eigen : l;
         return json(req, nieuwste || { titel: 'Volg Johnny', tekst: 'Tik om de live kaart te openen.', url: SITE + '/' });
       }
@@ -199,7 +201,9 @@ export default {
         for (const s of subs) { const h = new URL(s.endpoint).host; diensten[h] = (diensten[h] || 0) + 1; }
         const antwoorden = {};
         for (const h of Object.keys(diensten)) antwoorden[h] = await env.VJ.get('antwoord:' + h, 'json');
-        return json(req, { aangemeld: subs.length, eigen: subs.filter(s => s.eigenaar).length, diensten, antwoorden, laatsteRit: await env.VJ.get('laatsteRit') });
+        const opgehaald = [];                        // controle: wanneer haalde elk toestel zijn laatste melding op (geen adressen)
+        for (const s of subs) { const o = await env.VJ.get('opgehaald:' + (await sleutelVan(s.endpoint)).slice(4, 16), 'json'); opgehaald.push({ dienst: new URL(s.endpoint).host.split('.')[0], eigen: !!s.eigenaar, opgehaald: o && o.tijd }); }
+        return json(req, { aangemeld: subs.length, eigen: subs.filter(s => s.eigenaar).length, diensten, antwoorden, opgehaald, laatsteRit: await env.VJ.get('laatsteRit'), laatsteLoop: await env.VJ.get('laatsteLoop') });
       }
       if (pad === '/loop') return json(req, { klaar: Number(await env.VJ.get('loopKlaar') || 0) });   // hardlopen: "klaar"-tik van Johnny
       if (req.method !== 'POST') return json(req, { fout: 'onbekend adres' }, 404);

@@ -269,16 +269,21 @@
   }
 
   // ---------------------------------------------------------------- ben ik live? (zelfde bron als de site)
+  var lopen = null;
   var LIVE_URL = 'https://script.google.com/macros/s/AKfycbzcBnyV376SO_-_Hg8-GMpIrOOg2_t5mL4VVxR1YcaxaGQETP3gK6xpf7CbVyvtMF0M/exec?format=json';
   function kijkLive() {
     fetch(LIVE_URL, { cache: 'no-store' }).then(function (r) { return r.json(); }).then(function (r) {
       var nu = r && r.actief && r.nu;
       var geleden = nu ? (Date.now() - nu.timestamp) / 60000 : Infinity;
       var live = geleden <= 10;
-      $('livestatus').className = 'livestatus' + (live ? ' livestatus--live' : '');
+      // hardlopen (Garmin LiveTrack): alleen als er geen fietsrit live is
+      lopen = !live && r && r.loop && r.loop.begon && Date.now() - r.loop.begon < 4 * 3600e3 ? r.loop : null;
+      $('ik-ga').textContent = lopen ? 'Ik ga hardlopen' : 'Ik ga fietsen';
+      $('livestatus').className = 'livestatus' + (live || lopen ? ' livestatus--live' : '');
       $('livestatus-tekst').textContent = live
         ? 'Je bent live: ' + (nu.distance / 1000).toFixed(1).replace('.', ',') + ' km' + (geleden >= 2 ? ', laatst gezien ' + Math.round(geleden) + ' min geleden' : '') + '.'
-        : 'Nog niet live. Start je rit op de Bryton; binnen een minuut staat hier dat je live bent.';
+        : lopen ? 'Je loop staat op de site (gestart om ' + new Date(lopen.begon).toLocaleTimeString('nl-NL', { hour: '2-digit', minute: '2-digit' }) + ').'
+        : 'Nog niet live. Start je rit op de Bryton (of LiveTrack op je Garmin); binnen een minuut staat hier dat je live bent.';
     }).catch(function () {
       $('livestatus').className = 'livestatus';
       $('livestatus-tekst').textContent = 'Kan nu niet zien of je live bent (geen verbinding).';
@@ -292,6 +297,12 @@
   var vandaagActief = null;
   $('deel-link').addEventListener('click', function () {
     var route = vandaagActief && vandaagActief.modus === 'route' ? routes.filter(function (r) { return r.naam === vandaagActief.route; })[0] : null;
+    if (lopen) {                                       // hardlopen: link naar de site (daar staat de knop naar Garmin)
+      var t = 'Ik ga hardlopen! 🏃 Volg me live:';
+      if (navigator.share) navigator.share({ title: 'Volg Johnny', text: t, url: 'https://volgjohnny.nl/' }).catch(function () {});
+      else window.open('https://wa.me/?text=' + encodeURIComponent(t + ' https://volgjohnny.nl/'), '_blank');
+      return;
+    }
     var tekst = 'Ik ga fietsen! Volg me live op de kaart:' +
       (route ? ' vandaag ' + route.titel + (vandaagActief.dag ? ' (dag ' + vandaagActief.dag + ')' : ' (' + Math.round(route.km) + ' km)') + '.' : '');
     var url = 'https://volgjohnny.nl/';
