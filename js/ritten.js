@@ -26,12 +26,13 @@
     if (jaarFmt.format(start) !== jaarFmt.format(new Date())) datum += ' ' + jaarFmt.format(start);
     var gem = r.rijtijd > 0 ? komma((r.afstand / 1000) / (r.rijtijd / 3600)) + ' km/u gem.' : '';
     var nieuw = Date.now() - r.eind < 10 * 60 * 1000;
-    var delen = [(ritTitel(r) ? datum + ', vertrek ' : 'Vertrek ') + tijdFmt.format(start), tijd(r.rijtijd) + ' rijtijd'];
+    var lopen = r.soort === 'lopen';
+    var delen = [(ritTitel(r) ? datum + ', vertrek ' : 'Vertrek ') + tijdFmt.format(start), tijd(r.rijtijd) + (lopen ? ' looptijd' : ' rijtijd')];
     if (gem) delen.push(gem);
     if (r.sessies && r.sessies.length > 1) delen.push('in ' + r.sessies.length + ' delen gereden');
-    return '<li><a class="rit' + (r.club ? ' rit--tca' : '') + '" href="rit.html?id=' + encodeURIComponent(r.id) + '">' +
+    return '<li><a class="rit' + (r.club ? ' rit--tca' : '') + (lopen ? ' rit--loop' : '') + '" href="rit.html?id=' + encodeURIComponent(r.id) + '">' +
       '<svg class="rit__vorm" viewBox="0 0 100 100" aria-hidden="true"><path d="' + tekst(r.vorm || '') + '"/></svg>' +
-      '<span><span class="rit__datum">' + tekst(ritTitel(r) || datum) + (nieuw ? '<span class="rit__label">Nu bezig</span>' : '') +
+      '<span><span class="rit__datum">' + (lopen ? '<span class="rit__soort" aria-label="Hardlopen">🏃</span>' : '') + tekst(ritTitel(r) || datum) + (nieuw ? '<span class="rit__label">Nu bezig</span>' : '') +
         (r.club ? '<span class="rit__label rit__label--tca">Met TCA</span>' : '') +
         (heeftVerslag(r) ? '<span class="rit__label rit__label--verslag">Verslag</span>' : '') + '</span>' +
       '<span class="rit__meer">' + tekst(delen.join(', ')) + '</span></span>' +
@@ -44,7 +45,10 @@
   var sleutelFmt = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', timeZone: 'Europe/Amsterdam' });
   function samen(rs) {
     var km = rs.reduce(function (t, r) { return t + (r.afstand || 0); }, 0) / 1000;
-    return rs.length + (rs.length === 1 ? ' rit' : ' ritten') + ' · ' + Math.round(km).toLocaleString('nl-NL') + ' km';
+    var l = rs.filter(function (r) { return r.soort === 'lopen'; }).length, f = rs.length - l;
+    var wat = soort === 'lopen' ? l + (l === 1 ? ' loop' : ' loopjes') : soort === 'fietsen' || !l ? f + (f === 1 ? ' rit' : ' ritten')
+      : (f ? f + (f === 1 ? ' rit' : ' ritten') + ', ' : '') + l + (l === 1 ? ' loop' : ' loopjes');
+    return wat + ' · ' + Math.round(km).toLocaleString('nl-NL') + ' km';
   }
   function groepeer(ritten, sleutel) {         // behoudt de volgorde (nieuwste eerst)
     var g = [], laatst = null;
@@ -73,6 +77,22 @@
     }).join('');
   }
 
+  // keuze Alles / Fietsen / Hardlopen (onthouden op dit toestel)
+  var alle = [], soort = '';
+  try { soort = localStorage.getItem('vj-archief-soort') || ''; } catch (e) {}
+  var knoppen = [].slice.call(document.querySelectorAll('.soortkeuze [data-soort]'));
+  function zetKnoppen() { knoppen.forEach(function (k) { k.setAttribute('aria-pressed', String(k.dataset.soort === soort)); }); }
+  knoppen.forEach(function (k) { k.addEventListener('click', function () {
+    soort = k.dataset.soort; try { localStorage.setItem('vj-archief-soort', soort); } catch (e) {}
+    zetKnoppen(); teken();
+  }); });
+  zetKnoppen();
+  function teken() {
+    var rs = alle.filter(function (r) { return !soort || (r.soort || 'fietsen') === soort; });
+    lijst.innerHTML = rs.length ? toon(rs)
+      : '<li class="rittenlijst__leeg">' + (alle.length ? (soort === 'lopen' ? 'Nog geen loopjes.' : 'Nog geen ritten.') : 'Nog niets bewaard.') + '</li>';
+  }
+
   var verslagen = {};
   function heeftVerslag(r) {
     return !!window.VJVerslag && VJVerslag.dagenVan(r.start, r.eind).some(function (d) { return verslagen[d]; });
@@ -83,11 +103,9 @@
     window.VJVerslag ? VJVerslag.laad() : {}
   ])
     .then(function (x) {
-      var ritten = x[0]; verslagen = x[1] || {};
-      ritten.sort(function (a, b) { return b.start - a.start; });
-      lijst.innerHTML = ritten.length
-        ? toon(ritten)
-        : '<li class="rittenlijst__leeg">Nog geen ritten bewaard. Na de eerste rit verschijnt hij hier vanzelf.</li>';
+      alle = x[0]; verslagen = x[1] || {};
+      alle.sort(function (a, b) { return b.start - a.start; });
+      teken();
     })
     .catch(function () {
       lijst.innerHTML = '<li class="rittenlijst__leeg">De ritten konden niet geladen worden. Ververs de pagina om het opnieuw te proberen.</li>';

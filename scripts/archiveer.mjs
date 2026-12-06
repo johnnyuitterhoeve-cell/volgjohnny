@@ -583,8 +583,8 @@ async function main() {
   if (!rit) {
     const eerste = hist[0];
     const hervat = index.length && ((eerste.ridetime || 0) > 60 || (eerste.distance || 0) > 100);
-    if (hervat) {
-      rit = index[0];
+    if (hervat && index.some(x => !x.bron)) {
+      rit = index.find(x => !x.bron);                 // laatste Bryton-rit (niet een Strava-loopje)
       rit.sessies.push(sessie);
       console.log(`Hervatte rit: sessie ${sessie} toegevoegd aan ${rit.id}`);
     } else {

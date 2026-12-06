@@ -173,6 +173,10 @@
 
       el('afstand').textContent = komma(r.afstand / 1000);
       el('rijtijd').textContent = tijd(r.rijtijd);
+      if (r.soort === 'lopen') {                      // hardlopen (via Strava)
+        el('rijtijd').closest('div').querySelector('dt').textContent = 'Looptijd';
+        document.documentElement.classList.add('is-loop');
+      }
       el('gemiddeld').textContent = r.rijtijd > 0 ? komma((r.afstand / 1000) / (r.rijtijd / 3600)) : '–';
       el('max').textContent = r.max ? Math.round(r.max) : '–';
       el('voet').textContent = 'Totale duur inclusief pauzes: ' + tijd(r.duur) + '.';

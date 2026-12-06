@@ -18,7 +18,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
-<link rel="stylesheet" href="css/site.css?v=75">
+<link rel="stylesheet" href="css/site.css?v=76">
 </head>
 <body class="tabs" data-tab="live">
 
@@ -31,7 +31,7 @@
   </a>
   <nav class="menu menu--pil" id="tabs" aria-label="Hoofdmenu">
     <a href="#live" data-tab="live" aria-current="page">Live</a>
-    <a href="#ritten" data-tab="ritten">Ritten</a>
+    <a href="#ritten" data-tab="ritten">Archief</a>
     <a href="#reizen" data-tab="reizen">Reizen</a>
     <a href="#telefoon" data-tab="telefoon" class="menu__bel" aria-label="Meldingen ontvangen?" title="Meldingen ontvangen?"><svg class="bel" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path fill="currentColor" d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22Zm7-6V11a7 7 0 0 0-5.5-6.84V3.5a1.5 1.5 0 0 0-3 0v.66A7 7 0 0 0 5 11v5l-2 2v1h18v-1l-2-2Z"/></svg></a>
   </nav>
@@ -113,8 +113,13 @@
   </section>
 
   <section id="ritten" class="ritten binnen" data-paneel="ritten">
-    <h2>Eerdere ritten</h2>
-    <p class="inleiding">Elke rit wordt hier vanzelf bewaard. Rijdt Johnny na een pauze verder op dezelfde rit, dan groeit die rit gewoon mee.</p>
+    <h2>Archief</h2>
+    <p class="inleiding">Alle fietsritten en loopjes. Live gereden ritten komen er vanzelf bij, de rest via Strava.</p>
+    <div class="soortkeuze" role="group" aria-label="Laat zien">
+      <button type="button" data-soort="" aria-pressed="true">Alles</button>
+      <button type="button" data-soort="fietsen" aria-pressed="false">🚴 Fietsen</button>
+      <button type="button" data-soort="lopen" aria-pressed="false">🏃 Hardlopen</button>
+    </div>
     <ol class="rittenlijst" id="rittenlijst">
       <li class="rittenlijst__leeg">Ritten laden…</li>
     </ol>
@@ -157,7 +162,7 @@
 
 <footer class="voet">
   <div class="binnen">
-    <p>Live gegevens van de Bryton-fietscomputer van Johnny. Kaart © OpenStreetMap.</p>
+    <p>Live gegevens van de Bryton-fietscomputer van Johnny, overige ritten en loopjes via Strava. Kaart © OpenStreetMap.</p>
   </div>
 </footer>
 
@@ -170,8 +175,8 @@
 <script src="js/club.js?v=1"></script>
 <script src="js/live.js?v=45"></script>
 <script src="js/onderweg.js?v=54"></script>
-<script src="js/ritten.js?v=36"></script>
-<script src="js/laatsterit.js?v=36"></script>
+<script src="js/ritten.js?v=37"></script>
+<script src="js/laatsterit.js?v=37"></script>
 <script src="js/reizen.js?v=31"></script>
 <script src="js/meldingen.js?v=4"></script>
 <script src="js/tabs.js?v=31"></script>
