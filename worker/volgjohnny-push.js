@@ -143,8 +143,7 @@ async function kijkOfJohnnyLoopt(env, r) {
   if (Date.now() - begon > VERS_MIN * 60000) return 'oude loop, niet gemeld';
   const tijd = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' }).format(new Date(begon));
   const volger = { titel: 'Johnny is gaan hardlopen 🏃', tekst: `Sinds ${tijd} aan het lopen.`, url: SITE + '/' };
-  const eigen = { titel: 'Je loop is gemeld 🏃', tekst: 'Je volgers kregen een seintje. Tik om het ook in WhatsApp te delen.',
-                  url: 'https://wa.me/?text=' + encodeURIComponent('Ik ga hardlopen! 🏃 Volg me live: ' + SITE + '/') };
+  const eigen = { titel: 'Je loop is gemeld 🏃', tekst: 'Je volgers kregen een seintje dat je bent gaan hardlopen.', url: SITE + '/' };
   const subs = await alleAanmeldingen(env);
   const uit = await Promise.allSettled(subs.map(s => stuurNaar(env, s, s.eigenaar ? eigen : volger)));
   return `loop gemeld aan ${subs.length} (${uit.filter(u => u.status === 'fulfilled' && u.value < 300).length} gelukt)`;
@@ -171,11 +170,10 @@ async function kijkOfJohnnyVertrekt(env) {
   const wie = await metDeClub() ? 'TCA' : 'Johnny';   // knop "Ik rijd met de club (TCA)" staat vandaag aan
   const tijd = new Intl.DateTimeFormat('nl-NL', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Amsterdam' }).format(new Date(begon || Date.now()));
   await env.VJ.put('laatste', JSON.stringify({ titel: `${wie} is vertrokken 🚴`, tekst: `Sinds ${tijd} onderweg. Tik om ${wie === 'TCA' ? 'de club' : 'hem'} live te volgen.`, url: SITE + '/', tijd: Date.now() }));
-  // Volgers: "Johnny is vertrokken". Johnny's eigen telefoon: "Je bent live!" en een tik opent WhatsApp met
-  // een kant-en-klaar bericht (hij kiest zelf de groep en verstuurt; WhatsApp zelf sturen kan niet netjes).
+  // Volgers: "Johnny is vertrokken". Johnny's eigen telefoon: alleen "Je bent live!" (delen doet hij zelf met de deelknop;
+  // de WhatsApp-link opende de website van WhatsApp in plaats van de app, op verzoek weggehaald 7 dec).
   const subs = await alleAanmeldingen(env);
-  const wa = 'https://wa.me/?text=' + encodeURIComponent(await deelTekst(wie));
-  const eigenBericht = { titel: 'Je bent live! 🚴', tekst: 'Tik om je link in WhatsApp te delen.', url: wa };
+  const eigenBericht = { titel: `${wie === 'TCA' ? 'TCA' : 'Je'} ${wie === 'TCA' ? 'is' : 'bent'} live! 🚴`, tekst: 'Je volgers kregen een seintje dat je bent gaan fietsen.', url: SITE + '/' };
   const uitslag = await Promise.allSettled(subs.map(s => s.eigenaar ? stuurNaar(env, s, eigenBericht) : stuurNaar(env, s)));
   return `gemeld aan ${subs.length} (${uitslag.filter(u => u.status === 'fulfilled' && u.value < 300).length} gelukt)`;
 }
