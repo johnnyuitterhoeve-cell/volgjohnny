@@ -32,6 +32,24 @@
   "datum": "2026-11-29"
  },
  {
+  "naam": "2026-12-07-woon-werk",
+  "titel": "Woon-werk",
+  "km": 15.8,
+  "op": 26,
+  "dagen": 1,
+  "voorbeeld": false,
+  "gereden": false,
+  "vast": true,
+  "weekdagen": [
+   1,
+   2,
+   3
+  ],
+  "gereden_pct": null,
+  "gereden_op": null,
+  "datum": "2026-12-07"
+ },
+ {
   "naam": "voorbeeld",
   "titel": "Voorbeeld: twee dagen Franse Alpen",
   "km": 133.7,
