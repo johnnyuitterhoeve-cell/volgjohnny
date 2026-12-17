@@ -2870,5 +2870,13 @@
     0
    ]
   ]
- }
+ },
+ "routes": [
+  {
+   "naam": "2026-12-07-woon-werk",
+   "titel": "Woon-werk",
+   "dag": null,
+   "pct": 100
+  }
+ ]
 }
