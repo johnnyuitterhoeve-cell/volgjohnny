@@ -7,7 +7,7 @@
 // Pauze of afgerond? Bryton geeft daar geen verschil in door. Regel:
 // - Een nieuwe Live Track-sessie die begint bij 0 km = nieuwe rit (de vorige is klaar).
 // - Een sessie die begint met afstand/rijtijd > 0 = je hebt een rit hervat;
-//   die wordt aan de laatste rit vastgeplakt.
+//   die wordt aan de laatste rit vastgeplakt, maar alleen als die rit minder dan 90 minuten eerder eindigde.
 // - Dezelfde sessie die doorloopt (ook na een pauze) werkt gewoon dezelfde rit bij.
 
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
@@ -582,9 +582,13 @@ async function main() {
   }
   if (!rit) {
     const eerste = hist[0];
-    const hervat = index.length && ((eerste.ridetime || 0) > 60 || (eerste.distance || 0) > 100);
-    if (hervat && index.some(x => !x.bron)) {
-      rit = index.find(x => !x.bron);                 // laatste Bryton-rit (niet een Strava-loopje)
+    const vorige = index.find(x => !x.bron);          // laatste Bryton-rit (niet een Strava-loopje)
+    // Alleen hervatten als de vorige rit net klaar was (< 90 min geleden): een rit 's middags na een rit
+    // 's ochtends is een nieuwe rit, ook als de eerste punten al > 100 m of > 60 s laten zien.
+    const kortGeleden = vorige && eerste.timestamp - (vorige.eind || vorige.start) < 90 * 60000;
+    const hervat = index.length && kortGeleden && ((eerste.ridetime || 0) > 60 || (eerste.distance || 0) > 100);
+    if (hervat) {
+      rit = vorige;
       rit.sessies.push(sessie);
       console.log(`Hervatte rit: sessie ${sessie} toegevoegd aan ${rit.id}`);
     } else {
