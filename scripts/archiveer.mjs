@@ -18,9 +18,17 @@ const INDEX = 'archief/ritten.json';
 const RIT_MAP = 'archief/ritten';
 
 async function haalJson(url) {
-  const a = await fetch(url, { redirect: 'follow', headers: { 'cache-control': 'no-cache' } });
-  if (!a.ok) throw new Error(`${a.status} bij ${url}`);
-  return a.json();
+  // Google en Bryton geven soms even een foutpagina (HTML) in plaats van JSON: tot 4 keer opnieuw proberen.
+  let fout;
+  for (let poging = 0; poging < 4; poging++) {
+    if (poging) await new Promise(r => setTimeout(r, 4000 * poging));
+    try {
+      const a = await fetch(url, { redirect: 'follow', headers: { 'cache-control': 'no-cache' } });
+      if (!a.ok) throw new Error(`${a.status} bij ${url}`);
+      return await a.json();
+    } catch (e) { fout = e; }
+  }
+  throw fout;
 }
 async function leesJson(pad, standaard) {
   try { return JSON.parse(await readFile(pad, 'utf8')); } catch { return standaard; }
