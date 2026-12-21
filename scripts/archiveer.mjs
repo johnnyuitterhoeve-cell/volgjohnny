@@ -580,11 +580,19 @@ async function main() {
 
   // Bryton gebruikt één Live Track-link soms de hele dag: een tweede rit krijgt dezelfde sessie, maar de
   // historie begint opnieuw (eerste punt later). Rit = sessie + begintijd van die historie.
+  // Gebruikt Bryton een link opnieuw (dagen later), dan staan oude punten vooraan in de historie. Die liggen
+  // soms alleen in de privacyzone en worden dan niet getoond: de rit begint bij het eerste stuk dat wel getoond wordt.
+  let ritBegin = hist[0];
+  for (let i = 0, van = 0; i <= hist.length; i++) {
+    if (i < hist.length && (i === 0 || hist[i].timestamp - hist[i - 1].timestamp < NACHT_MS)) continue;
+    if (hist.slice(van, i).some(p => !binnenZone([p.location.lat, p.location.lng]))) { ritBegin = hist[van]; break; }
+    van = i;
+  }
   const startVan = (x, s) => (x.sessieStart && x.sessieStart[s]) || x.start;
   const metSessie = index.filter(x => x.sessies.includes(sessie));
   let rit = metSessie.find(x => Math.abs(startVan(x, sessie) - hist[0].timestamp) < 10 * 60000);
   if (!rit && metSessie.length) {
-    rit = { id: ritNaam(hist[0].timestamp), start: hist[0].timestamp, sessies: [sessie] };
+    rit = { id: ritNaam(ritBegin.timestamp), start: ritBegin.timestamp, sessies: [sessie] };
     index.unshift(rit);
     console.log(`Nieuwe rit ${rit.id} (zelfde Live Track-link als ${metSessie[0].id})`);
   }
@@ -592,7 +600,7 @@ async function main() {
     const eerste = hist[0];
     // Een andere Live Track-link is altijd een nieuwe rit. Hervatten (na een pauze of stop) gebeurt binnen
     // dezelfde link: dat vangt de sessie-regel hierboven op.
-    rit = { id: ritNaam(eerste.timestamp), start: eerste.timestamp, sessies: [sessie] };
+    rit = { id: ritNaam(ritBegin.timestamp), start: ritBegin.timestamp, sessies: [sessie] };
     index.unshift(rit);
     console.log(`Nieuwe rit ${rit.id}`);
   }
